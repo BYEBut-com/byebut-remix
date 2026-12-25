@@ -25,11 +25,16 @@ use modules::fusion::{
 };
 use modules::background_swap::{BackgroundSwapRequest, swap_background};
 use modules::burst_mode::{BurstModeRequest, generate_burst};
+use modules::character_swap::{CharacterSwapRequest, swap_character};
+use modules::font_gen::{FontGenRequest, generate_font_specimen};
+use modules::ic_light::{IcLightRequest, apply_relighting};
 use modules::inpainting::{InpaintingRequest, OutpaintingRequest, apply_inpainting, apply_outpainting};
 use modules::luts::{LUTRequest, apply_lut};
 use modules::media_learning_engine::{MediaLearningBridge, MediaLearningEngine};
 use modules::mockup_generator::{MockupRequest, generate_mockup};
 use modules::music::{MusicRequest, generate_music};
+use modules::outfit_anyone::{OutfitAnyoneRequest, compose_outfit};
+use modules::oss_backends::detect_oss_backends;
 use modules::sovereign_render_engine::{
     generate_image as bsre_generate_image, generate_video as bsre_generate_video, SovereignRequest,
 };
@@ -37,6 +42,7 @@ use modules::stock_library::{StockIngestRequest, ingest_stock};
 use modules::style_transfer::{StyleTransferRequest, apply_style_transfer};
 use modules::super_resolution::{SuperResolutionRequest, apply_super_resolution};
 use modules::templates::{TemplateRequest, generate_template};
+use modules::three_d_gen::{ThreeDGenRequest, generate_3d_asset};
 use modules::tts::{TTSRequest, synthesize_speech};
 use audio_recorder::AudioRecorder;
 
@@ -603,6 +609,64 @@ async fn background_swap_endpoint(req: web::Json<BackgroundSwapRequest>) -> Http
     }
 }
 
+async fn three_d_gen_endpoint(req: web::Json<ThreeDGenRequest>) -> HttpResponse {
+    match generate_3d_asset(&req) {
+        Ok(response) => HttpResponse::Ok().json(response),
+        Err(e) => HttpResponse::BadRequest().json(serde_json::json!({
+            "error": "3D_GENERATION_FAILED",
+            "message": e
+        })),
+    }
+}
+
+async fn character_swap_endpoint(req: web::Json<CharacterSwapRequest>) -> HttpResponse {
+    match swap_character(&req) {
+        Ok(response) => HttpResponse::Ok().json(response),
+        Err(e) => HttpResponse::InternalServerError().json(serde_json::json!({
+            "error": "CHARACTER_SWAP_FAILED",
+            "message": e
+        })),
+    }
+}
+
+async fn font_gen_endpoint(req: web::Json<FontGenRequest>) -> HttpResponse {
+    match generate_font_specimen(&req) {
+        Ok(response) => HttpResponse::Ok().json(response),
+        Err(e) => HttpResponse::BadRequest().json(serde_json::json!({
+            "error": "FONT_GENERATION_FAILED",
+            "message": e
+        })),
+    }
+}
+
+async fn ic_light_endpoint(req: web::Json<IcLightRequest>) -> HttpResponse {
+    match apply_relighting(&req) {
+        Ok(response) => HttpResponse::Ok().json(response),
+        Err(e) => HttpResponse::InternalServerError().json(serde_json::json!({
+            "error": "IC_LIGHT_FAILED",
+            "message": e
+        })),
+    }
+}
+
+async fn outfit_anyone_endpoint(req: web::Json<OutfitAnyoneRequest>) -> HttpResponse {
+    match compose_outfit(&req) {
+        Ok(response) => HttpResponse::Ok().json(response),
+        Err(e) => HttpResponse::InternalServerError().json(serde_json::json!({
+            "error": "OUTFIT_ANYONE_FAILED",
+            "message": e
+        })),
+    }
+}
+
+async fn oss_backends_endpoint() -> HttpResponse {
+    let backends = detect_oss_backends();
+    HttpResponse::Ok().json(serde_json::json!({
+        "success": true,
+        "backends": backends
+    }))
+}
+
 // === Burst Mode Handler ===
 
 async fn burst_mode_endpoint(req: web::Json<BurstModeRequest>) -> HttpResponse {
@@ -769,16 +833,20 @@ async fn generate_image(req: web::Json<ImageGenerationRequest>) -> HttpResponse 
                 .timeout(std::time::Duration::from_secs(2))
                 .build();
             if let Ok(c) = client {
-                let _ = c
+                let req = c
                     .post(format!("http://127.0.0.1:{}/api/v1/co2/track", port))
                     .header("x-sidecar-key", key)
                     .json(&serde_json::json!({
                         "device_type": "server",
                         "screen_time_hours": (elapsed_ms as f64) / 3_600_000.0,
                         "organization_id": "byebut-media"
-                    }))
-                    .send()
-                    .await;
+                    }));
+                let req = rust_shared_modules::sidecar_auth::sign_reqwest(
+                    req,
+                    "POST",
+                    "/api/v1/co2/track",
+                );
+                let _ = req.send().await;
             }
         });
     }
@@ -832,16 +900,20 @@ async fn generate_video(req: web::Json<VideoGenerationRequest>) -> HttpResponse 
                 .timeout(std::time::Duration::from_secs(2))
                 .build();
             if let Ok(c) = client {
-                let _ = c
+                let req = c
                     .post(format!("http://127.0.0.1:{}/api/v1/co2/track", port))
                     .header("x-sidecar-key", key)
                     .json(&serde_json::json!({
                         "device_type": "server",
                         "screen_time_hours": (elapsed_ms as f64) / 3_600_000.0,
                         "organization_id": "byebut-media"
-                    }))
-                    .send()
-                    .await;
+                    }));
+                let req = rust_shared_modules::sidecar_auth::sign_reqwest(
+                    req,
+                    "POST",
+                    "/api/v1/co2/track",
+                );
+                let _ = req.send().await;
             }
         });
     }
@@ -1442,7 +1514,13 @@ async fn main() -> std::io::Result<()> {
                     .route("/burst-mode", web::post().to(burst_mode_endpoint))
                     .route("/mockup", web::post().to(mockup_generator_endpoint))
                     .route("/stock/ingest", web::post().to(stock_library_endpoint))
-                    .route("/templates", web::post().to(templates_endpoint)),
+                    .route("/templates", web::post().to(templates_endpoint))
+                    .route("/3d-generate", web::post().to(three_d_gen_endpoint))
+                    .route("/character-swap", web::post().to(character_swap_endpoint))
+                    .route("/font-generate", web::post().to(font_gen_endpoint))
+                    .route("/ic-light", web::post().to(ic_light_endpoint))
+                    .route("/outfit-anyone", web::post().to(outfit_anyone_endpoint))
+                    .route("/oss-backends", web::get().to(oss_backends_endpoint)),
             )
             .service(
                 web::scope("/api/v1/fusion")

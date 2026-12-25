@@ -162,11 +162,16 @@ fn apply_denoise(img: &RgbaImage, strength: f32) -> RgbaImage {
     output
 }
 
-/// Decodifica base64
+/// Decodifica base64 (maneja prefijo data URI)
 fn decode_base64(data: &str) -> Result<Vec<u8>, String> {
     use base64::{engine::general_purpose::STANDARD, Engine};
+    let base64_part = if let Some(idx) = data.find(',') {
+        &data[idx + 1..]
+    } else {
+        data
+    };
     STANDARD
-        .decode(data)
+        .decode(base64_part)
         .map_err(|e| format!("Base64 decode failed: {}", e))
 }
 

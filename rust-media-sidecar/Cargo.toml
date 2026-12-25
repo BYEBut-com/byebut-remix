@@ -19,7 +19,7 @@ image = { version = "0.24", features = ["png", "jpeg"] }
 base64 = "0.21"
 rand = { workspace = true }
 anyhow = { workspace = true }
-reqwest = { version = "0.11", features = ["json"] }
+reqwest = { version = "0.12", features = ["json"] }
 dotenvy = { workspace = true }
 
 # Audio recording (local, zero-egress)

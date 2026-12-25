@@ -242,9 +242,15 @@ fn text_hash(text: &str) -> u64 {
         .fold(0u64, |acc, b| acc.wrapping_mul(31).wrapping_add(b as u64))
 }
 
-/// Decodifica base64
+/// Decodifica base64 (maneja prefijo data URI)
 fn decode_base64(data: &str) -> Result<Vec<u8>, String> {
-    base64::engine::general_purpose::STANDARD
-        .decode(data)
+    use base64::{engine::general_purpose::STANDARD, Engine};
+    let base64_part = if let Some(idx) = data.find(',') {
+        &data[idx + 1..]
+    } else {
+        data
+    };
+    STANDARD
+        .decode(base64_part)
         .map_err(|e| format!("Base64 decode failed: {}", e))
 }
