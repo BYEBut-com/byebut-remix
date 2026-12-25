@@ -990,6 +990,20 @@ async function startServer() {
       });
     }
 
+    try {
+      // Gates radar: claims/legal/keep-honest/docs-verify/hmac corren solos
+      // cada 30min y persisten .local-runtime/gates-radar-latest.json.
+      // BYEBUT_GATES_RADAR=off lo apaga.
+      if (process.env.BYEBUT_GATES_RADAR !== 'off') {
+        const { startGatesRadarCron } = await import('./cron/gatesRadarCron.js');
+        startGatesRadarCron();
+      }
+    } catch (error) {
+      logger.warn('Gates radar initialization failed - continuing without scheduled gates', {
+        error: String(error),
+      });
+    }
+
     logger.info(`🌍 Environment: ${process.env.NODE_ENV || 'development'}`);
 
     server.on('error', (error: any) => {

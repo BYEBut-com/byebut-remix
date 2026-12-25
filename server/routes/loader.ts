@@ -6,6 +6,7 @@ import {
   webhookRateLimiter,
 } from '../middleware/rateLimiter.js';
 import { extractJWT, authenticateUser, optionalAuth, requireAdmin } from '../middleware/auth.js';
+import { installSidecarAxiosInterceptor } from '../services/sidecarAuth.js';
 
 import authRoutes from './auth.js';
 import signupRoutes from './signup.js';
@@ -186,6 +187,7 @@ import energyDiscoveryRoutes from './energy_discovery.js';
 import neuralMediaRoutes from './neural_media.js';
 import mediaLibraryRoutes from './mediaLibrary.js';
 import mediaForgeRoutes from './mediaForge.js';
+import mediaRoutes from './media.js';
 import tasacionRoutes from './tasacion.js';
 import tasacionKeysRoutes from './tasacionKeys.js';
 import tasacionAppraisalRoutes from './tasacion-appraisal.js';
@@ -244,6 +246,10 @@ import marketReportRoutes from './marketReports.js';
 import { custodyRouter, trackRouter } from './custody.js';
 
 export function loadRoutes(app: Express) {
+  // HMAC service-to-service: todo request axios que ya lleve x-sidecar-key
+  // recibe x-sidecar-ts + x-sidecar-sig automáticos (migración gradual;
+  // los guards Rust los verifican siempre y los exigen con REQUIRE_HMAC=1).
+  installSidecarAxiosInterceptor();
   const apiV1Router = Router();
 
   // 1. Core & Auth
@@ -437,6 +443,7 @@ export function loadRoutes(app: Express) {
   // mensual. Auth propia dentro del router (requireApiKey); NO es la
   // superficie JWT de /media (neural_media). Rate limit incluido.
   apiV1Router.use('/mediaforge', mediaForgeRoutes);
+  apiV1Router.use('/media', mediaRoutes);
   apiV1Router.use('/smart-brief', smartBriefRoutes);
   // Motor de Tasación — API B2B de proyecciones sobre :8087. Auth propia
   // (API key en el router, como mediaforge); NO es la superficie JWT de
