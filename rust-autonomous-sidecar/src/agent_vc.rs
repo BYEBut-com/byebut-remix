@@ -611,6 +611,8 @@ async fn verify_with_issuer(vc: &serde_json::Value) -> Result<AgentIdentity, Str
             req = req.header("x-sidecar-key", key.trim());
         }
     }
+    // Firma HMAC por request (anti-TOFU): el guard de :8080 la verifica.
+    req = rust_shared_modules::sidecar_auth::sign_reqwest(req, "POST", "/api/vc/verify");
     let resp = req
         .send()
         .await

@@ -65,6 +65,17 @@ fn authed(req: reqwest::RequestBuilder) -> reqwest::RequestBuilder {
     }
 }
 
+/// x-sidecar-key + firma HMAC por request. El path firmado se extrae de
+/// la URL en runtime (sin query ni host) — cubre tanto el path estático
+/// de scenarios como el dinámico scenarios/{id}/outcome.
+fn signed(req: reqwest::RequestBuilder, url: &str) -> reqwest::RequestBuilder {
+    let req = authed(req);
+    match reqwest::Url::parse(url) {
+        Ok(u) => rust_shared_modules::sidecar_auth::sign_reqwest(req, "POST", u.path()),
+        Err(_) => req,
+    }
+}
+
 /// POST JSON autenticado con wake-on-demand (mismo patrón que
 /// battery_hook::maybe_record — un request al sim ES uso real de :8087).
 async fn post_json(url: &str, payload: &Value) -> Result<Value, String> {
@@ -73,10 +84,10 @@ async fn post_json(url: &str, payload: &Value) -> Result<Value, String> {
         .build()
         .map_err(|e| format!("sim client: {e}"))?;
     crate::power::ensure_url(&sim_url()).await;
-    let mut resp_result = authed(client.post(url).json(payload)).send().await;
+    let mut resp_result = signed(client.post(url).json(payload), url).send().await;
     if matches!(&resp_result, Err(e) if e.is_connect()) {
         crate::power::ensure_url(&sim_url()).await;
-        resp_result = authed(client.post(url).json(payload)).send().await;
+        resp_result = signed(client.post(url).json(payload), url).send().await;
     }
     let resp = resp_result.map_err(|e| format!("sim unreachable: {e}"))?;
     let status = resp.status();

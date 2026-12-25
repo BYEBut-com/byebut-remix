@@ -302,6 +302,13 @@ async fn dispatch_task(
             req = req.header("x-sidecar-key", key);
         }
     }
+    // Firma HMAC por request (anti-TOFU): el guard del propio sidecar
+    // la verifica; path sin query ni host.
+    req = rust_shared_modules::sidecar_auth::sign_reqwest(
+        req,
+        "POST",
+        "/api/v1/subagents/execute",
+    );
     match req.send().await {
         Ok(resp) => {
             let status = resp.status().as_u16();

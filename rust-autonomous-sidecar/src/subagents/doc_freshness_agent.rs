@@ -587,6 +587,11 @@ fn verify_doc_claims(workspace: &Path, text: &str, sources: &ClaimSources) -> Ve
     let mut path_claims = 0usize;
     for raw in candidates {
         let Some(token) = clean_claim_token(&raw) else { continue };
+        // Placeholders de template (docs/trace/YYYY-MM-DD-x.md, <slug>) no
+        // son claims verificables — son patrones, no paths reales.
+        if token.contains("YYYY") || token.contains("..") {
+            continue;
+        }
         // Solo paths con top-dir conocido del workspace.
         let Some(top) = claim_top_dir(&token) else { continue };
         let top_exists = workspace.join(top).exists();

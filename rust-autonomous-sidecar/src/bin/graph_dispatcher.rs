@@ -241,6 +241,12 @@ async fn post_execute(
     if let Some(vc) = agent_vc() {
         req = req.header("x-agent-vc", vc.trim());
     }
+    // Firma HMAC por request (anti-TOFU): el guard de :8084 la verifica.
+    req = rust_shared_modules::sidecar_auth::sign_reqwest(
+        req,
+        "POST",
+        "/api/v1/autonomous/execute",
+    );
     let resp = req
         .json(&body)
         .timeout(Duration::from_secs(30))
@@ -261,10 +267,14 @@ async fn get_task(
     key: &str,
     task_id: &str,
 ) -> Result<Value, String> {
-    let resp = client
+    let path = format!("/api/v1/subagents/tasks/{}", task_id);
+    let req = client
         .get(format!("{}/api/v1/subagents/tasks/{}", base, task_id))
         .header("x-sidecar-key", key)
-        .timeout(Duration::from_secs(15))
+        .timeout(Duration::from_secs(15));
+    // Firma HMAC por request: el path firmado excluye query/host.
+    let req = rust_shared_modules::sidecar_auth::sign_reqwest(req, "GET", &path);
+    let resp = req
         .send()
         .await
         .map_err(|e| e.to_string())?;

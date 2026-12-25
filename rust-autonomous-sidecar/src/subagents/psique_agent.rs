@@ -128,7 +128,15 @@ impl Subagent for PsiqueAgent {
                 for (k, v) in sidecar_headers() {
                     req = req.header(k, v);
                 }
-                send(req, &url).await
+                send(
+                    rust_shared_modules::sidecar_auth::sign_reqwest(
+                        req,
+                        "POST",
+                        "/api/v1/env-signals/run",
+                    ),
+                    &url,
+                )
+                .await
             }
             // ── beliefs/status: lectura del Mind Model ────────────────
             "query" => {
@@ -157,11 +165,21 @@ impl Subagent for PsiqueAgent {
                         if q.is_empty() { String::new() } else { format!("?{}", q.join("&")) }
                     )
                 };
+                // Path firmado sin query string (?actor_type=...&limit=...).
+                let path = if status {
+                    "/api/v1/mind-model/status"
+                } else {
+                    "/api/v1/mind-model/beliefs"
+                };
                 let mut req = client.get(&base);
                 for (k, v) in sidecar_headers() {
                     req = req.header(k, v);
                 }
-                send(req, &base).await
+                send(
+                    rust_shared_modules::sidecar_auth::sign_reqwest(req, "GET", path),
+                    &base,
+                )
+                .await
             }
             // ── mind-model: destilación event stream → actor_beliefs ──
             _ => {
@@ -187,7 +205,11 @@ impl Subagent for PsiqueAgent {
                 for (k, v) in sidecar_headers() {
                     req = req.header(k, v);
                 }
-                send(req, &url).await
+                send(
+                    rust_shared_modules::sidecar_auth::sign_reqwest(req, "POST", "/api/v1/mind-model/run"),
+                    &url,
+                )
+                .await
             }
         };
 

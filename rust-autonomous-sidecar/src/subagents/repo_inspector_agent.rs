@@ -22,6 +22,10 @@
 //!                (1-based, default archivo completo), max_chars_per_file
 //!                (default 8000). Devuelve { files: [{path, total_lines,
 //!                returned_lines, truncated, content}] }.
+//!   mode         también "inspect": snapshot factual del workspace
+//!                (services/ports de ecosystem.config.cjs, agentes
+//!                registrados, última migración, stack, paths dados).
+//!                `paths` (array<string>) = paths a chequear existencia.
 //!
 //! Devuelve { matches: [{file, line, text, context?}], files_scanned, truncated }.
 
@@ -83,6 +87,38 @@ fn expand_braces(s: &str) -> Vec<String> {
         }
     }
     vec![s.to_string()]
+}
+
+/// Primer puerto declarado en una línea de ecosystem.config.cjs:
+/// `*_PORT: '8080'`, `PORT: "3102"` o `--port 3100` en args.
+fn extract_first_port(s: &str) -> Option<u16> {
+    let grab = |text: &str| -> Option<u16> {
+        // número entre comillas o primer run de dígitos
+        for token in text.split(|c: char| !(c.is_ascii_digit())) {
+            if token.len() >= 4 && token.len() <= 5 {
+                if let Ok(p) = token.parse::<u16>() {
+                    if (1..=65535).contains(&p) {
+                        return Some(p);
+                    }
+                }
+            }
+        }
+        None
+    };
+    // Env style: `...PORT...: '8080'` — buscar PORT mayúscula seguida de ':'.
+    if let Some(idx) = s.find("PORT") {
+        let rest = &s[idx..];
+        if let Some(colon) = rest.find(':') {
+            if let Some(p) = grab(&rest[colon + 1..]) {
+                return Some(p);
+            }
+        }
+    }
+    // CLI style: `--port 3100`.
+    if let Some(idx) = s.find("--port") {
+        return grab(&s[idx + 6..]);
+    }
+    None
 }
 
 fn collect_files(base_root: &Path, roots: &[String], file_glob: &str) -> Vec<PathBuf> {
@@ -152,6 +188,9 @@ impl Subagent for RepoInspectorAgent {
             .unwrap_or("grep");
         if mode == "read" {
             return self.execute_read(task, start);
+        }
+        if mode == "inspect" {
+            return self.execute_inspect(task, start);
         }
 
         let pattern = match task.parameters.get("pattern").and_then(|v| v.as_str()) {
@@ -407,6 +446,140 @@ mod tests {
 }
 
 impl RepoInspectorAgent {
+    /// mode="inspect": snapshot factual determinista del workspace —
+    /// servicios/puertos desde ecosystem.config.cjs, cantidad de agentes
+    /// desde agent_contracts.rs, última migración, existencia de paths
+    /// dados y stack desde package.json/Cargo.toml. Sin LLM: solo fs.
+    /// `paths` (array<string>, opcional) → chequeo de existencia por path.
+    fn execute_inspect(&self, task: &Task, start: std::time::Instant) -> SubagentResult {
+        let root = task_root(task);
+        let mut facts = serde_json::Map::new();
+
+        // 1. Existencia de paths pedidos (los que la misión quiere auditar).
+        let paths: Vec<String> = task
+            .parameters
+            .get("paths")
+            .and_then(|v| v.as_array())
+            .map(|a| a.iter().filter_map(|x| x.as_str().map(String::from)).collect())
+            .unwrap_or_default();
+        if !paths.is_empty() {
+            facts.insert(
+                "paths".to_string(),
+                json!(paths
+                    .iter()
+                    .map(|p| {
+                        let abs = root.join(p);
+                        json!({
+                            "path": p,
+                            "exists": abs.exists(),
+                            "is_dir": abs.is_dir(),
+                        })
+                    })
+                    .collect::<Vec<_>>()),
+            );
+        }
+
+        // 2. Servicios pm2: name + primer puerto declarado en cada bloque
+        //    de ecosystem.config.cjs (env *_PORT o --port N).
+        let eco_path = root.join("ecosystem.config.cjs");
+        if let Ok(eco) = fs::read_to_string(&eco_path) {
+            let mut services = Vec::new();
+            let mut current: Option<(String, Option<u16>)> = None;
+            for line in eco.lines() {
+                let trimmed = line.trim();
+                if let Some(rest) = trimmed.strip_prefix("name:") {
+                    if let Some(prev) = current.take() {
+                        services.push(json!({"name": prev.0, "port": prev.1}));
+                    }
+                    let name = rest
+                        .trim()
+                        .trim_matches(|c| c == '\'' || c == '"' || c == ',')
+                        .to_string();
+                    if !name.is_empty() {
+                        current = Some((name, None));
+                    }
+                    continue;
+                }
+                if let Some((_, port)) = current.as_mut() {
+                    if port.is_none() {
+                        // Primer puerto del bloque: `X_PORT: '8080'` o `--port 3100`.
+                        if let Some(p) = extract_first_port(trimmed) {
+                            *port = Some(p);
+                        }
+                    }
+                }
+            }
+            if let Some(prev) = current.take() {
+                services.push(json!({"name": prev.0, "port": prev.1}));
+            }
+            facts.insert("services".to_string(), json!(services));
+        }
+
+        // 3. Agentes registrados: `agent: "XAgent"` en agent_contracts.rs.
+        let contracts = root.join("rust-autonomous-sidecar/src/agent_contracts.rs");
+        if let Ok(src) = fs::read_to_string(&contracts) {
+            let count = src.matches("agent: \"").count();
+            facts.insert("agents_registered".to_string(), json!(count));
+        }
+
+        // 4. Última migración aplicada (mayor nombre .sql en supabase/migrations).
+        let mig_dir = root.join("supabase/migrations");
+        if let Ok(rd) = fs::read_dir(&mig_dir) {
+            let latest = rd
+                .flatten()
+                .filter_map(|e| {
+                    let n = e.file_name().to_string_lossy().to_string();
+                    n.ends_with(".sql").then_some(n)
+                })
+                .max();
+            facts.insert("latest_migration".to_string(), json!(latest));
+        }
+
+        // 5. Stack: package.json (name + deps clave) y Cargo workspace.
+        let pkg_path = root.join("package.json");
+        if let Ok(pkg) = fs::read_to_string(&pkg_path) {
+            if let Ok(v) = serde_json::from_str::<serde_json::Value>(&pkg) {
+                let dep = |k: &str| {
+                    v.pointer(&format!("/dependencies/{k}"))
+                        .or_else(|| v.pointer(&format!("/devDependencies/{k}")))
+                        .and_then(|x| x.as_str())
+                        .map(str::to_string)
+                };
+                facts.insert(
+                    "stack".to_string(),
+                    json!({
+                        "name": v.get("name").and_then(|x| x.as_str()),
+                        "next": dep("next"),
+                        "react": dep("react"),
+                        "express": dep("express"),
+                    }),
+                );
+            }
+        }
+        facts.insert(
+            "cargo_workspace".to_string(),
+            json!(root.join("Cargo.toml").exists()),
+        );
+
+        // 6. Runtime: sidecars activos según .local-runtime/subagent-active.json.
+        let active_path = root.join(".local-runtime/subagent-active.json");
+        if let Ok(raw) = fs::read_to_string(&active_path) {
+            if let Ok(v) = serde_json::from_str::<serde_json::Value>(&raw) {
+                facts.insert("active_sidecars".to_string(), v);
+            }
+        }
+
+        SubagentResult::success(
+            task.task_id.clone(),
+            self.name(),
+            json!({
+                "inspection": "repo_snapshot",
+                "facts": facts,
+            }),
+            start.elapsed().as_millis() as u64,
+        )
+    }
+
     /// mode="read": devuelve rangos de archivos completos para análisis.
     /// paths relativos al workspace root; start_line/end_line 1-based
     /// (default: archivo entero), max_chars_per_file default 8000.

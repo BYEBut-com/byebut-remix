@@ -264,6 +264,7 @@ mod tests {
 // @debt(id="debt-89fa9af160ad0561", rank=18, roi=0.4)
 // @debt(id="debt-89fa9af160ad0561", rank=18, roi=0.4)
 // @debt(id="debt-89fa9af160ad0561", rank=18, roi=0.4)
+// @debt(id="debt-89fa9af160ad0561", rank=18, roi=0.4)
 // @debt(id="debt-89fa9af160ad0561", rank=17, roi=0.4)
 // @debt(id="debt-89fa9af160ad0561", rank=17, roi=0.4)
 // @debt(id="debt-89fa9af160ad0561", rank=26, roi=0.4)

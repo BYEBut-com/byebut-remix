@@ -146,6 +146,31 @@ async fn answer_question(q: &TrainingQuestion) -> Result<String, String> {
     }
 }
 
+/// Heurística anti-no-answer: el fast model a veces "declara la
+/// limitación" en vez de responder ("no se encuentra documentada en
+/// los ejemplos canónicos provistos…"). Esas declaraciones NO son
+/// conocimiento — ~2.1K records así entraron a la battery antes del
+/// gate (cuarentena `curriculum_nonanswers_2026-12-25.jsonl`). Solo
+/// aplica al path `curriculum:auto`: las respuestas Duo-verificadas
+/// ya pasaron por el verifier.
+fn is_non_answer(answer: &str) -> bool {
+    let a = answer.to_lowercase();
+    const MARKERS: &[&str] = &[
+        "no se encuentra documentada",
+        "no está documentada",
+        "no se encuentra en los ejemplos",
+        "no está en los ejemplos",
+        "no contiene registros",
+        "no hay evidencia",
+        "no tengo evidencia",
+        "no puedo responder",
+        "dataset canónico no contiene",
+        "no se encuentra documentad",
+        "no está documentad",
+    ];
+    MARKERS.iter().any(|m| a.contains(m))
+}
+
 /// Intento de verificación Duo para una pregunta (opt-in, default off por
 /// costo CPU: cada duo corre agentes reales con tools). Devuelve la respuesta
 /// verificada del proposer si converge, None si no.
@@ -165,6 +190,8 @@ async fn duo_verify(question: &str) -> Option<String> {
     if let Some(k) = key {
         req = req.header("x-sidecar-key", k);
     }
+    // Firma HMAC por request: el guard del propio sidecar la verifica.
+    req = rust_shared_modules::sidecar_auth::sign_reqwest(req, "POST", "/api/v1/subagents/duo");
     let resp = req.send().await.ok()?.json::<serde_json::Value>().await.ok()?;
     let result = resp.get("result")?;
     let converged = result
@@ -247,9 +274,12 @@ async fn record_to_battery(
         .build()
         .map_err(|e| format!("client: {e}"))?;
     crate::power::ensure_url(&base).await;
-    let resp = client
-        .post(&url)
-        .json(&payload)
+    let mut req = client.post(&url).json(&payload);
+    // Este sender no mandaba x-sidecar-key (el endpoint no lo exige), pero
+    // sí sumamos la firma HMAC: si el guard de :8087 la verifica cuando
+    // viene, el record queda cubierto por SIDECAR_REQUIRE_HMAC.
+    req = rust_shared_modules::sidecar_auth::sign_reqwest(req, "POST", "/api/v1/battery/record");
+    let resp = req
         .send()
         .await
         .map_err(|e| format!("POST battery/record: {e}"))?;
@@ -299,7 +329,15 @@ pub async fn run_cycle() -> CycleReport {
                 (a, 0.8, "curriculum:duo-verified")
             }
             None => match answer_question(q).await {
-                Ok(a) if a.trim().len() >= 40 => (a, 0.6, "curriculum:auto"),
+                Ok(a) if a.trim().len() >= 40 => {
+                    if is_non_answer(&a) {
+                        report
+                            .errors
+                            .push(format!("{}: no-answer rechazado (declara falta de evidencia)", q.id));
+                        continue;
+                    }
+                    (a, 0.6, "curriculum:auto")
+                }
                 Ok(_) => {
                     report.errors.push(format!("{}: respuesta vacía/corta", q.id));
                     continue;
@@ -373,5 +411,22 @@ mod tests {
         // Sin envs seteadas en test: defaults documentados.
         assert_eq!(env_usize("BYEBUT_CURRICULUM_MAX_Q_UNSET_TEST", 10), 10);
         assert_eq!(env_secs("BYEBUT_CURRICULUM_INTERVAL_SECS_UNSET_TEST", 21600), 21600);
+    }
+
+    #[test]
+    fn non_answer_detection() {
+        assert!(is_non_answer(
+            "Hallazgos: la predicción x no se encuentra documentada en los ejemplos canónicos provistos."
+        ));
+        assert!(is_non_answer("No hay evidencia en el dataset canónico sobre este tema."));
+        assert!(!is_non_answer(
+            "El sidecar corre en :8084 y expone /api/v1/subagents/execute; verificado con curl."
+        ));
+        // Una respuesta que MENCIONA la falta de datos pero igual aporta
+        // conocimiento no es no-answer pura — el marker exige el patrón
+        // de declaración de limitación, no cualquier mención.
+        assert!(!is_non_answer(
+            "No hay datos de producción aún, pero el diseño usa commit-reveal con timeout de 30s."
+        ));
     }
 }

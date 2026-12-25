@@ -481,11 +481,21 @@ impl DedupIndex {
         if let Some(dk) = v.pointer("/metadata/dedup_key").and_then(|x| x.as_str()) {
             insert(keys, added, dedup_hash(&repo, b'k', dk));
         }
+        // Fingerprint de contenido opcional (metadata.content_sha256):
+        // evita promover el mismo conocimiento redactado con distinta query.
+        if let Some(ch) = v
+            .pointer("/metadata/content_sha256")
+            .and_then(|x| x.as_str())
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+        {
+            insert(keys, added, dedup_hash(&repo, b'c', ch));
+        }
     }
 
     /// Claves que aportaría `entry` al índice (para update incremental
     /// tras nuestro propio append, sin re-scan).
-    fn entry_keys(entry: &BatteryEntry, repo: &str) -> (u64, Option<u64>) {
+    fn entry_keys(entry: &BatteryEntry, repo: &str) -> (u64, Option<u64>, Option<u64>) {
         let q = entry.query.trim().to_lowercase();
         let q_hash = dedup_hash(repo, b'q', &q);
         // El record escrito estampa `dedup_key` verbatim (sin trim) en
@@ -494,16 +504,27 @@ impl DedupIndex {
             .dedup_key
             .as_deref()
             .map(|dk| dedup_hash(repo, b'k', dk));
-        (q_hash, dk_hash)
+        let ch_hash = entry
+            .metadata
+            .get("content_sha256")
+            .and_then(|x| x.as_str())
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            .map(|ch| dedup_hash(repo, b'c', ch));
+        (q_hash, dk_hash, ch_hash)
     }
 
     /// Lookup O(1): replica `line_is_duplicate` — mismo repo Y
-    /// (dedup_key igual O query igual). La query siempre cuenta; el
-    /// dedup_key solo si la entrada lo trae (trimmed, como el original).
+    /// (dedup_key igual O content_sha256 igual O query igual).
     fn contains(&self, entry: &BatteryEntry, repo: &str) -> bool {
-        let (q_hash, _) = Self::entry_keys(entry, repo);
+        let (q_hash, _, ch_hash) = Self::entry_keys(entry, repo);
         if self.keys.contains(&q_hash) {
             return true;
+        }
+        if let Some(ch) = ch_hash {
+            if self.keys.contains(&ch) {
+                return true;
+            }
         }
         if let Some(dk) = entry.dedup_key.as_deref().map(|s| s.trim()) {
             if self.keys.contains(&dedup_hash(repo, b'k', dk)) {
@@ -1636,19 +1657,57 @@ pub fn finetune_progress_repo(
     finetune_progress_repo_scan(root, target, repo)
 }
 
+/// Scan completo del corpus — streaming (cero Vec de 215K Values en RAM).
+/// Separa records reales (excluye `selfplay:*` y `prediction:feedback:selfplay:*`)
+/// para no inflar `finetune-progress` con telemetría sintética.
+pub fn finetune_progress_split_repo(
+    root: &Path,
+    target: usize,
+    repo: Option<&str>,
+) -> (usize, usize, usize, usize, f64) {
+    let self_gen = root.join("self_generated");
+    let mut real_eligible = 0usize;
+    let mut real_non_feedback = 0usize;
+    let mut selfplay_eligible = 0usize;
+    for_each_jsonl_record(&self_gen, |v| {
+        if let Some(filter) = repo {
+            if record_repo(&v) != filter {
+                return true;
+            }
+        }
+        let (domain, confidence, _, _) = quality_fields(&v);
+        if confidence.unwrap_or(0.0) < FINE_TUNE_CONFIDENCE_THRESHOLD {
+            return true;
+        }
+        let dom = domain.as_deref().unwrap_or("");
+        if dom.starts_with("selfplay:") || dom.starts_with("prediction:feedback:selfplay:") {
+            selfplay_eligible += 1;
+        } else {
+            real_eligible += 1;
+            if !dom.starts_with("prediction:feedback:") {
+                real_non_feedback += 1;
+            }
+        }
+        true
+    });
+    let pct = if target > 0 {
+        real_non_feedback as f64 / target as f64
+    } else {
+        0.0
+    };
+    (real_non_feedback, real_eligible, selfplay_eligible, target, pct)
+}
+
 /// Scan completo del corpus — cómputo real detrás del cache TTL.
+/// `eligible` refleja records reales no-selfplay y no-feedback (honesto).
 fn finetune_progress_repo_scan(
     root: &Path,
     target: usize,
     repo: Option<&str>,
 ) -> (usize, usize, f64) {
-    let eligible = export_finetune_set_repo(root, FINE_TUNE_CONFIDENCE_THRESHOLD, repo).len();
-    let pct = if target > 0 {
-        eligible as f64 / target as f64
-    } else {
-        0.0
-    };
-    (eligible, target, pct)
+    let (real_non_feedback, _real_eligible, _selfplay, tgt, pct) =
+        finetune_progress_split_repo(root, target, repo);
+    (real_non_feedback, tgt, pct)
 }
 
 /// Progreso sobre el directorio canónico por defecto.

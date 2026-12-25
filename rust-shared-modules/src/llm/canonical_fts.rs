@@ -269,6 +269,18 @@ impl CanonicalFtsIndex {
             conn.execute_batch("DELETE FROM examples; DELETE FROM files;")
                 .map_err(|e| format!("migrate wipe v4: {e}"))?;
         }
+        // user_version=5: `parse_record_line` ahora excluye dominios
+        // `prediction:*` (feedback/telemetría, no conocimiento), records
+        // `source=verified:session_observer` (turnos de sesión) y
+        // non-answers del curriculum (`is_non_answer`). Mismo motivo que
+        // v3: filas viejas indexadas con el parser anterior sobreviven al
+        // sync incremental (size+mtime sin cambios → skip).
+        if version < 5 {
+            conn.execute_batch("PRAGMA user_version=5")
+                .map_err(|e| format!("migrate user_version=5: {e}"))?;
+            conn.execute_batch("DELETE FROM examples; DELETE FROM files;")
+                .map_err(|e| format!("migrate wipe v5: {e}"))?;
+        }
         Ok(())
     }
 
@@ -382,6 +394,7 @@ impl CanonicalFtsIndex {
     /// Devuelve la acción tomada (para stats del benchmark).
     ///
     /// Todo el decide+parseo+escritura corre dentro de UN
+// @debt(id="debt-a4497b47ae1142f7", rank=20, roi=0.4)
 // @debt(id="debt-a4497b47ae1142f7", rank=20, roi=0.4)
 // @debt(id="debt-a4497b47ae1142f7", rank=20, roi=0.4)
 // @debt(id="debt-979c459d0997c04a", rank=20, roi=0.4)
@@ -661,20 +674,80 @@ impl CanonicalFtsIndex {
     /// (glosario ES↔EN) y así tener paridad de recall con el keyword
     /// scorer del corpus memory.
     pub fn retrieve_match(&self, matched: &str, k: usize) -> Result<Vec<FtsHit>, String> {
-        let mut stmt = self
-            .conn
-            .prepare(
+        self.retrieve_match_filtered(matched, k, &[])
+    }
+
+    /// Retrieve FTS5 con filtro NATIVO por prefijos de dominio en SQL `WHERE`
+    /// (case-insensitive). Evita que dominios chicos (`vertical:*`,
+    /// `innovations`, `style:byebut`) queden tapados fuera del LIMIT global.
+    pub fn retrieve_match_filtered(
+        &self,
+        matched: &str,
+        k: usize,
+        domain_prefixes: &[String],
+    ) -> Result<Vec<FtsHit>, String> {
+        let cleaned: Vec<String> = domain_prefixes
+            .iter()
+            .map(|p| {
+                p.trim()
+                    .to_lowercase()
+                    .replace('\\', "\\\\")
+                    .replace('%', "\\%")
+                    .replace('_', "\\_")
+            })
+            .filter(|p| !p.is_empty())
+            .collect();
+
+        let (sql, patterns): (String, Vec<String>) = if cleaned.is_empty() {
+            (
                 "SELECT e.id, e.file, e.domain, e.query, e.body, e.source, e.ts, e.dedup_key, e.confidence, e.provenance,
                         bm25(examples_fts) AS rank
                  FROM examples_fts
                  JOIN examples e ON e.id = examples_fts.rowid
                  WHERE examples_fts MATCH ?1
                  ORDER BY rank
-                 LIMIT ?2",
+                 LIMIT ?2"
+                    .to_string(),
+                Vec::new(),
             )
-            .map_err(|e| format!("prepare retrieve: {e}"))?;
+        } else {
+            let mut clauses = Vec::with_capacity(cleaned.len());
+            let mut pats = Vec::with_capacity(cleaned.len());
+            for (i, p) in cleaned.iter().enumerate() {
+                clauses.push(format!("LOWER(e.domain) LIKE ?{} ESCAPE '\\'", i + 2));
+                pats.push(format!("{p}%"));
+            }
+            let limit_param = cleaned.len() + 2;
+            (
+                format!(
+                    "SELECT e.id, e.file, e.domain, e.query, e.body, e.source, e.ts, e.dedup_key, e.confidence, e.provenance,
+                            bm25(examples_fts) AS rank
+                     FROM examples_fts
+                     JOIN examples e ON e.id = examples_fts.rowid
+                     WHERE examples_fts MATCH ?1 AND ({})
+                     ORDER BY rank
+                     LIMIT ?{}",
+                    clauses.join(" OR "),
+                    limit_param
+                ),
+                pats,
+            )
+        };
+
+        let mut stmt = self
+            .conn
+            .prepare(&sql)
+            .map_err(|e| format!("prepare retrieve_filtered: {e}"))?;
+
+        let mut bind_vals: Vec<rusqlite::types::Value> = Vec::with_capacity(patterns.len() + 2);
+        bind_vals.push(rusqlite::types::Value::Text(matched.to_string()));
+        for pat in patterns {
+            bind_vals.push(rusqlite::types::Value::Text(pat));
+        }
+        bind_vals.push(rusqlite::types::Value::Integer(k as i64));
+
         let rows = stmt
-            .query_map(params![matched, k as i64], |r| {
+            .query_map(rusqlite::params_from_iter(bind_vals), |r| {
                 Ok(FtsHit {
                     id: r.get(0)?,
                     file: r.get(1)?,
@@ -691,12 +764,33 @@ impl CanonicalFtsIndex {
                     score: -r.get::<_, f64>(10)?, // bm25 es negativo; invertimos para "mayor=mejor"
                 })
             })
-            .map_err(|e| format!("query retrieve: {e}"))?;
+            .map_err(|e| format!("query retrieve_filtered: {e}"))?;
         let mut out = Vec::new();
         for r in rows {
-            out.push(r.map_err(|e| format!("row retrieve: {e}"))?);
+            out.push(r.map_err(|e| format!("row retrieve_filtered: {e}"))?);
         }
         Ok(out)
+    }
+
+    /// Conteo rápido de filas por prefijo de dominio (case-insensitive) —
+    /// usado por el Oráculo y observabilidad de cobertura.
+    pub fn count_by_domain_prefix(&self, prefix: &str) -> Result<usize, String> {
+        let escaped = prefix
+            .trim()
+            .to_lowercase()
+            .replace('\\', "\\\\")
+            .replace('%', "\\%")
+            .replace('_', "\\_");
+        let pat = format!("{escaped}%");
+        let count: i64 = self
+            .conn
+            .query_row(
+                "SELECT COUNT(*) FROM examples WHERE LOWER(domain) LIKE ?1 ESCAPE '\\'",
+                params![pat],
+                |r| r.get(0),
+            )
+            .map_err(|e| format!("count_by_domain_prefix: {e}"))?;
+        Ok(count.max(0) as usize)
     }
 
     /// Fetch por PK — lo usa el retrieve híbrido FTS para materializar

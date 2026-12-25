@@ -145,6 +145,13 @@ impl RunnerPool {
         // Sin consola propia (PM2 windowsHide / dev.mjs): sin CREATE_NO_WINDOW
         // el hijo console recibe una ventana NUEVA y visible en el escritorio.
         let mut cmd = rust_shared_modules::hidden_command::hidden_tokio_command(&self.cfg.llama_bin);
+        let (ctx_size, parallel_slots) = if model.kind == ModelKind::Embed {
+            // nomic-embed-text tiene context_length 2048; ubatch default 512
+            // provocaba HTTP 500 con inputs largos y concurrencia CPU alta.
+            (self.cfg.ctx_size.min(2048), 1)
+        } else {
+            (self.cfg.ctx_size, self.cfg.parallel_slots)
+        };
         cmd.arg("--model")
             .arg(&model.gguf_path)
             .arg("--host")
@@ -152,16 +159,20 @@ impl RunnerPool {
             .arg("--port")
             .arg(port.to_string())
             .arg("--ctx-size")
-            .arg(self.cfg.ctx_size.to_string())
+            .arg(ctx_size.to_string())
             .arg("--parallel")
-            .arg(self.cfg.parallel_slots.to_string())
+            .arg(parallel_slots.to_string())
             .stdin(std::process::Stdio::null())
             .stdout(std::process::Stdio::null())
             .stderr(std::process::Stdio::null())
             .kill_on_drop(true);
 
         if model.kind == ModelKind::Embed {
-            cmd.arg("--embeddings");
+            cmd.arg("--embeddings")
+                .arg("--batch-size")
+                .arg(ctx_size.to_string())
+                .arg("--ubatch-size")
+                .arg(ctx_size.to_string());
         }
 
         let child = cmd

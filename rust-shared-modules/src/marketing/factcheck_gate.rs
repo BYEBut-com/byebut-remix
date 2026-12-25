@@ -70,6 +70,13 @@ pub async fn pre_publish_check(text: &str) -> GateResult {
         }
     }
 
+    // La URL es configurable por env (BYEBUT_FACTCHECK_URL): extraer el
+    // path en runtime para firmar lo que ve el guard del sidecar.
+    let sign_path = reqwest::Url::parse(&factcheck_url())
+        .map(|u| u.path().to_string())
+        .unwrap_or_else(|_| "/api/v1/factcheck".to_string());
+    let req = crate::sidecar_auth::sign_reqwest(req, "POST", &sign_path);
+
     let resp = match req.send().await {
         Ok(r) if r.status().is_success() => r,
         Ok(r) => {

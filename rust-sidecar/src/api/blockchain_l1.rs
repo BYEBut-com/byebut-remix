@@ -1689,6 +1689,11 @@ pub async fn get_value_anchor_index() -> impl Responder {
             req = req.header("x-sidecar-key", key);
         }
     }
+    let req = rust_shared_modules::sidecar_auth::sign_reqwest(
+        req,
+        "GET",
+        "/api/v1/predictions/vai",
+    );
 
     match req.send().await {
         Ok(resp) => {

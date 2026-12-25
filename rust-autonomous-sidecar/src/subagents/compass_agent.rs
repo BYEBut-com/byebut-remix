@@ -79,23 +79,29 @@ impl Subagent for CompassAgent {
         };
 
         // Todos los endpoints compass aceptan x-sidecar-key como auth
-        // service-to-service (ver server/routes/compass.ts::compassAuth).
+        // service-to-service (ver server/routes/compass.ts::compassAuth)
+        // y, cuando vienen, la firma HMAC x-sidecar-ts/x-sidecar-sig.
         let result = match mode.as_str() {
             "sweep" => {
                 let mut r = client.post(format!("{}/api/v1/compass/sweep", api_url()));
                 if let Some(k) = sidecar_key() {
                     r = r.header("x-sidecar-key", k);
                 }
-                r.send().await
+                rust_shared_modules::sidecar_auth::sign_reqwest(r, "POST", "/api/v1/compass/sweep")
+                    .send()
+                    .await
             }
             "network" => {
                 let mut r = client.get(format!("{}/api/v1/compass/network", api_url()));
                 if let Some(k) = sidecar_key() {
                     r = r.header("x-sidecar-key", k);
                 }
-                r.send().await
+                rust_shared_modules::sidecar_auth::sign_reqwest(r, "GET", "/api/v1/compass/network")
+                    .send()
+                    .await
             }
             "history" => {
+                // El path firmado excluye el query string (?limit=N).
                 let mut r = client.get(format!(
                     "{}/api/v1/compass/history?limit={}",
                     api_url(),
@@ -104,21 +110,27 @@ impl Subagent for CompassAgent {
                 if let Some(k) = sidecar_key() {
                     r = r.header("x-sidecar-key", k);
                 }
-                r.send().await
+                rust_shared_modules::sidecar_auth::sign_reqwest(r, "GET", "/api/v1/compass/history")
+                    .send()
+                    .await
             }
             "actions" => {
                 let mut r = client.get(format!("{}/api/v1/compass/actions", api_url()));
                 if let Some(k) = sidecar_key() {
                     r = r.header("x-sidecar-key", k);
                 }
-                r.send().await
+                rust_shared_modules::sidecar_auth::sign_reqwest(r, "GET", "/api/v1/compass/actions")
+                    .send()
+                    .await
             }
             "mode_get" => {
                 let mut r = client.get(format!("{}/api/v1/compass/mode", api_url()));
                 if let Some(k) = sidecar_key() {
                     r = r.header("x-sidecar-key", k);
                 }
-                r.send().await
+                rust_shared_modules::sidecar_auth::sign_reqwest(r, "GET", "/api/v1/compass/mode")
+                    .send()
+                    .await
             }
             _ => {
                 // "state" (default) y "fields" pegan al mismo endpoint —
@@ -127,7 +139,9 @@ impl Subagent for CompassAgent {
                 if let Some(k) = sidecar_key() {
                     r = r.header("x-sidecar-key", k);
                 }
-                r.send().await
+                rust_shared_modules::sidecar_auth::sign_reqwest(r, "GET", "/api/v1/compass/state")
+                    .send()
+                    .await
             }
         };
 

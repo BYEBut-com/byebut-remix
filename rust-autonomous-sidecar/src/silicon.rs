@@ -360,6 +360,15 @@ fn atomic_write(path: &PathBuf, body: &str) {
 }
 
 fn save_bins(s: &mut Silicon) {
+    // Merge con disco ANTES de flushear: los dos slots blue-green
+    // comparten agent_bins.json y el standby (silent) puede tener en
+    // memoria un estado más viejo que el del activo. Sin merge, su flush
+    // pisa los outcomes que el activo registró después del último load
+    // del standby — pérdida de bins confirmada 2 veces (2026-12-24).
+    if let Some(disk) = load_bins() {
+        merge_bins_freshest(&mut s.bins, &disk);
+        s.bins_version = s.bins_version.max(disk.version);
+    }
     s.bins_version += 1;
     s.bins.version = s.bins_version;
     s.bins.updated_at = Some(chrono::Utc::now().to_rfc3339());
@@ -367,6 +376,92 @@ fn save_bins(s: &mut Silicon) {
         atomic_write(&bins_path(), &body);
     }
     s.dirty_bins = false;
+}
+
+/// Merge memoria↔disco por agente. Los contadores son monotónicos y
+/// ambos procesos cargaron la misma base → `max()` por campo nunca
+/// pierde samples de ninguno de los dos slots. Los campos heurísticos
+/// no monocatónicos (ewma_fail, last_grade) los aporta el lado con
+/// `last_seen` más reciente.
+fn merge_bins_freshest(mem: &mut BinsFile, disk: &BinsFile) {
+    for (name, d) in &disk.agents {
+        match mem.agents.get_mut(name) {
+            None => {
+                mem.agents.insert(name.clone(), d.clone());
+            }
+            Some(m) => merge_agent_stats(m, d),
+        }
+    }
+}
+
+fn merge_agent_stats(m: &mut AgentStats, d: &AgentStats) {
+    m.tasks_ok = m.tasks_ok.max(d.tasks_ok);
+    m.tasks_fail = m.tasks_fail.max(d.tasks_fail);
+    m.tasks_infra = m.tasks_infra.max(d.tasks_infra);
+    m.total_ms = m.total_ms.max(d.total_ms);
+    m.first_seen = opt_min_str(&m.first_seen, &d.first_seen);
+    m.last_seen = opt_max_str(&m.last_seen, &d.last_seen);
+    // Frescura a nivel agente: el lado con last_seen más nuevo define
+    // los campos no monocatónicos.
+    let disk_fresher = opt_cmp_str(&d.last_seen, &m.last_seen) == std::cmp::Ordering::Greater;
+    if disk_fresher {
+        m.ewma_fail = d.ewma_fail;
+        m.last_grade = d.last_grade.clone();
+        if d.senescent {
+            m.senescent = true;
+            if m.senesced_at.is_none() {
+                m.senesced_at = d.senesced_at.clone();
+            }
+        }
+    } else if m.senescent && d.senesced_at.is_some() && m.senesced_at.is_none() {
+        m.senesced_at = d.senesced_at.clone();
+    }
+    m.senescent = m.senescent || d.senescent;
+    // Binning 2D: unir familias; contadores max, ewma del lado fresco.
+    for (fam, df) in &d.by_family {
+        match m.by_family.get_mut(fam) {
+            None => {
+                m.by_family.insert(fam.clone(), df.clone());
+            }
+            Some(mf) => {
+                mf.tasks_ok = mf.tasks_ok.max(df.tasks_ok);
+                mf.tasks_fail = mf.tasks_fail.max(df.tasks_fail);
+                mf.tasks_infra = mf.tasks_infra.max(df.tasks_infra);
+                mf.total_ms = mf.total_ms.max(df.total_ms);
+                if disk_fresher {
+                    mf.ewma_fail = df.ewma_fail;
+                }
+            }
+        }
+    }
+}
+
+fn opt_min_str(a: &Option<String>, b: &Option<String>) -> Option<String> {
+    match (a, b) {
+        (Some(x), Some(y)) => Some(if x <= y { x.clone() } else { y.clone() }),
+        (Some(x), None) => Some(x.clone()),
+        (None, Some(y)) => Some(y.clone()),
+        (None, None) => None,
+    }
+}
+
+fn opt_max_str(a: &Option<String>, b: &Option<String>) -> Option<String> {
+    match (a, b) {
+        (Some(x), Some(y)) => Some(if x >= y { x.clone() } else { y.clone() }),
+        (Some(x), None) => Some(x.clone()),
+        (None, Some(y)) => Some(y.clone()),
+        (None, None) => None,
+    }
+}
+
+/// last_seen es RFC3339 UTC — orden lexicográfico = orden temporal.
+fn opt_cmp_str(a: &Option<String>, b: &Option<String>) -> std::cmp::Ordering {
+    match (a, b) {
+        (Some(x), Some(y)) => x.cmp(y),
+        (Some(_), None) => std::cmp::Ordering::Greater,
+        (None, Some(_)) => std::cmp::Ordering::Less,
+        (None, None) => std::cmp::Ordering::Equal,
+    }
 }
 
 fn save_energy(s: &mut Silicon) {

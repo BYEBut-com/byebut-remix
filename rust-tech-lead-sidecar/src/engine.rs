@@ -272,6 +272,11 @@ impl Engine {
                 if let Some(v) = &agent_vc {
                     req = req.header("x-agent-vc", v);
                 }
+                let req = rust_shared_modules::sidecar_auth::sign_reqwest(
+                    req,
+                    "POST",
+                    "/api/v1/subagents/patch-edits",
+                );
                 let resp = match req.send().await {
                     Ok(r) if r.status().is_success() => r,
                     _ => continue, // probar siguiente sidecar

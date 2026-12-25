@@ -3025,11 +3025,78 @@ impl Default for SubagentOrchestrator {
 /// por task) queda detrás de `BYEBUT_RAG_INJECT_SEMANTIC=on`.
 /// Kill-switch: `BYEBUT_RAG_INJECT=off`. Tunables: `BYEBUT_RAG_INJECT_K`
 /// (default 3, clamp 1..=10).
+/// Carga una vez el mapa de dominios y allowlist de inyección desde
+/// `.harness/knowledge-domains.json`. Fail-open a defaults conservadores
+/// (`CodeGenerationAgent`, `PlanningAgent` — los únicos que leen
+/// `task.context["battery_context"]`).
+fn rag_domain_policy() -> &'static (Vec<String>, std::collections::HashMap<String, Vec<String>>) {
+    static POLICY: std::sync::OnceLock<(Vec<String>, std::collections::HashMap<String, Vec<String>>)> =
+        std::sync::OnceLock::new();
+    POLICY.get_or_init(|| {
+        let mut allow = vec![
+            "CodeGenerationAgent".to_string(),
+            "PlanningAgent".to_string(),
+        ];
+        let mut map: std::collections::HashMap<String, Vec<String>> = std::collections::HashMap::new();
+        let candidates = [
+            std::path::PathBuf::from(".harness/knowledge-domains.json"),
+            std::path::PathBuf::from("../.harness/knowledge-domains.json"),
+            std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+                .join("..")
+                .join(".harness")
+                .join("knowledge-domains.json"),
+        ];
+        for path in candidates {
+            if let Ok(raw) = std::fs::read_to_string(&path) {
+                if let Ok(val) = serde_json::from_str::<serde_json::Value>(&raw) {
+                    if let Some(arr) = val.get("rag_inject_allowlist").and_then(|v| v.as_array()) {
+                        let parsed: Vec<String> = arr
+                            .iter()
+                            .filter_map(|x| x.as_str().map(str::to_string))
+                            .collect();
+                        if !parsed.is_empty() {
+                            allow = parsed;
+                        }
+                    }
+                    if let Some(obj) = val.get("agent_domain_map").and_then(|v| v.as_object()) {
+                        for (k, v) in obj {
+                            if let Some(arr) = v.as_array() {
+                                let doms: Vec<String> = arr
+                                    .iter()
+                                    .filter_map(|x| x.as_str().map(str::to_string))
+                                    .collect();
+                                if !doms.is_empty() {
+                                    map.insert(k.clone(), doms);
+                                }
+                            }
+                        }
+                    }
+                    break;
+                }
+            }
+        }
+        (allow, map)
+    })
+}
+
 async fn rag_inject_context(task: &Task, agent_name: &str) -> Option<Task> {
     let disabled = std::env::var("BYEBUT_RAG_INJECT")
         .map(|v| matches!(v.trim().to_ascii_lowercase().as_str(), "0" | "off" | "false" | "no"))
         .unwrap_or(false);
     if disabled {
+        return None;
+    }
+    // No contaminar métricas rag_impact ni ejecuciones sintéticas de training.
+    if task.task_id.starts_with("train-") {
+        return None;
+    }
+    // Solo inyectar a agentes que realmente consumen `context.battery_context`
+    // (escape hatch BYEBUT_RAG_INJECT_ALL=on para experimentos).
+    let inject_all = std::env::var("BYEBUT_RAG_INJECT_ALL")
+        .map(|v| matches!(v.trim().to_ascii_lowercase().as_str(), "1" | "on" | "true" | "yes"))
+        .unwrap_or(false);
+    let (allowlist, domain_map) = rag_domain_policy();
+    if !inject_all && !allowlist.iter().any(|a| a == agent_name) {
         return None;
     }
     if task
@@ -3051,8 +3118,7 @@ async fn rag_inject_context(task: &Task, agent_name: &str) -> Option<Task> {
         .unwrap_or(3)
         .clamp(1, 10);
     // Semántico opt-in: un embed remoto por task tiene costo real; FTS5
-    // keyword ya da recall razonable. Se prende cuando el índice Gemini
-    // termine de reconstruirse y se quiera pagar el embed por task.
+    // keyword ya da recall razonable.
     let semantic_on = std::env::var("BYEBUT_RAG_INJECT_SEMANTIC")
         .map(|v| matches!(v.trim().to_ascii_lowercase().as_str(), "1" | "on" | "true" | "yes"))
         .unwrap_or(false);
@@ -3073,7 +3139,19 @@ async fn rag_inject_context(task: &Task, agent_name: &str) -> Option<Task> {
     } else {
         None
     };
-    let examples = ds.retrieve_hybrid(&query, k, qvec.as_deref());
+    let scoped_prefixes: Vec<&str> = domain_map
+        .get(agent_name)
+        .map(|v| v.iter().map(|s| s.as_str()).collect())
+        .unwrap_or_default();
+    let examples = if qvec.is_none() && !scoped_prefixes.is_empty() {
+        let mut scoped = ds.retrieve_scoped(&query, k, &scoped_prefixes);
+        if scoped.is_empty() {
+            scoped = ds.retrieve(&query, k);
+        }
+        scoped
+    } else {
+        ds.retrieve_hybrid(&query, k, qvec.as_deref())
+    };
     if examples.is_empty() {
         return None;
     }
@@ -3089,6 +3167,7 @@ async fn rag_inject_context(task: &Task, agent_name: &str) -> Option<Task> {
             serde_json::json!({
                 "few_shot": few_shot,
                 "examples": examples.len(),
+                "domains": scoped_prefixes,
                 "query": query,
             }),
         );
@@ -3291,6 +3370,12 @@ pub fn classify_failure_kind(err: Option<&str>) -> &'static str {
         "nervio gate",
         "write_intent rechazado",
         "commitment",
+        // Gates de grado/contenimiento: el agente NIET entró a ejecutar —
+        // la plataforma lo frenó en precheck. Contarlo como fail del
+        // agente genera doom loop (goal falla → celda baja → más rejects;
+        // observado 2026-12-24 con SILICON REJECTED ×4 en goal norms/17025).
+        "silicon rejected",
+        "containment rejected",
     ];
     if INFRASTRUCTURE_MARKERS
         .iter()

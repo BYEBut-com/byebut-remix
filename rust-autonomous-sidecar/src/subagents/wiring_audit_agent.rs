@@ -68,23 +68,41 @@ impl Subagent for WiringAuditAgent {
             }
         };
 
-        let mut req = client.get(&url);
+        // Path firmado sin query string (?section=...).
+        let path = if fresh {
+            "/api/v1/wiring-audit/run"
+        } else {
+            "/api/v1/wiring-audit"
+        };
         // Auth dual del endpoint (mismo patrón que compass/square):
         // x-sidecar-key == SIDECAR_API_KEY habilita el path service del
         // router; sin key el endpoint exige JWT admin y el agente comería 401.
-        if let Some(key) = std::env::var("SIDECAR_API_KEY")
-            .ok()
-            .filter(|k| !k.trim().is_empty())
-        {
-            req = req.header("x-sidecar-key", key);
-        }
+        // Además firma HMAC por request (x-sidecar-ts/x-sidecar-sig).
+        let make_req = || {
+            let mut r = client.get(&url);
+            if let Some(key) = std::env::var("SIDECAR_API_KEY")
+                .ok()
+                .filter(|k| !k.trim().is_empty())
+            {
+                r = r.header("x-sidecar-key", key);
+            }
+            rust_shared_modules::sidecar_auth::sign_reqwest(r, "GET", path)
+        };
+        let req = make_req();
 
         // 429 = rate limit de Express (RedisStore global). La corrida
         // es read-only e idempotente: un retry con backoff corto
         // convierte la mayoría de los 429 en éxito en vez de failure.
         let mut resp_opt = None;
         for attempt in 0..=1 {
-            match req.try_clone().unwrap_or_else(|| client.get(&url)).send().await {
+            // try_clone preserva los headers de firma; el fallback
+            // rebuilda el request completo (key + firma) — no un GET pelado.
+            match req
+                .try_clone()
+                .unwrap_or_else(|| make_req())
+                .send()
+                .await
+            {
                 Ok(resp) => {
                     if resp.status().as_u16() == 429 && attempt == 0 {
                         tokio::time::sleep(std::time::Duration::from_secs(8)).await;
