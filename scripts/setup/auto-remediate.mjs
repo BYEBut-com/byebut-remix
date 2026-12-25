@@ -42,6 +42,7 @@ import { fileURLToPath } from 'node:url';
 import { SIDECARS } from './dev.mjs';
 import { isHealthyScheduledIdle, isFailedCronRun, isCronJob } from './pm2-health.mjs';
 import { detectSquatters, killProcessTree } from './orphan-squatters.mjs';
+import { sidecarSignatureHeaders } from '../lib/sidecar-sign.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const RUNTIME_DIR = join(ROOT, '.local-runtime');
@@ -209,7 +210,14 @@ async function powerAsleep() {
   const res = await new Promise((resolveOk) => {
     const req = request(
       'http://127.0.0.1:8084/api/v1/power/status',
-      { method: 'GET', timeout: 4000, headers: { 'x-sidecar-key': key } },
+      {
+        method: 'GET',
+        timeout: 4000,
+        headers: {
+          'x-sidecar-key': key,
+          ...sidecarSignatureHeaders('GET', '/api/v1/power/status', key),
+        },
+      },
       (r) => {
         let body = '';
         r.on('data', (c) => (body += c));
@@ -331,8 +339,15 @@ async function sweep() {
     }
     const apps = pm2AppsForSidecar(list, svc);
     const statuses = apps.map((a) => a.pm2_env?.status ?? '?');
-    detections.push({ kind: 'sidecar_down', target: svc.name, port: svc.port, pm2: statuses.join('/') || 'no_pm2' });
+    // Grace de boot: tras un restart/deploy el health tarda segundos en
+    // responder — escalar ahí era la mitad del ruido del ledger (cada
+    // blue-green generaba escalations falsas).
+    const bootGrace = apps.some(
+      (a) => Date.now() - (a.pm2_env?.pm_uptime ?? 0) < 120_000
+    );
+    detections.push({ kind: bootGrace ? 'sidecar_booting' : 'sidecar_down', target: svc.name, port: svc.port, pm2: statuses.join('/') || 'no_pm2' });
     if (apps.length === 0) continue; // sin pm2 no hay acción segura
+    if (bootGrace) continue;
     if (statuses.some((s) => ['online', 'launching'].includes(s))) {
       escalate(svc.name, `health down pero pm2 online (${statuses.join('/')}) — no se reinicia (boot/carga/RAM)`);
       continue;
@@ -377,15 +392,23 @@ async function sweep() {
           },
           why: `huérfano ${s.kind} en :${s.port} (pid ${s.pid}, ${s.exe ?? '?'})`,
         });
-      } else if (shouldLogDetect(`esc:${tgt}`)) {
-        escalate(tgt, `squatter ${s.kind} en :${s.port} pid ${s.pid} ${s.exe ?? s.cmdline ?? '?'} — no auto-kill`);
+      } else {
+        // Target de escalación estable (kind:port, no pid): el dedup de
+        // 30min era inútil porque cada proceso nuevo = target nuevo =
+        // re-escalation aunque fuera el mismo squatter de siempre.
+        const escTarget = `orphan:${s.kind}:${s.port}`;
+        if (shouldLogDetect(`esc:${escTarget}`)) {
+          escalate(escTarget, `squatter ${s.kind} en :${s.port} pid ${s.pid} ${s.exe ?? s.cmdline ?? '?'} — no auto-kill`);
+        }
       }
     }
     for (const h of squat.resourceHogs) {
       const tgt = `hog:${h.pid}`;
-      if (shouldLogDetect(`esc:${tgt}`)) {
+      // Mismo motivo: dedup por exe (estable entre restarts), no por pid.
+      const escTarget = `hog:${h.exe ?? h.pid}`;
+      if (shouldLogDetect(`esc:${escTarget}`)) {
         detections.push({ kind: 'resource_hog', target: tgt, exe: h.exe, rssMB: Math.round(h.rssBytes / 1048576) });
-        escalate(tgt, `resource hog ${Math.round(h.rssBytes / 1048576)}MB pid ${h.pid} ${h.exe} — detección solamente`);
+        escalate(escTarget, `resource hog ${Math.round(h.rssBytes / 1048576)}MB pid ${h.pid} ${h.exe} — detección solamente`);
       }
     }
   } else if (squat.note && shouldLogDetect('esc:orphan-squatters')) {
