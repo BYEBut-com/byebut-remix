@@ -1037,13 +1037,32 @@ impl CanonicalDataset {
     // de orden de corpus — irrelevante para few-shot.
 
     /// Lock del índice FTS (Mutex por compartir `Connection` entre tasks).
+    /// `try_lock` con deadline: una query FTS lenta retiene el Mutex y
+    /// encolaba a TODOS los retrieves del proceso (wedge :9084 — dump
+    /// cdb mostró los 6 arbiters + main en `lock_contended`). Pasado el
+    /// deadline devolvemos `None` → los callers caen al
+    /// `memory_fallback` (pre-calentado por `prewarm_memory_fallback`)
+    /// en vez de esperar indefinidamente.
     #[cfg(feature = "sqlite")]
     fn fts_index(
         &self,
     ) -> Option<std::sync::MutexGuard<'_, crate::llm::canonical_fts::CanonicalFtsIndex>> {
-        self.fts
-            .as_ref()
-            .map(|m| m.lock().unwrap_or_else(|e| e.into_inner()))
+        let m = self.fts.as_ref()?;
+        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(2);
+        loop {
+            match m.try_lock() {
+                Ok(g) => return Some(g),
+                Err(std::sync::TryLockError::Poisoned(g)) => {
+                    return Some(g.into_inner());
+                }
+                Err(std::sync::TryLockError::WouldBlock) => {
+                    if std::time::Instant::now() >= deadline {
+                        return None;
+                    }
+                    std::thread::sleep(std::time::Duration::from_millis(25));
+                }
+            }
+        }
     }
 
     /// Materializa el fallback memory UNA vez (lazy) y lo cachea —
@@ -1062,6 +1081,23 @@ impl CanonicalDataset {
             }
         });
         Some(std::sync::Arc::clone(arc))
+    }
+
+    /// Pre-calienta el fallback memory en background (spawn_blocking).
+    /// Sin esto, el primer error FTS en runtime pagaba el parse del
+    /// corpus completo DENTRO del request path — `OnceLock::get_or_init`
+    /// bloquea a todos los callers que llegan mientras tanto (minutos
+    /// bajo presión de host). Solo aplica a datasets FTS con `source`;
+    /// en modo memory el fallback no existe.
+    #[cfg(feature = "sqlite")]
+    pub fn prewarm_memory_fallback(self: &std::sync::Arc<Self>) {
+        if self.fts.is_none() || self.source.is_none() {
+            return;
+        }
+        let this = std::sync::Arc::clone(self);
+        let _ = tokio::task::spawn_blocking(move || {
+            let _ = this.memory_fallback();
+        });
     }
 
     /// `(domain, query)` de TODO el corpus en orden canónico — memory:
