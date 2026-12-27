@@ -243,13 +243,22 @@ describe('Subagents proxy contract', () => {
     expect(list.body).toEqual(registry);
     expect(healthResponse.status).toBe(200);
     expect(healthResponse.body).toEqual(health);
-    expect(metrics.status).toBe(501);
-    expect(metrics.body.error_code).toBe('SUBAGENT_METRICS_NOT_IMPLEMENTED');
-    expect(executorMetrics.status).toBe(501);
-    expect(executorMetrics.body.error_code).toBe('SUBAGENT_EXECUTOR_METRICS_NOT_IMPLEMENTED');
+    expect(metrics.status).toBe(200);
+    expect(metrics.body).toMatchObject({
+      registered_subagents: expect.any(Number),
+      queue_depth: expect.any(Number),
+      total_tasks_processed: expect.any(Number),
+      success_rate: expect.any(Number),
+      latency_by_subagent: expect.any(Object),
+    });
+    expect(executorMetrics.status).toBe(200);
+    expect(executorMetrics.body).toMatchObject({
+      success: true,
+      source: 'agent_bins.json',
+      totals: expect.any(Object),
+    });
     expect(state.status).toBe(501);
     expect(state.body.error_code).toBe('AUTONOMOUS_STATE_NOT_IMPLEMENTED');
-    expect(metrics.body.success).toBe(false);
     expect(mocks.request).toHaveBeenCalledTimes(2);
   });
 

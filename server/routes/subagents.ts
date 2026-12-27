@@ -16,6 +16,7 @@ import { requireAdmin as requireAdminRole } from '../middleware/auth.js';
 import { agentVcHeaders } from '../services/agentVc.js';
 import { sidecarSignatureHeaders } from '../services/sidecarAuth.js';
 import { consumeGlyph, issueGlyph, verifyGlyph } from '../services/glyphService.js';
+import { getExecutorMetrics, getSubagentMetricsSnapshot } from '../services/subagentMetrics.js';
 
 const router = express.Router();
 
@@ -548,14 +549,17 @@ router.post('/feedback', async (req, res) => {
 
 /**
  * GET /api/v1/subagents/metrics
- * Execution metrics are unavailable until the Rust sidecar implements them.
+ * Métricas de ejecución del swarm agregadas desde agent_bins.json
+ * (libro de contable del sidecar) + cola del improvement-loop.
+ * Shape compatible con parseSubagentMetrics del IDE (MetricsDashboard).
  */
-router.get('/metrics', (_req, res) => {
-  respondNotImplemented(
-    res,
-    'Subagent execution metrics are not implemented by the Rust sidecar.',
-    'SUBAGENT_METRICS_NOT_IMPLEMENTED'
-  );
+router.get('/metrics', async (_req, res) => {
+  try {
+    const snapshot = await getSubagentMetricsSnapshot();
+    res.json(snapshot);
+  } catch (error) {
+    respondSidecarUnavailable(res, 'get subagent metrics', error);
+  }
 });
 
 /**
@@ -720,14 +724,15 @@ router.post('/executor/run-all-roadmaps', async (req, res) => {
 
 /**
  * GET /api/v1/subagents/executor/metrics
- * Executor metrics are unavailable until the Rust sidecar implements them.
+ * Vista agregada del executor: totales, peores agentes por fallos y los más
+ * lentos por latencia promedio (fuente: agent_bins.json, ver services/subagentMetrics).
  */
-router.get('/executor/metrics', (_req, res) => {
-  respondNotImplemented(
-    res,
-    'Executor metrics are not implemented by the Rust sidecar.',
-    'SUBAGENT_EXECUTOR_METRICS_NOT_IMPLEMENTED'
-  );
+router.get('/executor/metrics', async (_req, res) => {
+  try {
+    res.json(await getExecutorMetrics());
+  } catch (error) {
+    respondSidecarUnavailable(res, 'get executor metrics', error);
+  }
 });
 
 /**

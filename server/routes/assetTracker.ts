@@ -132,6 +132,126 @@ router.get(
   })
 );
 
+// GET /api/v1/assets/scorecard - Scorecard agregado por categoría
+router.get(
+  '/scorecard',
+  asyncHandler(async (_req: Request, res: Response) => {
+    const { data: assets } = await supabaseAdmin.from('asset_inventory').select('*');
+
+    if (!assets) {
+      res.json({ scorecard: [] });
+      return;
+    }
+
+    // Agrupar por categoría
+    const byCategory = assets.reduce((acc: any, asset: AssetInventory) => {
+      const cat = asset.category || 'uncategorized';
+      if (!acc[cat]) {
+        acc[cat] = {
+          category: cat,
+          count: 0,
+          avg_dev: 0,
+          avg_prod: 0,
+          avg_agents: 0,
+          avg_monetization: 0,
+          avg_overall: 0,
+          ga_count: 0,
+          revenue_verified_count: 0,
+        };
+      }
+      acc[cat].count++;
+      acc[cat].avg_dev += asset.dev_completeness_pct;
+      acc[cat].avg_prod += asset.prod_completeness_pct;
+      acc[cat].avg_agents += asset.agent_maturity_pct;
+      acc[cat].avg_monetization += asset.monetization_pct;
+      if (asset.status === 'ga') acc[cat].ga_count++;
+      if (asset.revenue_verified) acc[cat].revenue_verified_count++;
+      return acc;
+    }, {});
+
+    const scorecard = Object.values(byCategory).map((cat: any) => ({
+      ...cat,
+      avg_dev: Math.round(cat.avg_dev / cat.count),
+      avg_prod: Math.round(cat.avg_prod / cat.count),
+      avg_agents: Math.round(cat.avg_agents / cat.count),
+      avg_monetization: Math.round(cat.avg_monetization / cat.count),
+      avg_overall: Math.round(
+        (cat.avg_dev + cat.avg_prod + cat.avg_agents + cat.avg_monetization) / (cat.count * 4)
+      ),
+    }));
+
+    res.json({ scorecard });
+  })
+);
+
+// GET /api/v1/assets/gaps - Listar todos los gaps
+router.get(
+  '/gaps',
+  asyncHandler(async (_req: Request, res: Response) => {
+    const { data: gaps, error } = await supabaseAdmin
+      .from('asset_gaps')
+      .select('*, asset_inventory(name, asset_key, asset_type)')
+      .order('severity', { ascending: false })
+      .order('created_at', { ascending: false });
+
+    if (error) {
+      res.status(500).json({ error: error.message });
+      return;
+    }
+
+    res.json({ gaps: gaps || [] });
+  })
+);
+
+// GET /api/v1/assets/milestones - Listar todos los milestones
+router.get(
+  '/milestones',
+  asyncHandler(async (_req: Request, res: Response) => {
+    const { data: milestones, error } = await supabaseAdmin
+      .from('asset_milestones')
+      .select('*, asset_inventory(name, asset_key, asset_type)')
+      .order('target_date', { ascending: true, nullsFirst: true });
+
+    if (error) {
+      res.status(500).json({ error: error.message });
+      return;
+    }
+
+    res.json({ milestones: milestones || [] });
+  })
+);
+
+// GET /api/v1/assets/gamification/leaderboard - Leaderboard por XP/level
+router.get(
+  '/gamification/leaderboard',
+  asyncHandler(async (_req: Request, res: Response) => {
+    const { data: assets } = await supabaseAdmin
+      .from('asset_inventory')
+      .select('*')
+      .order('xp_points', { ascending: false })
+      .limit(20);
+
+    if (!assets) {
+      res.json({ leaderboard: [] });
+      return;
+    }
+
+    const leaderboard = assets.map((asset: AssetInventory, index: number) => ({
+      rank: index + 1,
+      ...asset,
+      overall_score_pct: Math.round(
+        (asset.dev_completeness_pct +
+          asset.prod_completeness_pct +
+          asset.agent_maturity_pct +
+          asset.monetization_pct) /
+          4
+      ),
+    }));
+
+    res.json({ leaderboard });
+  })
+);
+
 // GET /api/v1/assets/:id - Detalle de activo con milestones y gaps
 router.get(
   '/:id',
@@ -287,126 +407,6 @@ router.post(
     } catch (err: any) {
       res.status(500).json({ error: err.message });
     }
-  })
-);
-
-// GET /api/v1/assets/scorecard - Scorecard agregado por categoría
-router.get(
-  '/scorecard',
-  asyncHandler(async (_req: Request, res: Response) => {
-    const { data: assets } = await supabaseAdmin.from('asset_inventory').select('*');
-
-    if (!assets) {
-      res.json({ scorecard: [] });
-      return;
-    }
-
-    // Agrupar por categoría
-    const byCategory = assets.reduce((acc: any, asset: AssetInventory) => {
-      const cat = asset.category || 'uncategorized';
-      if (!acc[cat]) {
-        acc[cat] = {
-          category: cat,
-          count: 0,
-          avg_dev: 0,
-          avg_prod: 0,
-          avg_agents: 0,
-          avg_monetization: 0,
-          avg_overall: 0,
-          ga_count: 0,
-          revenue_verified_count: 0,
-        };
-      }
-      acc[cat].count++;
-      acc[cat].avg_dev += asset.dev_completeness_pct;
-      acc[cat].avg_prod += asset.prod_completeness_pct;
-      acc[cat].avg_agents += asset.agent_maturity_pct;
-      acc[cat].avg_monetization += asset.monetization_pct;
-      if (asset.status === 'ga') acc[cat].ga_count++;
-      if (asset.revenue_verified) acc[cat].revenue_verified_count++;
-      return acc;
-    }, {});
-
-    const scorecard = Object.values(byCategory).map((cat: any) => ({
-      ...cat,
-      avg_dev: Math.round(cat.avg_dev / cat.count),
-      avg_prod: Math.round(cat.avg_prod / cat.count),
-      avg_agents: Math.round(cat.avg_agents / cat.count),
-      avg_monetization: Math.round(cat.avg_monetization / cat.count),
-      avg_overall: Math.round(
-        (cat.avg_dev + cat.avg_prod + cat.avg_agents + cat.avg_monetization) / (cat.count * 4)
-      ),
-    }));
-
-    res.json({ scorecard });
-  })
-);
-
-// GET /api/v1/assets/gaps - Listar todos los gaps
-router.get(
-  '/gaps',
-  asyncHandler(async (_req: Request, res: Response) => {
-    const { data: gaps, error } = await supabaseAdmin
-      .from('asset_gaps')
-      .select('*, asset_inventory(name, asset_key, asset_type)')
-      .order('severity', { ascending: false })
-      .order('created_at', { ascending: false });
-
-    if (error) {
-      res.status(500).json({ error: error.message });
-      return;
-    }
-
-    res.json({ gaps: gaps || [] });
-  })
-);
-
-// GET /api/v1/assets/milestones - Listar todos los milestones
-router.get(
-  '/milestones',
-  asyncHandler(async (_req: Request, res: Response) => {
-    const { data: milestones, error } = await supabaseAdmin
-      .from('asset_milestones')
-      .select('*, asset_inventory(name, asset_key, asset_type)')
-      .order('target_date', { ascending: true, nullsFirst: true });
-
-    if (error) {
-      res.status(500).json({ error: error.message });
-      return;
-    }
-
-    res.json({ milestones: milestones || [] });
-  })
-);
-
-// GET /api/v1/assets/gamification/leaderboard - Leaderboard por XP/level
-router.get(
-  '/gamification/leaderboard',
-  asyncHandler(async (_req: Request, res: Response) => {
-    const { data: assets } = await supabaseAdmin
-      .from('asset_inventory')
-      .select('*')
-      .order('xp_points', { ascending: false })
-      .limit(20);
-
-    if (!assets) {
-      res.json({ leaderboard: [] });
-      return;
-    }
-
-    const leaderboard = assets.map((asset: AssetInventory, index: number) => ({
-      rank: index + 1,
-      ...asset,
-      overall_score_pct: Math.round(
-        (asset.dev_completeness_pct +
-          asset.prod_completeness_pct +
-          asset.agent_maturity_pct +
-          asset.monetization_pct) /
-          4
-      ),
-    }));
-
-    res.json({ leaderboard });
   })
 );
 
