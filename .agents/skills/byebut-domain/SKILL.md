@@ -1,6 +1,9 @@
 ---
 name: byebut-domain
 description: USE WHEN generating or touching ANY public URL in this repo — emails, links, webhooks, ClaimReview JSON-LD, SEO canonical/OG/sitemap, docs URLs, deploy config, OAuth redirects, payment return URLs, or any place a domain literal could appear. The canonical domain is byebut.com; never hardcode provisional domains in production paths.
+last_sync: 2026-12-27
+sync_status: current
+version: 1.0.1
 ---
 
 # ByeBut Domain — byebut.com es EL dominio canónico

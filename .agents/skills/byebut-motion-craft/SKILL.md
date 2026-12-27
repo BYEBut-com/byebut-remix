@@ -1,6 +1,9 @@
 ---
 name: byebut-motion-craft
 description: USE WHEN designing or generating landing pages, interactive sections, scrollytelling, scroll-driven animations, spring physics, bento grids, kinetic typography, or microinteractions in ByeBut. Gives creators, codegen agents, and Studio a unified motion & style system.
+last_sync: 2026-12-27
+sync_status: current
+version: 1.0.1
 ---
 
 # ByeBut Motion Craft — Scrollytelling, Física y Estilos Propios

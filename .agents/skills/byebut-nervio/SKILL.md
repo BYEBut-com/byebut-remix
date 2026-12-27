@@ -1,6 +1,9 @@
 ---
 name: byebut-nervio
 description: USE WHEN coordinating multi-agent writes, declaring file ownership, emitting Nervio events, running the nervio CLI (intent/promise/done/verify/handoff), checking .nervio/ state, or debugging medulla rejects/conflicts. NOT for general chat or single-file edits by the primary agent.
+last_sync: 2026-12-27
+sync_status: current
+version: 1.0.1
 ---
 
 # ByeBut Nervio — Sistema Nervioso Central

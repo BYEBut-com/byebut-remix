@@ -1,6 +1,9 @@
 ---
 name: byebut-knowledge-distill
 description: USE WHEN closing ANY work session that produced reusable knowledge — research findings, architecture decisions, debugging root causes, performance techniques, game-feel/UI doctrine, API contracts, math models — and it must enter the canonical RAG battery (.agents/training/canonical/self_generated/*.jsonl) so future agents inherit it via canonical_rag. NOT for volatile state (→ docs/STATE.md), repo rules (→ AGENTS.md), or one-off task outputs with no reuse value.
+last_sync: 2026-12-27
+sync_status: current
+version: 1.0.1
 ---
 
 # ByeBut Knowledge Distill — research/trabajo → battery canónica → RAG

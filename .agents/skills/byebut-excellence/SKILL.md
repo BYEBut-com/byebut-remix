@@ -1,11 +1,11 @@
 ---
 name: byebut-excellence
-version: 2.2.0
+version: 2.2.1
 created: 2026-11-18
 last_verified: 2026-11-18
 last_sync: 2026-12-27
 sync_source: autonomous-sidecar
-sync_status: stale
+sync_status: current
 description: USE WHEN routing a task to ByeBut's specialized Rust agents (DIANA, SPARK, OMNI-TEST, NEXUS, CHRONOS, GUARDIAN, PlanningAgent, AutoRepairAgent) via the autonomous sidecar :8084, executing subagent pipelines/goals, or delegating analysis to the swarm. NOT for direct file edits — for that use byebut-nervio or edit directly.
 ---
 
