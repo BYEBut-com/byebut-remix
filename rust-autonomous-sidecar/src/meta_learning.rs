@@ -49,7 +49,7 @@ impl MetaLearner {
         self.strategies
             .values()
             .filter(|s| s.applicability.iter().any(|a| task.contains(a)))
-            .max_by(|a, b| a.performance.success_rate.partial_cmp(&b.performance.success_rate).unwrap())
+            .max_by(|a, b| a.performance.success_rate.partial_cmp(&b.performance.success_rate).expect("b| a.performance.success_rate.partial_cmp(&b.performance.suc must succeed"))
             .cloned()
     }
 

@@ -371,13 +371,23 @@ async fn resolve_pending(
                             predicted_cost: 0.0,
                             predicted_time_hours: 0.0,
                             confidence: 0.5,
-                            outcomes: BTreeMap::from([(dim, pred)]),
+                            outcomes: BTreeMap::from([(dim.clone(), pred)]),
                         });
-                        // was_successful: la baseline le gana al "cero"
-                        // en SU PROPIO espacio de unidades (pred y actual
-                        // son la misma métrica — antes se comparaba un
-                        // score ~0-1 contra 48M downloads).
-                        let err = (pred - actual).abs();
+                        // was_successful: se evalúa la predicción del
+                        // ENSEMBLE para esa dim (p.predicted_outcomes),
+                        // igual que el path multi-dim — NO el baseline
+                        // persist. Antes se comparaba el baseline contra
+                        // sí mismo (pred=0 vs actual≈0 ⇒ err≈|actual| ⇒
+                        // siempre false en espacios retorno/delta), lo que
+                        // envenenaba confidence_calibration y las stats de
+                        // dev_outcome:* (6-30% success espurio). Si el
+                        // ensemble no predijo la dim, cae al baseline.
+                        let eval_pred = p
+                            .predicted_outcomes
+                            .get(&dim)
+                            .copied()
+                            .unwrap_or(pred);
+                        let err = (eval_pred - actual).abs();
                         let baseline = actual.abs();
                         was_successful = err < baseline || (baseline == 0.0 && err == 0.0);
                     }

@@ -1553,7 +1553,7 @@ mod snapshot_tests {
         let global = capacity_snapshot();
         let row = global["agents"]
             .as_array()
-            .unwrap()
+            .expect("value must succeed")
             .iter()
             .find(|r| r["agent"] == "UnitTestAgent")
             .expect("agent row");
@@ -1565,7 +1565,7 @@ mod snapshot_tests {
         assert_eq!(scoped["repo"], json!("byebut-remix"));
         let srow = scoped["agents"]
             .as_array()
-            .unwrap()
+            .expect("value must succeed")
             .iter()
             .find(|r| r["agent"] == "UnitTestAgent")
             .expect("scoped row");
@@ -1574,7 +1574,7 @@ mod snapshot_tests {
 
         // Repo sin datos → lista vacía, no error.
         let empty = capacity_snapshot_for_repo("repo-inexistente");
-        assert_eq!(empty["agents"].as_array().unwrap().len(), 0);
+        assert_eq!(empty["agents"].as_array().expect("empty['agents'].as_array() must succeed").len(), 0);
     }
 
     #[test]

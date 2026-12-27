@@ -884,6 +884,16 @@ fn acceptance_review_text(result: &serde_json::Value) -> String {
     serde_json::to_string(result).unwrap_or_default()
 }
 
+/// `to_ascii_uppercase` preserva los chars no-ASCII multi-byte, así que
+/// un `min(len)` sobre bytes puede caer dentro de un char ('ó', 'é') y
+/// paniquear al slicear. Retrocede al boundary anterior (UTF-8 ≤ 4 bytes).
+fn floor_char_boundary(s: &str, mut end: usize) -> usize {
+    while end > 0 && !s.is_char_boundary(end) {
+        end -= 1;
+    }
+    end
+}
+
 /// Parsea veredictos por criterio del texto del reviewer.
 /// Formato primario pedido: `CRITERIO <n>: PASS|FAIL — justificación`.
 /// Se tolera drift del LLM: `CUMPLE`/`INCUMPLE`/`NO CUMPLE` y markers en
@@ -932,7 +942,10 @@ fn parse_criterion_verdicts(
             start = abs + 1;
         }
         let Some(mpos) = mpos else { continue };
-        let window_end = (mpos + marker.len() + 160).min(upper.len());
+        let window_end = floor_char_boundary(
+            &upper,
+            (mpos + marker.len() + 160).min(upper.len()),
+        );
         let window = &upper[mpos + marker.len()..window_end];
         // Primer token-veredicto por posición. "CUMPLE" matchea dentro de
         // "INCUMPLE"/"NO CUMPLE" — se descarta si está precedido por
@@ -987,7 +1000,10 @@ fn parse_aggregate_verdict(text: &str) -> Option<bool> {
         let mut start = 0usize;
         while let Some(pos) = upper[start..].find(marker) {
             let abs = start + pos;
-            let window_end = (abs + marker.len() + 80).min(upper.len());
+            let window_end = floor_char_boundary(
+                &upper,
+                (abs + marker.len() + 80).min(upper.len()),
+            );
             let window = &upper[abs + marker.len()..window_end];
             let pass_pos = PASS_TOKENS.iter().filter_map(|t| window.find(t)).min();
             let fail_pos = FAIL_TOKENS.iter().filter_map(|t| window.find(t)).min();

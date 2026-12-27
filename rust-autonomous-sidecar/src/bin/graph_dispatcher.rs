@@ -165,7 +165,7 @@ fn route_agent(node: &Value) -> (&'static str, &'static str, bool) {
         // LLM local (Ollama) + WorkspaceWriter real. PatchAgent exige
         // edits {search,replace} pre-calculados — no sirve para specs
         // abiertas de graph.json.
-        return ("CodeGenerationAgent", "code_generation", true);
+        return ("WorkspaceWriterAgent", "workspace_write", true);
     }
 
     if wants_analysis {
@@ -178,7 +178,7 @@ fn route_agent(node: &Value) -> (&'static str, &'static str, bool) {
     }
 
     if weak_write {
-        return ("CodeGenerationAgent", "code_generation", true);
+        return ("WorkspaceWriterAgent", "workspace_write", true);
     }
 
     // Defaults por celda owner.

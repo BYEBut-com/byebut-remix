@@ -1197,7 +1197,21 @@ pub async fn run_cycle() -> serde_json::Value {
                 features: features.clone(),
                 timestamp: None,
             };
-            let members = ensemble_shared().collect_members(&ctx);
+            let mut members = ensemble_shared().collect_members(&ctx);
+            // El TimingPredictor per-step ("selfplay:{probe}") es el único
+            // miembro que conoce la IDENTIDAD del probe — sin él el
+            // ensemble solo promedia el dominio y las duraciones de probes
+            // son bimodales (ms ↔ decenas de segundos), lo que dejaba
+            // was_successful en ~15-36% estructural. Entra como voter
+            // "timing_stats": el Hedge aprende su peso real por dominio.
+            members.push(crate::prediction_modules::learning_engine::EnsembleMember {
+                method_id: "timing_stats".to_string(),
+                predicted_impact: 0.0,
+                predicted_cost: 0.0,
+                predicted_time_hours: ms_to_hours(pred.predicted_ms),
+                confidence: (pred.confidence_percent / 100.0).clamp(0.0, 1.0),
+                outcomes: std::collections::BTreeMap::new(),
+            });
             let fused = if members.is_empty() {
                 None
             } else {

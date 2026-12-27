@@ -139,12 +139,12 @@ impl CodeGenerationAgent {
     /// Constructor multi-root: `BYEBUT_WORKSPACE_ROOTS` habilita escribir
     /// en repos hermanos (productos-sonda) con `workspace` en el request.
     pub fn with_registry(roots: WorkspaceRegistry) -> Result<Self, String> {
-        // Modelo de código: por defecto modelo remoto rápido vía ByeBut Engine
+        // Modelo de código: por defecto modelo remoto vía ByeBut Engine
         // (:8092); se puede sobreescribir con BYEBUT_CODEGEN_MODEL.
         let model = std::env::var("BYEBUT_CODEGEN_MODEL")
             .ok()
             .filter(|value| !value.trim().is_empty())
-            .unwrap_or_else(|| "gemini-flash-lite-latest".to_string());
+            .unwrap_or_else(|| "gemini-flash-latest".to_string());
         let roots = roots;
         Ok(Self {
             writer: WorkspaceWriterAgent::new_workspace_registry(roots.clone())?,

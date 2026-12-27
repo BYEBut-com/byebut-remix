@@ -212,7 +212,7 @@ fn on_turn_verified(event: &AgentEvent) {
                 "last_basis": payload.get("basis"),
                 "detected_at": chrono::Utc::now().to_rfc3339(),
             }));
-            st.struggling.push_back(emit.clone().unwrap());
+            st.struggling.push_back(emit.clone().expect("emit.clone() must succeed"));
             while st.struggling.len() > STRUGGLE_LIST_CAP {
                 st.struggling.pop_front();
             }

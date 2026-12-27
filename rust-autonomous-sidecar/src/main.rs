@@ -48,9 +48,9 @@ static CACHE_MISSES: AtomicU64 = AtomicU64::new(0);
 static START_TIME: OnceLock<i64> = OnceLock::new();
 static SWARM_TRAINER: OnceLock<Arc<SwarmTrainer>> = OnceLock::new();
 /// Motor de aprendizaje autónomo — expuesto por /api/v1/autonomous/learning/metrics
-/// y /suggest aunque el Swarm Trainer esté deshabilitado (engine vacío pero vivo).
-static LEARNING_ENGINE: OnceLock<Arc<rust_autonomous_sidecar::learning::AutonomousLearningEngine>> =
-    OnceLock::new();
+/// y /suggest. La instancia vive en `learning::global_engine()` (lib) para que
+/// el feedback post-ejecución de subagents también la alimente.
+use rust_autonomous_sidecar::learning::global_engine as learning_engine_global;
 
 #[derive(Serialize)]
 struct PerformanceMetrics {
@@ -3772,7 +3772,7 @@ async fn dataset_info() -> HttpResponse {
 /// Si el engine no arrancó (imposible hoy: se crea siempre en main),
 /// devuelve enabled:false en vez de 404/503.
 async fn learning_metrics() -> HttpResponse {
-    match LEARNING_ENGINE.get() {
+    match learning_engine_global() {
         Some(engine) => {
             let domains = engine.get_all_metrics().await;
             let patterns = engine.get_execution_patterns().await;
@@ -3818,7 +3818,7 @@ async fn suggest_agent(payload: web::Json<SuggestRequest>) -> HttpResponse {
             "error": "task_type (or task) is required",
         }));
     }
-    match LEARNING_ENGINE.get() {
+    match learning_engine_global() {
         Some(engine) => {
             let suggested = engine.get_best_agent_for_task(&task_type).await;
             let pattern = engine
@@ -7404,7 +7404,7 @@ async fn main() -> std::io::Result<()> {
         .and_then(|s| s.parse::<u64>().ok())
         .unwrap_or(300);
     let learning_engine = Arc::new(rust_autonomous_sidecar::learning::AutonomousLearningEngine::new());
-    LEARNING_ENGINE.set(learning_engine.clone()).ok();
+    rust_autonomous_sidecar::learning::set_global_engine(learning_engine.clone());
     if trainer_interval > 0 {
         // El orchestrator (68 agentes + Redis + PredictionBridge) tarda
         // ~15s+ en construirse y antes bloqueaba el bind del puerto —
@@ -8043,8 +8043,8 @@ mod tests {
             .expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production");
 
         let agents = list_agents().await;
-        let agents_body = to_bytes(agents.into_body()).await.unwrap();
-        let agents_json: serde_json::Value = serde_json::from_slice(&agents_body).unwrap();
+        let agents_body = to_bytes(agents.into_body()).await.expect("to_bytes(agents.into_body()).await must succeed");
+        let agents_json: serde_json::Value = serde_json::from_slice(&agents_body).expect("serde_json::from_slice(&agents_body) must succeed");
         let registered_agents = agents_json["agents"].as_array().unwrap();
 
         let capabilities = get_capabilities().await;
@@ -8086,7 +8086,7 @@ mod tests {
         let response = liveness_check().await;
         assert_eq!(response.status(), StatusCode::OK);
 
-        let body = to_bytes(response.into_body()).await.unwrap();
+        let body = to_bytes(response.into_body()).await.expect("to_bytes(response.into_body()).await must succeed");
         let liveness: serde_json::Value = serde_json::from_slice(&body).unwrap();
         assert_eq!(liveness["status"], "alive");
         assert_eq!(liveness["service"], "rust-autonomous-sidecar");
@@ -8130,7 +8130,7 @@ mod tests {
         .await;
         assert_eq!(response.status(), StatusCode::OK);
 
-        let body = to_bytes(response.into_body()).await.unwrap();
+        let body = to_bytes(response.into_body()).await.expect("to_bytes(response.into_body()).await must succeed");
         let json: serde_json::Value = serde_json::from_slice(&body).unwrap();
         assert_eq!(json["success"], true);
         assert_eq!(json["task_id"], "known-task");
@@ -8151,7 +8151,7 @@ mod tests {
         .await;
         assert_eq!(response.status(), StatusCode::NOT_FOUND);
 
-        let body = to_bytes(response.into_body()).await.unwrap();
+        let body = to_bytes(response.into_body()).await.expect("to_bytes(response.into_body()).await must succeed");
         let json: serde_json::Value = serde_json::from_slice(&body).unwrap();
         assert_eq!(json["success"], false);
         assert_eq!(json["task_id"], "unknown-task");
@@ -8184,7 +8184,7 @@ mod tests {
         .await;
         assert_eq!(response.status(), StatusCode::OK);
 
-        let body = to_bytes(response.into_body()).await.unwrap();
+        let body = to_bytes(response.into_body()).await.expect("to_bytes(response.into_body()).await must succeed");
         let json: serde_json::Value = serde_json::from_slice(&body).unwrap();
         assert_eq!(json["agent_name"], "SecurityAgent");
         assert_eq!(json["success"], true);
@@ -8211,7 +8211,7 @@ mod tests {
         .await;
         assert_eq!(response.status(), StatusCode::NOT_FOUND);
 
-        let body = to_bytes(response.into_body()).await.unwrap();
+        let body = to_bytes(response.into_body()).await.expect("to_bytes(response.into_body()).await must succeed");
         let json: serde_json::Value = serde_json::from_slice(&body).unwrap();
         assert_eq!(json["agent_name"], "NonExistentAgent");
         assert_eq!(json["error_code"], "AGENT_NOT_REGISTERED");
@@ -8248,7 +8248,7 @@ mod tests {
         .await;
         assert_eq!(response.status(), StatusCode::ACCEPTED);
 
-        let body = to_bytes(response.into_body()).await.unwrap();
+        let body = to_bytes(response.into_body()).await.expect("to_bytes(response.into_body()).await must succeed");
         let submit: serde_json::Value = serde_json::from_slice(&body).unwrap();
         assert_eq!(submit["accepted"], true);
         assert_eq!(submit["task_id"], "async-unknown-agent");
@@ -8266,7 +8266,7 @@ mod tests {
             )
             .await;
             assert_eq!(resp.status(), StatusCode::OK);
-            let b = to_bytes(resp.into_body()).await.unwrap();
+            let b = to_bytes(resp.into_body()).await.expect("to_bytes(resp.into_body()).await must succeed");
             let rec: serde_json::Value = serde_json::from_slice(&b).unwrap();
             final_status = rec["status"].as_str().unwrap_or_default().to_string();
             if final_status != "running" {
@@ -8295,7 +8295,7 @@ mod tests {
         )
         .await;
         assert_eq!(resp.status(), StatusCode::OK);
-        let b = to_bytes(resp.into_body()).await.unwrap();
+        let b = to_bytes(resp.into_body()).await.expect("to_bytes(resp.into_body()).await must succeed");
         let list: serde_json::Value = serde_json::from_slice(&b).unwrap();
         assert!(list["tasks"]
             .as_array()

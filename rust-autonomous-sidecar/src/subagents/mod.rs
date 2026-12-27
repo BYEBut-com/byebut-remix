@@ -2491,7 +2491,7 @@ impl SubagentOrchestrator {
         let nervio_intent_ms = nervio_intent_start.elapsed().as_millis() as u64;
         if let Err(reason) = nervio_admitted {
             let detail = match reason.as_str() {
-                "no_declared_paths" => "sin paths declarados".to_string(),
+                "no_declared_paths" => "sin paths declarados — si la tarea no escribe, declarà parameters.nervio_intent='read'; si escribe, 'write' + write_paths".to_string(),
                 r if r.starts_with("unreachable:") => format!(
                     "médula inaccesible tras retries ({})",
                     r.trim_start_matches("unreachable:").trim()
@@ -2851,6 +2851,39 @@ impl SubagentOrchestrator {
                     tracing::debug!(feedback_latency_ms = fb_start.elapsed().as_millis(), "Prediction feedback sent");
                 }
             }
+            });
+        }
+
+        // 6c. Learning engine global: cada ejecución real alimenta
+        // AutonomousLearningEngine (dominio AgentExecution) — antes solo lo
+        // hacía SwarmTrainer (OFF por sanitización 2026-12-25) y
+        // /learning/metrics devolvía domains:{} pese a miles de tasks.
+        // Independiente del PredictionBridge: si no hay bridge, el engine
+        // igual aprende. Fire-and-forget, nunca bloquea el resultado.
+        {
+            let engine = crate::learning::global_engine();
+            let agent_name_le = agent_name.clone();
+            let task_type_le = task.task_type.clone();
+            let task_id_le = task.task_id.clone();
+            let success_le = result.success;
+            let exec_ms_le = result.execution_time_ms;
+            tokio::spawn(async move {
+                if let Some(engine) = engine {
+                    engine
+                        .record_event(crate::learning::AutonomousLearningEvent {
+                            domain: crate::learning::AutonomousLearningDomain::AgentExecution,
+                            agent_name: agent_name_le,
+                            task_id: task_id_le,
+                            task_type: task_type_le,
+                            execution_time_ms: exec_ms_le,
+                            success: success_le,
+                            quality_score: None,
+                            was_routed_correctly: None,
+                            prediction_accuracy: None,
+                            learned_at: chrono::Utc::now(),
+                        })
+                        .await;
+                }
             });
         }
 

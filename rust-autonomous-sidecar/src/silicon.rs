@@ -249,6 +249,9 @@ struct NocFile {
     by_task_route: HashMap<String, (u64, u64)>,
     #[serde(default)]
     bin_would_reject: u64,
+    /// Ejecutions aceptadas por stretch de un grado (grade = required-1).
+    #[serde(default)]
+    bin_stretch: u64,
     #[serde(default)]
     risk_would_reject: u64,
     #[serde(default)]
@@ -269,6 +272,8 @@ struct Silicon {
     by_task_route: HashMap<String, (u64, u64)>, // (count, total_ms)
     /// Contadores de binning report-mode (would-reject).
     bin_would_reject: u64,
+    /// Contadores de stretch de un grado (grade = required-1, admitido).
+    bin_stretch: u64,
     /// Contadores del risk gate en report-mode.
     risk_would_reject: u64,
     /// Contadores de thermal shed.
@@ -295,6 +300,7 @@ fn state() -> &'static Mutex<Silicon> {
             route_max_ms: noc.route_max_ms,
             by_task_route: noc.by_task_route.clone(),
             bin_would_reject: noc.bin_would_reject,
+            bin_stretch: noc.bin_stretch,
             risk_would_reject: noc.risk_would_reject,
             thermal_sheds: noc.thermal_sheds,
             senescence_events: noc.senescence_events,
@@ -480,6 +486,7 @@ fn save_noc(s: &mut Silicon) {
     s.noc.route_max_ms = s.route_max_ms;
     s.noc.by_task_route = s.by_task_route.clone();
     s.noc.bin_would_reject = s.bin_would_reject;
+    s.noc.bin_stretch = s.bin_stretch;
     s.noc.risk_would_reject = s.risk_would_reject;
     s.noc.thermal_sheds = s.thermal_sheds;
     s.noc.senescence_events = s.senescence_events;
@@ -566,17 +573,25 @@ pub fn required_grade(task_type: &str) -> &'static str {
     } else if t.contains("smoke") || t.contains("probe") || t.contains("health")
         || t.contains("status") || t.contains("ping") || t.contains("echo")
     {
-        "C"
+        // Triviales: cualquier agente gradeado pasa (F es el piso —
+        // equivale al viejo "C" cuando la escala era A/B/C).
+        "F"
     } else {
         "B"
     }
 }
 
+/// Escala de 6 grados (2026-12-27, directiva usuario): A/B/C se
+/// expandieron a A–F para que el gate distinga "mediocre" de "roto"
+/// en vez de lumpear todo lo <B en una sola C. Ranks: A=6 … F=1.
 fn grade_rank(g: &str) -> u8 {
     match g {
-        "A" => 3,
-        "B" => 2,
-        "C" => 1,
+        "A" => 6,
+        "B" => 5,
+        "C" => 4,
+        "D" => 3,
+        "E" => 2,
+        "F" => 1,
         _ => 0,
     }
 }
@@ -615,12 +630,22 @@ fn grade_from_counts(
     } else {
         1.0
     };
+    // Escala A–F sobre success_rate (solo success_rate medido: sin
+    // decaimiento por recencia — removido 2026-12-27 a pedido del usuario).
+    // A/B conservan los umbrales históricos (0.9/0.7); el viejo bucket
+    // "C" (<0.7) se subdivide en C/D/E/F para gradación fina.
     if success_rate >= 0.9 {
         "A"
     } else if success_rate >= 0.7 {
         "B"
-    } else {
+    } else if success_rate >= 0.5 {
         "C"
+    } else if success_rate >= 0.3 {
+        "D"
+    } else if success_rate >= 0.1 {
+        "E"
+    } else {
+        "F"
     }
 }
 
@@ -721,8 +746,9 @@ pub fn precheck(agent: &str, task_type: &str, task_id: &str) -> Option<String> {
     let mut s = state().lock().unwrap_or_else(|e| e.into_inner());
 
     // Thermal shed (DVFS): bajo throttle se cortan primero las tareas
-    // triviales (grado C) — el trabajo crítico (A/B) sigue pasando.
-    if thermal_of(&s.energy) == Thermal::Throttle && required == "C" {
+    // triviales (grado F requerido) — el trabajo crítico (A/B) sigue
+    // pasando. Con la escala A–F el shed apunta al piso, no a "C".
+    if thermal_of(&s.energy) == Thermal::Throttle && required == "F" {
         s.thermal_sheds += 1;
         s.dirty_noc = true;
         return Some(format!("thermal_shed:{}", task_type));
@@ -759,12 +785,28 @@ pub fn precheck(agent: &str, task_type: &str, task_id: &str) -> Option<String> {
     if grade == "?" || grade == "X" {
         return None;
     }
-    if grade_rank(grade) < grade_rank(required) {
+    // Stretch de un grado (default ON, BYEBUT_BINNING_STRETCH=off lo
+    // desactiva): un agente UN grado por debajo del requerido pasa —
+    // la escala A–F existe justamente para que "casi suficiente" no
+    // sea lo mismo que "roto". Dos o más grados abajo sigue rechazado.
+    // El risk gate de abajo sigue aplicando sobre los stretchers.
+    let stretch = !matches!(
+        std::env::var("BYEBUT_BINNING_STRETCH")
+            .ok()
+            .as_deref()
+            .map(str::trim),
+        Some("off") | Some("0") | Some("false")
+    );
+    let deficit = grade_rank(required).saturating_sub(grade_rank(grade));
+    if deficit > 0 && (!stretch || deficit > 1) {
         let reason = format!("bin_grade:{}={}<{}", agent, grade, required);
         if binning_mode() == "enforce" {
             return Some(reason);
         }
         s.bin_would_reject += 1;
+        s.dirty_noc = true;
+    } else if deficit == 1 && stretch {
+        s.bin_stretch += 1;
         s.dirty_noc = true;
     }
 
@@ -1240,13 +1282,18 @@ pub fn failover_candidates(task_type: &str, current: &str) -> Vec<String> {
                 (g, st.success_rate())
             })
             .unwrap_or(("?", 1.0));
-        // "?" (sin datos) va último entre calificados pero antes que X/C
-        // malos — el failover prefiere un die desconocido a uno probado malo.
+        // "?" (sin datos) va último entre calificados pero antes que
+        // los grados malos — el failover prefiere un die desconocido a
+        // uno probado malo. Escala ×10 para que "?" quede entre B y C
+        // como antes (desconocido > C/D/E/F, < B).
         let g_rank = match grade {
-            "A" => 4,
-            "B" => 3,
-            "?" => 2,
-            "C" => 1,
+            "A" => 60,
+            "B" => 50,
+            "?" => 45,
+            "C" => 40,
+            "D" => 30,
+            "E" => 20,
+            "F" => 10,
             "X" => 0,
             _ => 0,
         };
@@ -1552,7 +1599,7 @@ mod tests {
         assert_eq!(required_grade("billing_charge"), "A");
         assert_eq!(required_grade("wallet_transfer"), "A");
         assert_eq!(required_grade("db_migration_apply"), "A");
-        assert_eq!(required_grade("smoke_agent_x"), "C");
+        assert_eq!(required_grade("smoke_agent_x"), "F");
         assert_eq!(required_grade("code_review"), "B");
     }
 
@@ -1567,9 +1614,19 @@ mod tests {
         st.tasks_ok = 7;
         st.tasks_fail = 3;
         assert_eq!(compute_grade(&st, 5), "B");
-        st.tasks_ok = 2;
-        st.tasks_fail = 8;
+        // Escala A–F: el viejo bucket "C" (<0.7) se subdivide.
+        st.tasks_ok = 6;
+        st.tasks_fail = 4; // 0.6 → C
         assert_eq!(compute_grade(&st, 5), "C");
+        st.tasks_ok = 4;
+        st.tasks_fail = 6; // ~0.4 → D
+        assert_eq!(compute_grade(&st, 5), "D");
+        st.tasks_ok = 2;
+        st.tasks_fail = 8; // 0.2 → E
+        assert_eq!(compute_grade(&st, 5), "E");
+        st.tasks_ok = 0;
+        st.tasks_fail = 10; // 0.0 → F
+        assert_eq!(compute_grade(&st, 5), "F");
         st.senescent = true;
         assert_eq!(compute_grade(&st, 5), "X");
         let fresh = AgentStats::default();

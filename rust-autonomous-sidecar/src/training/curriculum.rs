@@ -81,6 +81,9 @@ fn state_path() -> PathBuf {
 
 #[derive(Debug, Default, Serialize)]
 pub struct CycleReport {
+    pub status: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub error_summary: Option<String>,
     pub questions_generated: usize,
     pub answers_recorded: usize,
     pub duo_verified: usize,
@@ -366,7 +369,24 @@ pub async fn run_cycle() -> CycleReport {
                     continue;
                 }
                 Err(e) => {
+                    let is_gateway_err = e.contains("502")
+                        || e.contains("503")
+                        || e.contains("Bad Gateway")
+                        || e.contains("Service Unavailable");
                     report.errors.push(format!("{}: {}", q.id, e));
+                    if is_gateway_err {
+                        report.status = "degraded".to_string();
+                        report.error_summary = Some(format!(
+                            "abortado en {} por error de upstream LLM: {}",
+                            q.id, e
+                        ));
+                        tracing::warn!(
+                            "[Curriculum] fail-fast en {}: upstream Ollama caído ({})",
+                            q.id,
+                            e
+                        );
+                        break;
+                    }
                     continue;
                 }
             },
@@ -387,7 +407,20 @@ fn persist_state(report: &CycleReport) {
     if let Some(parent) = path.parent() {
         let _ = std::fs::create_dir_all(parent);
     }
-    if let Ok(json) = serde_json::to_string_pretty(report) {
+    let mut normalized = serde_json::to_value(report).unwrap_or_default();
+    if let Some(obj) = normalized.as_object_mut() {
+        let status = if report.status.is_empty() {
+            if report.answers_recorded == 0 && !report.errors.is_empty() {
+                "degraded"
+            } else {
+                "ok"
+            }
+        } else {
+            report.status.as_str()
+        };
+        obj.insert("status".to_string(), serde_json::json!(status));
+    }
+    if let Ok(json) = serde_json::to_string_pretty(&normalized) {
         let _ = std::fs::write(&path, json);
     }
 }

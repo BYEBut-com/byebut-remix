@@ -162,7 +162,7 @@ impl SelfOrganizer {
         if let Some(agent) = self.agents.get(agent_id) {
             let best_match = agent.capabilities
                 .iter()
-                .max_by(|a, b| a.proficiency.partial_cmp(&b.proficiency).unwrap());
+                .max_by(|a, b| a.proficiency.partial_cmp(&b.proficiency).expect("b| a.proficiency.partial_cmp(&b.proficiency) must succeed"));
             
             if let Some(cap) = best_match {
                 if cap.proficiency > 0.8 {

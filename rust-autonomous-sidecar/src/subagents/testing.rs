@@ -33,8 +33,8 @@ const MAX_OUTPUT_TAIL_BYTES: usize = 16 * 1024;
 // proceso; esto NO cambia la firma de run_test_command (sigue tomando un
 // Duration explícito), solo el valor por defecto usado cuando el caller
 // no fuerza uno propio.
-const DEFAULT_TIMEOUT_SECS: u64 = 180;
-const MAX_TIMEOUT_SECS: u64 = 450;
+const DEFAULT_TIMEOUT_SECS: u64 = 540;
+const MAX_TIMEOUT_SECS: u64 = 900;
 
 /// Resuelve un path de parámetro contra el workspace declarado por el task
 /// (`parameters.workspace` / `workspace_root`, vía `task_root`). Paths
@@ -98,7 +98,7 @@ pub(crate) struct TestRunOutput {
 /// Detecta el ecosistema de tests en `dir` y devuelve (programa, args).
 pub(crate) fn detect_test_command(dir: &Path, test_filter: Option<&str>) -> Option<(String, Vec<String>)> {
     if dir.join("Cargo.toml").exists() {
-        let mut args = vec!["test".to_string()];
+        let mut args = vec!["test".to_string(), "--workspace".to_string()];
         if let Some(f) = test_filter {
             args.push("--".to_string());
             args.push(f.to_string());
@@ -117,7 +117,7 @@ pub(crate) fn detect_test_command(dir: &Path, test_filter: Option<&str>) -> Opti
     let has_explicit_test_dir = (dir.join("tests").exists() || dir.join("test").exists()) 
         && (dir.join("tests/conftest.py").exists() || dir.join("test/conftest.py").exists() || has_pytest_config);
     if (has_pytest_config || has_explicit_test_dir) && !dir.join("package.json").exists() {
-        let mut args = vec!["-m".to_string(), "pytest".to_string(), "-q".to_string()];
+        let mut args = vec!["-m".to_string(), "pytest".to_string(), "-q".to_string(), "-n".to_string(), "auto".to_string()];
         if let Some(f) = test_filter {
             args.push(f.to_string());
         }

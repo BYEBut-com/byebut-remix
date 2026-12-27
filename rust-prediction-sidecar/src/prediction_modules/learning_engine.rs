@@ -49,6 +49,12 @@ pub fn is_valid_extra_dim(dim: &str) -> bool {
 /// convención que business_oracle (desvío ≤ 25% del actual).
 pub const PREDICTION_SUCCESS_TOLERANCE: f64 = 0.25;
 
+/// Piso absoluto de la tolerancia (100ms en horas). Los probes de
+/// milisegundos tienen jitter de decenas de ms: exigir ±25% de un actual
+/// de 2ms (±0.5ms) es imposible por ruido de medición, no por mala
+/// predicción. 100ms cubre el jitter sin dejar pasar misses de segundos.
+pub const PREDICTION_SUCCESS_ABS_TOLERANCE_HOURS: f64 = 0.1 / 3600.0;
+
 /// ¿La predicción de tiempo acertó dentro de tolerancia? `None` cuando
 /// el par es el centinela "sin outcome" (pred<=0 && actual==0): no hay
 /// ground truth que evaluar y el caller decide qué hacer.
@@ -59,7 +65,11 @@ pub fn time_prediction_success(predicted: f64, actual: f64) -> Option<bool> {
     if actual <= 0.0 {
         return Some(predicted <= 0.0);
     }
-    Some(((predicted - actual).abs() / actual) <= PREDICTION_SUCCESS_TOLERANCE)
+    let abs_err = (predicted - actual).abs();
+    Some(
+        abs_err <= PREDICTION_SUCCESS_ABS_TOLERANCE_HOURS
+            || abs_err / actual <= PREDICTION_SUCCESS_TOLERANCE,
+    )
 }
 
 /// ¿El record viene del stream SelfPlay? `outcome_bus` estampa

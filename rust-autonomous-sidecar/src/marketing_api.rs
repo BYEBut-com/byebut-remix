@@ -39,7 +39,7 @@ fn marketing_error_response(e: MarketingError) -> HttpResponse {
         MarketingError::FactCheckBlocked(_) => (422, "factcheck_blocked"),
         MarketingError::Connector(_) => (502, "connector_error"),
     };
-    HttpResponse::build(actix_web::http::StatusCode::from_u16(status).unwrap())
+    HttpResponse::build(actix_web::http::StatusCode::from_u16(status).expect("actix_web::http::StatusCode::from_u16(status) must succeed"))
         .json(serde_json::json!({
             "success": false,
             "error": code,

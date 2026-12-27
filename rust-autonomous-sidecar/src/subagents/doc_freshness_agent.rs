@@ -1681,7 +1681,7 @@ mod tests {
         let agents_md = root.join("AGENTS.md");
         std::fs::write(&agents_md, "# AGENTS\n\nÚltima revisión factual: 2026-08-01.\n").unwrap();
         let old_doc = docs.join("OLD.md");
-        std::fs::write(&old_doc, "# Viejo\n\nÚltima actualización: 2026-08-15.\n").unwrap();
+        std::fs::write(&old_doc, "# Viejo\n\nÚltima actualización: 2026-08-15.\n").expect("std::fs::write(&old_doc, '# Viejo\\n\\nÚltima actualización: 2 must succeed");
         let fresh_doc = docs.join("FRESH.md");
         std::fs::write(
             &fresh_doc,
@@ -1690,7 +1690,7 @@ mod tests {
                 chrono::Utc::now().format("%Y-%m-%d")
             ),
         )
-        .unwrap();
+        .expect("value must succeed");
         for p in [&agents_md, &old_doc] {
             set_mtime_days_ago(p, 60);
         }
@@ -1702,7 +1702,7 @@ mod tests {
         // Fase 1: apply → 2 addendums, FRESH intacto, append-only.
         let res = agent.execute(&make_task(true)).await;
         assert!(res.success, "execute falló: {:?}", res.error);
-        let applied = res.result["addendums_applied"].as_array().unwrap();
+        let applied = res.result["addendums_applied"].as_array().expect("res.result['addendums_applied'].as_array() must succeed");
         assert_eq!(applied.len(), 2, "esperaba 2 addendums (AGENTS.md + OLD.md)");
         assert_eq!(marker_count(&agents_md), 1);
         assert_eq!(marker_count(&old_doc), 1);

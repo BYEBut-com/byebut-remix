@@ -663,6 +663,21 @@ Goal: {goal}"
             "analizar sitio", "analizar el sitio", "analizar landing",
             "propuesta", "proposal", "resumen", "summary",
         ];
+        // Intención de código tiene precedencia sobre keywords no-code:
+        // un goal "auditar X y corregir Y" es trabajo de implementación,
+        // no de contenido — si NONCODE ganara, el plan salía solo con
+        // pasos de análisis y el goal nunca escribía nada (visto
+        // 2026-12-27: 6 goals de fix/audit delegados al swarm produjeron
+        // planes 100% read-only).
+        const CODE: &[&str] = &[
+            "fix", "corregir", "corregí", "arreglar", "implement", "resolver",
+            "reparar", "repair", "patch", "migrar", "migrate", "refactor",
+            "deploy", "endpoint", "handler", "bug", "crate", "sidecar",
+            "error", "mover", "actualizar", "update", "write_paths",
+        ];
+        if CODE.iter().any(|k| hay.contains(k)) {
+            return "code";
+        }
         if NONCODE.iter().any(|k| hay.contains(k)) {
             "noncode"
         } else {

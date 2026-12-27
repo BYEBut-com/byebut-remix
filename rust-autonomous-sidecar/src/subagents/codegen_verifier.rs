@@ -416,19 +416,19 @@ fn js_import_specifiers(content: &str) -> Vec<String> {
             specs.push(s.to_string());
         }
     };
-    let from = Regex::new(r#"\bfrom\s*['"]([^'"]+)['"]"#).unwrap();
+    let from = Regex::new(r#"\bfrom\s*['"]([^'"]+)['"]"#).expect("Regex::new(r#'\\bfrom\\s*['']([^'']+)['']'#) must succeed");
     for cap in from.captures_iter(content) {
         push(&cap[1], &mut specs);
     }
-    let side_effect = Regex::new(r#"(?m)^\s*import\s*['"]([^'"]+)['"]"#).unwrap();
+    let side_effect = Regex::new(r#"(?m)^\s*import\s*['"]([^'"]+)['"]"#).expect("Regex::new(r#'(?m)^\\s*import\\s*['']([^'']+)['']'#) must succeed");
     for cap in side_effect.captures_iter(content) {
         push(&cap[1], &mut specs);
     }
-    let dynamic = Regex::new(r#"\bimport\s*\(\s*['"]([^'"]+)['"]\s*\)"#).unwrap();
+    let dynamic = Regex::new(r#"\bimport\s*\(\s*['"]([^'"]+)['"]\s*\)"#).expect("Regex::new(r#'\\bimport\\s*\\(\\s*['']([^'']+)['']\\s*\\)'#) must succeed");
     for cap in dynamic.captures_iter(content) {
         push(&cap[1], &mut specs);
     }
-    let require = Regex::new(r#"\brequire\s*\(\s*['"]([^'"]+)['"]\s*\)"#).unwrap();
+    let require = Regex::new(r#"\brequire\s*\(\s*['"]([^'"]+)['"]\s*\)"#).expect("Regex::new(r#'\\brequire\\s*\\(\\s*['']([^'']+)['']\\s*\\)'#) must succeed");
     for cap in require.captures_iter(content) {
         push(&cap[1], &mut specs);
     }
@@ -439,7 +439,7 @@ fn js_import_specifiers(content: &str) -> Vec<String> {
 /// crate/self/super/std se filtran después).
 fn rs_import_crates(content: &str) -> Vec<String> {
     use regex::Regex;
-    let re = Regex::new(r#"(?m)^\s*(?:pub(?:\([^)]*\))?\s+)?use\s+([A-Za-z_][\w]*)"#).unwrap();
+    let re = Regex::new(r#"(?m)^\s*(?:pub(?:\([^)]*\))?\s+)?use\s+([A-Za-z_][\w]*)"#).expect("let re = Regex::new(r#'(?m)^\\s*(?:pub(?:\\([^)]*\\))?\\s+)?use\\ must succeed");
     let mut crates: Vec<String> = Vec::new();
     for cap in re.captures_iter(content) {
         let name = cap[1].replace('-', "_");
@@ -753,13 +753,13 @@ fn public_exports(content: &str) -> Vec<String> {
     let decl = Regex::new(
         r"(?m)^\s*export\s+(?:async\s+)?(?:declare\s+)?(?:const|let|var|function\*?|class|interface|type|enum)\s+([A-Za-z_$][\w$]*)",
     )
-    .unwrap();
+    .expect("value must succeed");
     for cap in decl.captures_iter(content) {
         names.push(cap[1].to_string());
     }
 
     // TS/JS: export { a, b as c, type T }
-    let brace = Regex::new(r"(?m)^\s*export\s*\{([^}]*)\}").unwrap();
+    let brace = Regex::new(r"(?m)^\s*export\s*\{([^}]*)\}").expect("Regex::new(r'(?m)^\\s*export\\s*\\{([^}]*)\\}') must succeed");
     for cap in brace.captures_iter(content) {
         for item in cap[1].split(',') {
             let item = item.trim().trim_start_matches("type ").trim();
@@ -778,13 +778,13 @@ fn public_exports(content: &str) -> Vec<String> {
     let rust = Regex::new(
         r#"(?m)^\s*pub\s+(?:async\s+)?(?:unsafe\s+)?(?:extern\s+"C"\s+)?(?:fn|struct|enum|trait|type|const|static|mod)\s+([A-Za-z_][\w]*)"#,
     )
-    .unwrap();
+    .expect("value must succeed");
     for cap in rust.captures_iter(content) {
         names.push(cap[1].to_string());
     }
 
     // Rust: pub use path::NAME
-    let pub_use = Regex::new(r"(?m)^\s*pub\s+use\s+[^;]*?::?([A-Za-z_][\w]*)\s*;").unwrap();
+    let pub_use = Regex::new(r"(?m)^\s*pub\s+use\s+[^;]*?::?([A-Za-z_][\w]*)\s*;").expect("Regex::new(r'(?m)^\\s*pub\\s+use\\s+[^;]*?::?([A-Za-z_][\\w]*)\\s must succeed");
     for cap in pub_use.captures_iter(content) {
         names.push(cap[1].to_string());
     }
@@ -809,7 +809,7 @@ fn missing_public_exports(old: &str, new: &str) -> Vec<String> {
         }
     }
 
-    let default_re = Regex::new(r"(?m)^\s*export\s+default\b").unwrap();
+    let default_re = Regex::new(r"(?m)^\s*export\s+default\b").expect("Regex::new(r'(?m)^\\s*export\\s+default\\b') must succeed");
     if default_re.is_match(old) && !default_re.is_match(new) {
         missing.push("default".to_string());
     }

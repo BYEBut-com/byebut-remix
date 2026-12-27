@@ -287,7 +287,7 @@ mod tests {
 
     impl NervioOffGuard {
         fn new() -> Self {
-            let lock = NERVIO_TEST_LOCK.lock().unwrap();
+            let lock = NERVIO_TEST_LOCK.lock().expect("NERVIO_TEST_LOCK.lock() must succeed");
             let previous = std::env::var_os("BYEBUT_NERVIO_HOOK");
             std::env::set_var("BYEBUT_NERVIO_HOOK", "off");
             Self {
