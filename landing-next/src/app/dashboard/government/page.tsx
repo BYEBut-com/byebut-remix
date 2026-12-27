@@ -15,7 +15,7 @@ export default function GovernmentPage() {
           { value: 'transparencia', label: 'Reporte de transparencia' },
         ],
         monetizationNote:
-          'Licenciamiento institucional para organismos públicos en preparación. Ver /pricing.',
+          'Herramienta operativa en preparación: no sustituye procesos oficiales de licitación ni compras públicas. Licenciamiento institucional para organismos públicos pendiente de figura legal. Ver /pricing.',
       }}
     />
   );

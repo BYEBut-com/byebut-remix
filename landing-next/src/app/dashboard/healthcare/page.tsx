@@ -17,7 +17,8 @@ export default function HealthcarePage() {
         forecastDomain: 'Health',
         forecastTitle: 'Proyección de Demanda Clínica',
         forecastFeatures: { consultas_dia: 60, camas_ocupadas: 18, personal: 12 },
-        monetizationNote: 'Planes para instituciones de salud en preparación. Ver /pricing.',
+        monetizationNote:
+          'Herramienta operativa en beta: no es un dispositivo médico, no brinda diagnósticos ni almacena datos clínicos sensibles de pacientes. Planes para instituciones de salud en preparación. Ver /pricing.',
       }}
     />
   );
