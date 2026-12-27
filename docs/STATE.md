@@ -1,5 +1,27 @@
 # STATE — Estado actual del sistema
 
+## ✅ Sesión 2026-12-27 (tarde): Sistema de auto-actualización de skills propuesto
+
+- **Problema identificado**: skill `byebut-excellence` tiene `last_verified: 2026-11-18` estático y no se actualiza cuando el Swarm cambia endpoints, agentes o capacidades. Esto causa skills desactualizadas que rutean a endpoints inexistentes o agentes renombrados.
+- **Solución propuesta**: `.agents/skills/skill-auto-update-system.md` con:
+  - Sistema de versionado de skills (metadata estructurada: version, last_sync, sync_status)
+  - Script `scripts/skills/sync-check.mjs` para verificar estado vs Swarm
+  - Script `scripts/skills/sync-update.mjs` para actualizar skills automáticamente
+  - Endpoints en autonomous sidecar: `/api/v1/skills/sync-status`, `/api/v1/skills/suggest-update`
+  - Integración con Compass (check de skills desactualizadas)
+  - Integración con session-check.mjs (warn si skills stale)
+  - Workflow: manual primero (npm run skills:sync-update), automático después (cron/swarm-digest)
+- **Pendiente agregado**: docs/PENDIENTES.md con bucket 🔧 código, commit `75c254b2`.
+- **Estado**: diseño completo, esperando implementación de scripts y endpoints.
+
+## ✅ Sesión 2026-12-27 (tarde): Prompt de reingeniería IDE (chat-first architecture)
+
+- **Análisis comparativo**: Devin Desktop (chat-first, minimalista, flujo natural) vs ByeBut IDE actual (5819 líneas monolito, 26 sidebar modes, 25+ paneles irrelevantes, lógica mezclada).
+- **Prompt generado**: `.harness/ide-redesign-prompt.md` con análisis completo, objetivos de reingeniería, tareas específicas para el Swarm (refactorización, eliminación de paneles, chat-first integration, sistema de diseño, shortcuts simplificados).
+- **Delegación al Swarm**: Gemini puede delegar este trabajo via `/api/v1/subagents/execute` (GitAgent, DocumentWriterAgent, CodeAnalysisAgent) y monitorear progreso.
+- **Pendiente agregado**: docs/PENDIENTES.md con bucket 🔧 código, commit `4d958055`.
+- **Estado**: prompt listo para ejecución. Esperando confirmación del usuario para comenzar reingeniería o revisar el prompt primero.
+
 ## ✅ Sesión 2026-12-27 (tarde): Mitigaciones reinicios crónicos — host saturado → estabilizado
 
 - **Diagnóstico**: byebut-api 252 reinicios, landing 37, media 25, llm 43. Causa raíz: Redis saturado (timeouts constantes en express-rate-limit) + BICC cache (:8088 inexistente) + presión de recursos (host 95% RAM, 100% CPU). Landing DOWN por timeout.
