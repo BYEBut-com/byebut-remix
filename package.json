@@ -86,6 +86,8 @@
     "claims:mine": "node scripts/claims/mine-claims.mjs",
     "resilience:drill": "node scripts/resilience/chaos-drill.mjs",
     "legal:check": "node scripts/legal/legal-check.mjs",
+    "skills:sync-check": "node scripts/skills/sync-check.mjs",
+    "skills:sync-update": "node scripts/skills/sync-update.mjs",
     "speed:bench": "node scripts/speed/benchmark.mjs",
     "patent:scan": "cargo run -p patent-forge -- scan",
     "patent:vault": "cargo run -p patent-forge -- vault",
