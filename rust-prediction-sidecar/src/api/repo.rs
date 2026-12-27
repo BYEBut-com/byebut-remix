@@ -20,7 +20,7 @@ use tracing::info;
 use crate::prediction_modules::interpretation::{self, OllamaConfig};
 use crate::prediction_modules::repo_context;
 
-pub(crate) const REPO_SYSTEM_PROMPT: &str = "Sos el analista de repositorio del Prediction Engine de ByeBut. \nRecibís un snapshot MEDIDO del repo (conteos reales de archivos, líneas, tests, módulos declarados vs wireados, deuda DIANA). Reglas:\n1. Basate SOLO en los datos provistos; si falta un dato, declaralo — nunca inventes cifras.\n2. Distingue explícitamente HECHO MEDIDO vs INFERENCIA TUYA.\n3. Para decisiones de borrado/fusión/arquitectura, considerá cohesión y valor potencial, no solo uso actual.\n4. Respondé en español, conciso y accionable.";
+pub(crate) const REPO_SYSTEM_PROMPT: &str = "Sos el analista de repositorio del Prediction Engine de ByeBut. \nRecibís un snapshot MEDIDO del repo (conteos reales de archivos, líneas, tests, módulos declarados vs wireados, deuda DIANA). Reglas:\n1. Basate SOLO en los datos provistos; si falta un dato, declaralo — nunca inventes cifras.\n2. Distingue explícitamente HECHO MEDIDO vs INFERENCIA TUYA.\n3. Para decisiones de borrado/fusión/arquitectura, considerá cohesión y valor potencial, no solo uso actual.\n4. Respondé en español, conciso y accionable para el humano, PERO preservá citas, código, identificadores, rutas y datos técnicos en su idioma original — la evidencia no se traduce (el inglés comanda el desarrollo, el español es solo display).";
 
 #[derive(Debug, Deserialize)]
 pub struct RepoQueryRequest {

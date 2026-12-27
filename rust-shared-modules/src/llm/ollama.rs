@@ -872,6 +872,30 @@ INSTRUCCIONES DE SÍNTESIS (obligatorias):
         max_tokens: usize,
         caller: Option<&str>,
     ) -> Result<String, String> {
+        self.generate_with_rag_semantic_system_for(
+            dataset,
+            query,
+            k,
+            max_tokens,
+            caller,
+            crate::llm::canonical_rag::BYEBUT_SYSTEM_PROMPT,
+        )
+        .await
+    }
+
+    /// Variante con system prompt explícito: callers cuyo output es
+    /// CONTENIDO DE DESARROLLO (p.ej. curriculum → battery canónica)
+    /// no pueden heredar "español rioplatense por defecto" del prompt
+    /// interactivo — el inglés comanda el desarrollo (2026-12-27).
+    pub async fn generate_with_rag_semantic_system_for(
+        &self,
+        dataset: &crate::llm::canonical_rag::CanonicalDataset,
+        query: &str,
+        k: usize,
+        max_tokens: usize,
+        caller: Option<&str>,
+        system: &str,
+    ) -> Result<String, String> {
         use crate::llm::canonical_rag as rag;
         let embed_model = std::env::var("BYEBUT_EMBED_MODEL")
             .unwrap_or_else(|_| "nomic-embed-text:latest".to_string());
@@ -904,7 +928,7 @@ INSTRUCCIONES DE SÍNTESIS (obligatorias):
         let few_shot = dataset.format_few_shot_for(&examples, caller);
         let prompt = Self::rag_synthesis_prompt(&few_shot, query);
         let answer = self
-            .generate_with_system(rag::BYEBUT_SYSTEM_PROMPT, &prompt, max_tokens)
+            .generate_with_system(system, &prompt, max_tokens)
             .await?;
         // Auto-destilación: re-ingesta la respuesta al battery si el caller
         // está allowlisteado (BYEBUT_AM_DISTILL=on). Fire-and-forget.

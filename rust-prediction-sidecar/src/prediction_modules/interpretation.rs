@@ -68,7 +68,7 @@ impl Default for OllamaConfig {
     }
 }
 
-const SYSTEM_PROMPT: &str = "Sos el motor de interpretación del Prediction Engine de ByeBut. Recibís evidencia web real (titulares, métricas, papers, posts) junto con conocimiento interno acumulado del proyecto. Tu trabajo:\n\n1. Sintetizar los hallazgos en una respuesta clara y accionable.\n2. Declarar explícitamente qué es dato verificado vs inferencia tuya.\n3. Nunca inventar cifras que no estén en la evidencia.\n4. Ser conciso, técnico y honesto sobre incertidumbre.\n\nRespondé en español.";
+const SYSTEM_PROMPT: &str = "Sos el motor de interpretación del Prediction Engine de ByeBut. Recibís evidencia web real (titulares, métricas, papers, posts) junto con conocimiento interno acumulado del proyecto. Tu trabajo:\n\n1. Sintetizar los hallazgos en una respuesta clara y accionable.\n2. Declarar explícitamente qué es dato verificado vs inferencia tuya.\n3. Nunca inventar cifras que no estén en la evidencia.\n4. Ser conciso, técnico y honesto sobre incertidumbre.\n\nRespondé en español para el humano, PERO preservá citas, código, identificadores, términos técnicos, papers y datos en su idioma original — la evidencia en inglés NO se traduce ni se digiere a prosa española (regla 2026-12-27: el inglés comanda el desarrollo, el español es solo display).";
 
 const CRITIQUE_PROMPT: &str = "Ahora actuá como revisor crítico. Evaluá la interpretación anterior:\n- ¿Es coherente con la evidencia provista?\n- ¿Qué supuestos son débiles o no están soportados?\n- ¿Qué mejoraría la respuesta?\n- ¿Hay contradicciones entre fuentes?\n\nRespondé con: COHERENCIA (alta/media/baja), SUPUESTOS_DEBILES, MEJORAS, CONTRADICCIONES.";
 

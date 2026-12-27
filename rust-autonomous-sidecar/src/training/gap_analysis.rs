@@ -589,7 +589,7 @@ async fn llm_questions(
         .join("\n");
 
     let prompt = format!(
-        "Sos el generador de preguntas de entrenamiento del sistema ByeBut.\n\nGAPS DETECTADOS en el dataset canónico:\n{}\n\nGenerá {} preguntas de entrenamiento en español, una por línea, con este formato exacto:\nDOMINIO|pregunta concreta y específica que un oráculo podría responder con conocimiento real del repo\n\nSé específico: mencioná módulos, endpoints, puertos o conceptos reales de ByeBut. Nada genérico.",
+        "Sos el generador de preguntas de entrenamiento del sistema ByeBut.\n\nGAPS DETECTADOS en el dataset canónico:\n{}\n\nGenerá {} training questions IN ENGLISH (the language of the codebase, docs and canonical knowledge — English commands development), una por línea, con este formato exacto:\nDOMAIN|pregunta concreta y específica que un oráculo podría responder con conocimiento real del repo\n\nSé específico: mencioná módulos, endpoints, puertos o conceptos reales de ByeBut. Nada genérico.",
         gap_list, limit.min(10)
     );
 

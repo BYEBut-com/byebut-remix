@@ -120,27 +120,37 @@ fn fast_client() -> OllamaClient {
     OllamaClient::new(config)
 }
 
+/// System prompt del path de entrenamiento: las respuestas entran a la
+/// battery canónica — son CONTENIDO DE DESARROLLO, no prosa para humanos.
+/// Regla del usuario (2026-12-27): el inglés comanda el desarrollo; el
+/// español es solo display. NO usar BYEBUT_SYSTEM_PROMPT acá — ese dice
+/// "español rioplatense por defecto" y contamina el idioma del dataset.
+const CURRICULUM_SYSTEM_PROMPT: &str = "Sos el del curriculum de entrenamiento de ByeBut. Respondé SIEMPRE en inglés técnico: tus respuestas se almacenan como conocimiento canónico reusable por el swarm. Sé concreto, citá evidencia del contexto provisto y declarás limitaciones en vez de inventar.";
+
 /// Responde una pregunta de curriculum con RAG sobre el dataset canónico
 /// (grounded). Cae a generate_with_system si el dataset no está disponible.
 async fn answer_question(q: &TrainingQuestion) -> Result<String, String> {
     let client = fast_client();
     let prompt = format!(
-        "{}\n\nContexto del gap: {}\n\nRespondé de forma concreta y técnica, en español, basándote en el conocimiento canónico de ByeBut. Si no tenés evidencia, declará la limitación en vez de inventar.",
+        "{}\n\nGap context: {}\n\nAnswer concretely and technically, IN ENGLISH (the language of the canonical technical knowledge — English commands development), based on the canonical knowledge of ByeBut. If you lack evidence, declare the limitation instead of inventing.",
         q.question, q.context
     );
     match crate::subagents::predictions::canonical_dataset() {
         Ok(dataset) => {
             client
-                .generate_with_rag_semantic(dataset.as_ref(), &prompt, 4, 700)
+                .generate_with_rag_semantic_system_for(
+                    dataset.as_ref(),
+                    &prompt,
+                    4,
+                    700,
+                    Some("curriculum"),
+                    CURRICULUM_SYSTEM_PROMPT,
+                )
                 .await
         }
         Err(_) => {
             client
-                .generate_with_system(
-                    rust_shared_modules::llm::canonical_rag::BYEBUT_SYSTEM_PROMPT,
-                    &prompt,
-                    700,
-                )
+                .generate_with_system(CURRICULUM_SYSTEM_PROMPT, &prompt, 700)
                 .await
         }
     }
@@ -167,6 +177,19 @@ fn is_non_answer(answer: &str) -> bool {
         "dataset canónico no contiene",
         "no se encuentra documentad",
         "no está documentad",
+        // English — desde 2026-12-27 las respuestas del curriculum se
+        // generan en inglés (contenido de desarrollo, no prosa humana).
+        "is not documented",
+        "not documented in the",
+        "not found in the provided",
+        "not found in the canonical",
+        "no records found",
+        "no supporting evidence",
+        "cannot answer",
+        "the canonical dataset does not contain",
+        "not present in the canonical",
+        "insufficient information",
+        "i don't have enough information",
     ];
     MARKERS.iter().any(|m| a.contains(m))
 }
@@ -427,6 +450,16 @@ mod tests {
         // de declaración de limitación, no cualquier mención.
         assert!(!is_non_answer(
             "No hay datos de producción aún, pero el diseño usa commit-reveal con timeout de 30s."
+        ));
+        // English markers (respuestas del curriculum ahora en inglés).
+        assert!(is_non_answer(
+            "Findings: prediction x is not documented in the provided canonical examples."
+        ));
+        assert!(is_non_answer(
+            "I cannot answer this question with the available context."
+        ));
+        assert!(!is_non_answer(
+            "The sidecar runs on :8084 and exposes /api/v1/subagents/execute; verified with curl."
         ));
     }
 }
