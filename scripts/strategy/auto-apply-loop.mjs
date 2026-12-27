@@ -49,7 +49,7 @@ const SCOPE_ABS = path.isAbsolute(SCOPE) ? SCOPE : path.join(ROOT, SCOPE);
 const scan = await exec('DebtTrackerAgent', 'debt_scan',
   { target_path: SCOPE_ABS }, `auto-apply-${TS}-scan`);
 const report = scan.body?.result?.diana_report;
-if (!report) { console.error('scan falló:', JSON.stringify(scan.body).slice(0, 400)); process.exit(1); }
+if (!report) { console.error('scan falló:', JSON.stringify(scan.body).slice(0, 400)); process.exitCode = 1; } else {
 const all = (report.auto_patches || []).filter(p => p.can_auto_apply).slice(0, MAX);
 console.log(`DIANA: ${report.total_scanned_items} items, ${report.available_auto_patches} auto-patches, usando ${all.length}`);
 
@@ -71,8 +71,7 @@ for (const p of all) {
 console.log(`${byFile.size} archivos con edits aplicables, ${skipped.length} patches skipped`);
 if (DRY) {
   for (const [fp, g] of byFile) console.log(`  ${fp}: ${g.edits.length} edits`);
-  process.exit(0);
-}
+} else {
 
 // 3. APPLY — PatchAgent por archivo, edits chunked ≤18 (cap del contrato es 20).
 //    backups encadenados: guardamos el del PRIMER chunk por archivo = original real.
@@ -143,3 +142,5 @@ const out = { ts: TS, scope: SCOPE, wall_ms: Date.now() - t0, scanned: report.to
 writeFileSync(OUT, JSON.stringify(out, null, 2));
 console.log(`\nlisto en ${out.wall_ms}ms — ${applied.length} archivos aplicados, ${failed.length} fallidos, ${skipped.length} skipped`);
 console.log(`reporte: ${OUT}`);
+}
+}

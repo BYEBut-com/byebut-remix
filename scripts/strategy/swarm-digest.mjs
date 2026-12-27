@@ -20,6 +20,10 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { resolveAutonomousSidecarBaseUrl } from '../setup/active-sidecar-url.mjs';
+import {
+  collectPredictionAccuracy,
+  persistPredictionAccuracy,
+} from '../metrics/prediction-accuracy.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 try { process.loadEnvFile(path.join(ROOT, '.env')); } catch {}
@@ -109,6 +113,19 @@ async function main() {
     timeoutMs: 120_000,
   });
 
+  // Consumidor de analytics-engine (:8093): accuracy de predicciones sobre
+  // prediction_exec. Se persiste el snapshot y se embebe en el reporte —
+  // fail-soft: si el engine está caído, el digest sigue sin él.
+  let predictionAccuracy = null;
+  try {
+    predictionAccuracy = await collectPredictionAccuracy({
+      days: Number(process.env.PREDICTION_ACCURACY_DAYS || 7),
+    });
+    if (!dryRun) persistPredictionAccuracy(predictionAccuracy);
+  } catch (e) {
+    predictionAccuracy = { error: String(e?.message || e) };
+  }
+
   const out = {
     ts: new Date().toISOString(),
     base: BASE,
@@ -116,6 +133,18 @@ async function main() {
     success: res.json?.success ?? false,
     agent: res.json?.agent_name ?? null,
     error: res.json?.error ?? null,
+    prediction_accuracy: predictionAccuracy
+      ? {
+          predictions: predictionAccuracy.totals?.predictions ?? null,
+          success_rate: predictionAccuracy.totals?.success_rate ?? null,
+          top_methods: (predictionAccuracy.by_method ?? []).slice(0, 5).map((m) => ({
+            method_id: m.method_id,
+            n: m.n,
+            success_rate: m.success_rate,
+          })),
+          error: predictionAccuracy.error ?? null,
+        }
+      : null,
     digest_summary: res.json?.result
       ? {
           new_records: res.json.result?.canonical?.new_records,

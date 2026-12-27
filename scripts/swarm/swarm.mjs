@@ -282,7 +282,7 @@ async function main() {
         write_paths: positional,
       });
       print(addRes);
-      if (addRes.exit_code !== 0) { console.error('[swarm] add falló — no se commitea'); process.exit(1); }
+      if (addRes.exit_code !== 0) { console.error('[swarm] add falló — no se commitea'); process.exitCode = 1; return; }
       delete parameters.args;
     }
     print(await runGit(op, parameters));
@@ -307,4 +307,4 @@ async function main() {
   process.exit(2);
 }
 
-main().catch((e) => { console.error(`[swarm] ${e.message}`); process.exit(1); });
+main().catch((e) => { console.error(`[swarm] ${e.message}`); process.exitCode = 1; });

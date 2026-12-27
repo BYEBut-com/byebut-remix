@@ -54,7 +54,7 @@ const HISTORY_PATH = join(ROOT, '.local-runtime', 'claims-history.jsonl');
 
 // ---------- helpers ----------
 
-function httpStatus(url, timeoutMs = 5000) {
+function httpStatusOnce(url, timeoutMs = 30000) {
   return new Promise((resolveStatus) => {
     const mod = url.startsWith('https') ? httpsRequest : request;
     let settled = false;
@@ -80,6 +80,17 @@ function httpStatus(url, timeoutMs = 5000) {
     req.on('error', (e) => finish({ error: e.code || 'request_failed' }));
     req.end();
   });
+}
+
+// Reintenta 1 vez ante timeout/error de red — el host local saturado
+// producía falsos FAIL en claims verify (timeout 5s con CPU/RAM al 85-88%).
+async function httpStatus(url, timeoutMs = 30000) {
+  let r = await httpStatusOnce(url, timeoutMs);
+  if (r.error === 'timeout' || r.error === 'request_failed' || r.error === 'ECONNREFUSED' || r.error === 'ECONNRESET') {
+    await new Promise((res) => setTimeout(res, 1500));
+    r = await httpStatusOnce(url, timeoutMs);
+  }
+  return r;
 }
 
 // Busca la página que implementa una ruta de App Router:
