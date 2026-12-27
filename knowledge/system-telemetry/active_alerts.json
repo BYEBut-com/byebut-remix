@@ -1,13 +1,5 @@
 {
-  "generated_at": "2026-12-27T05:47:42.395356Z",
-  "alerts": [
-    {
-      "type": "system_load",
-      "metric": "ram",
-      "value": 83.91931818181818,
-      "suggestion": "RAM promedio 83.9% \u2014 memoria cr\u00edtica. Considerar upgrade o limpieza.",
-      "detected_at": "2026-12-27T05:47:42.395356Z"
-    }
-  ],
-  "count": 1
+  "generated_at": "2026-12-27T18:42:31.938533Z",
+  "alerts": [],
+  "count": 0
 }
