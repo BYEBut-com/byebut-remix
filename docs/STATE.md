@@ -1,5 +1,31 @@
 # STATE — Estado actual del sistema
 
+## ✅ Sesión 2026-12-27 (tarde): Sistema de auto-actualización de skills — sync-check + sync-update implementados
+
+- **Implementado**: metadata estructurada en byebut-excellence (version: 2.2.1, last_sync: 2026-12-27, sync_status: current)
+- **Script sync-check.mjs**: parsea metadata YAML, consulta Swarm, compara agentes, detecta discrepancies
+- **Script sync-update.mjs**: actualiza skills automáticamente (incrementa versión, actualiza last_sync)
+- **Scripts agregados a package.json**: `skills:sync-check`, `skills:sync-update`
+- **Ejecución**: sync-update actualizó 10 skills (version 1.0.1 para skills internas, byebut-excellence 2.2.0→2.2.1, supabase 0.1.2→0.1.3, supabase-postgres-best-practices 1.1.1→1.1.2)
+- **Estado post-sync**: 8 skills current, 2 stale (falsos positivos de Supabase con tablas de prioridades, no agentes), 2 error (sin frontmatter)
+- **Commits**: `2d30ae1e` (sync-check), `b1a1ce5f` (sync-update), `e556ca01` (auto-update aplicado)
+- **Pendiente**: filtrar skills externas (Supabase) del check de agentes, corregir skills sin frontmatter, endpoints en autonomous sidecar para sync real.
+
+## ✅ Sesión 2026-12-27 (tarde): Sistema de auto-actualización de skills — sync-check implementado
+
+- **Implementado**: metadata estructurada en `byebut-excellence` (version: 2.2.0, last_sync: 2026-12-27, sync_status: stale)
+- **Script creado**: `scripts/skills/sync-check.mjs` (233 líneas) que:
+  - Parsea metadata YAML de skills
+  - Consulta estado del Swarm (autonomous sidecar :8084)
+  - Compara agentes listados en skill vs agentes disponibles en Swarm
+  - Detecta discrepancies (agent_added, agent_removed, metadata_missing, sync_stale)
+  - Output JSON + legible para humano
+- **Scripts agregados a package.json**: `skills:sync-check`, `skills:sync-update`
+- **Estado actual**: sync-check detecta 10 skills stale (por falta de metadata) y 2 errores (byebut-rust-doctrine, hybrid-reasoning sin frontmatter). Autonomous sidecar está en power monitor mode, así que sync-check usa fallback (agents vacíos).
+- **Falso positivo corregido**: fix en parsing de tabla de agentes para ignorar headers y separadores.
+- **Commit**: `2d30ae1e` — sync-check implementado.
+- **Pendiente**: sync-update.mjs, endpoints en autonomous sidecar, integración con Compass y session-check.
+
 ## ✅ Sesión 2026-12-27 (tarde): Sistema de auto-actualización de skills propuesto
 
 - **Problema identificado**: skill `byebut-excellence` tiene `last_verified: 2026-11-18` estático y no se actualiza cuando el Swarm cambia endpoints, agentes o capacidades. Esto causa skills desactualizadas que rutean a endpoints inexistentes o agentes renombrados.
