@@ -13,12 +13,15 @@ import {
 } from 'lucide-react';
 import { Header } from '@/components/sections/Header';
 import { FooterPremium } from '@/components/sections/FooterPremium';
+import { SocialShareBar } from '@/components/growth/SocialShareBar';
+import { buildPageMetadata } from '@/lib/metadata';
 
-export const metadata: Metadata = {
-  title: 'Demo — Probá ByeBut en vivo | ByeBut',
+export const metadata: Metadata = buildPageMetadata({
+  title: 'Demo — Probá ByeBut en vivo',
   description:
-    'Explorá las demos interactivas de ByeBut: verificación factual, tasación de dominios, ROI energético, clima en 3D, juegos provably-fair y el generador Studio.',
-};
+    'Explorá las demos interactivas de ByeBut: verificación factual gratis sin cuenta, tasación de dominios, ROI energético, clima en 3D, juegos provably-fair y Studio.',
+  path: '/demo',
+});
 
 // Solo superficies públicas verificadas en disco (2026-12-11). Modelo
 // híbrido: FactCheck queda 100% libre; las experiencias interactivas
@@ -188,6 +191,17 @@ export default function DemoPage() {
             <ArrowRight className="w-4 h-4" />
           </Link>
         </div>
+
+        <SocialShareBar
+          className="mt-12"
+          path="/demo"
+          title="Demos en vivo de ByeBut (FactCheck gratis sin cuenta)"
+          text="Probá las herramientas y demos en vivo de ByeBut, incluyendo verificación factual gratis sin cuenta."
+          campaign="demo_hub_share"
+          content="demo_footer"
+          showChannels
+          channelTiers={['primary']}
+        />
       </section>
 
       <FooterPremium />

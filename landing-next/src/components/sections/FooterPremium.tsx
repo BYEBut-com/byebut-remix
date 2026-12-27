@@ -13,6 +13,7 @@ import Image from 'next/image';
 import { useState } from 'react';
 import { type Segment } from '@/lib/segments';
 import { captureNewsletterLead } from '@/lib/crmIntegration';
+import { getConfiguredSocialChannels } from '@/lib/socialChannels';
 
 interface FooterPremiumProps {
   segment?: Segment;
@@ -320,18 +321,20 @@ export function FooterPremium({ segment = 'families' }: FooterPremiumProps) {
               <span>SOFTWARE WEB · AGENT · CLI</span>
             </div>
           </div>
-          {/* Social Media Links — solo cuentas que existen (2026-12-11).
-              Twitter/X apuntaba a una cuenta ajena; LinkedIn, Discord y
-              YouTube no existen todavía. Re-agregar cuando se creen. */}
-          <div className="flex items-center justify-center gap-6 text-sm text-zinc-400">
-            <a
-              href="https://github.com/byebut"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="hover:text-emerald-400 transition-colors"
-            >
-              GitHub
-            </a>
+          {/* Social Media Links — render dinámico desde src/lib/socialChannels.ts.
+              Solo se muestran canales con URL real configurada en NEXT_PUBLIC_SOCIAL_*. */}
+          <div className="flex flex-wrap items-center justify-center gap-6 text-sm text-zinc-400">
+            {getConfiguredSocialChannels(['primary']).map((channel) => (
+              <a
+                key={channel.id}
+                href={channel.url!}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="hover:text-emerald-400 transition-colors"
+              >
+                {channel.label}
+              </a>
+            ))}
           </div>
         </div>
       </div>

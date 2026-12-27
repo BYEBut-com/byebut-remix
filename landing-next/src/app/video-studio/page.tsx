@@ -24,6 +24,7 @@ import {
 } from '@/components/video';
 import ImageGenerator from '@/components/video/ImageGenerator';
 import MotionCraftPanel from '@/components/video/MotionCraftPanel';
+import { VideoStudioDistributionPanel } from '@/components/video/VideoStudioDistributionPanel';
 import { Header } from '@/components/sections/Header';
 
 type TabName =
@@ -124,6 +125,8 @@ export default function VideoStudioPage() {
             </div>
           )}
         </ViewTransitionStage>
+
+        <VideoStudioDistributionPanel />
       </div>
     </main>
   );

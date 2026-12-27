@@ -23,7 +23,7 @@ export const metadata: Metadata = {
     type: 'website',
     images: [
       {
-        url: 'https://byebut.com/og-factcheck.jpg',
+        url: 'https://byebut.com/og-image.jpg',
         width: 1200,
         height: 630,
         alt: 'ByeBut FACtCHEC — API de verificación factual',

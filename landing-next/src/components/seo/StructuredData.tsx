@@ -19,6 +19,7 @@
 
 import { serializeJsonLd } from '@/lib/structured-data';
 import { createLandingFaqSchema, getLandingFaqs } from '@/lib/landing-faq';
+import { getVerifiedSameAsUrls } from '@/lib/socialChannels';
 
 interface StructuredDataProps {
   type: 'organization' | 'product' | 'faq' | 'breadcrumb' | 'website';
@@ -41,6 +42,7 @@ export function StructuredData({ data }: StructuredDataProps) {
 const ORGANIZATION_SCHEMA = {
   '@context': 'https://schema.org',
   '@type': 'Organization',
+  '@id': 'https://byebut.com/#organization',
   name: 'ByeBut',
   url: 'https://byebut.com',
   logo: 'https://byebut.com/byebut-logo.svg',
@@ -51,9 +53,9 @@ const ORGANIZATION_SCHEMA = {
     contactType: 'customer service',
     availableLanguage: ['Spanish', 'English'],
   },
-  // sameAs: solo perfiles reales — Twitter/X apuntaba a cuenta ajena;
-  // LinkedIn/Discord/YouTube aún no existen (re-agregar al crearlos).
-  sameAs: ['https://github.com/byebut'],
+  // sameAs: solo perfiles reales configurados vía NEXT_PUBLIC_SOCIAL_*
+  // (ver src/lib/socialChannels.ts). Nunca emitir placeholders ni cuentas ajenas.
+  sameAs: getVerifiedSameAsUrls(),
   address: {
     '@type': 'PostalAddress',
     addressLocality: 'Montevideo',
@@ -72,8 +74,11 @@ export function WebsiteSchema() {
   const data = {
     '@context': 'https://schema.org',
     '@type': 'WebSite',
+    '@id': 'https://byebut.com/#website',
     name: 'ByeBut',
     url: 'https://byebut.com',
+    publisher: { '@id': 'https://byebut.com/#organization' },
+    inLanguage: 'es-UY',
     description:
       'Herramientas web, agente de dispositivo y CLI. La disponibilidad y el tratamiento de datos dependen de cada módulo y configuración.',
   };
