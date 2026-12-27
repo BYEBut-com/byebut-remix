@@ -389,6 +389,102 @@ async fn get_capabilities() -> HttpResponse {
     })
 }
 
+// ─── Skill Sync Endpoints ────────────────────────────────────────────────
+
+/// GET /api/v1/skills/sync-status
+/// Devuelve estado actual del Swarm para sincronización de skills
+async fn skill_sync_status() -> HttpResponse {
+    let agents = cached_registered_agents().clone();
+
+    // agents es Vec<String> (nombres de agentes)
+    let agent_names: Vec<String> = agents.clone();
+
+    // Capacidades básicas (los agentes son strings, no structs)
+    let capabilities: serde_json::Map<String, serde_json::Value> = agents
+        .iter()
+        .map(|a| {
+            (
+                a.clone(),
+                serde_json::json!({
+                    "status": "active",
+                }),
+            )
+        })
+        .collect();
+
+    HttpResponse::Ok().json(serde_json::json!({
+        "agents": agent_names,
+        "capabilities": capabilities,
+        "timestamp": chrono::Utc::now().to_rfc3339(),
+    }))
+}
+
+/// POST /api/v1/skills/suggest-update
+/// Recibe metadata de skill y sugiere actualizaciones
+#[derive(Debug, Deserialize)]
+struct SkillSuggestUpdateRequest {
+    skill_name: String,
+    current_version: String,
+    agent_list: Vec<String>,
+    endpoint_list: Vec<String>,
+}
+
+#[derive(Debug, Serialize)]
+struct SkillSuggestUpdateResponse {
+    changes_required: Vec<serde_json::Value>,
+    new_version: String,
+}
+
+async fn skill_suggest_update(
+    body: web::Json<SkillSuggestUpdateRequest>,
+) -> HttpResponse {
+    let agents = cached_registered_agents().clone();
+    let swarm_agents: Vec<String> = agents.clone();
+
+    let mut changes_required = Vec::new();
+
+    // Comparar agentes
+    let skill_agents = &body.agent_list;
+    let added_agents: Vec<String> = swarm_agents
+        .iter()
+        .filter(|a| !skill_agents.contains(a))
+        .cloned()
+        .collect();
+    let removed_agents: Vec<String> = skill_agents
+        .iter()
+        .filter(|a| !swarm_agents.contains(a))
+        .cloned()
+        .collect();
+
+    if !added_agents.is_empty() {
+        changes_required.push(serde_json::json!({
+            "type": "agent_added",
+            "agents": added_agents,
+            "suggested_action": "add to routing table"
+        }));
+    }
+
+    if !removed_agents.is_empty() {
+        changes_required.push(serde_json::json!({
+            "type": "agent_removed",
+            "agents": removed_agents,
+            "suggested_action": "remove from routing table"
+        }));
+    }
+
+    // Incrementar versión patch
+    let parts: Vec<&str> = body.current_version.split('.').collect();
+    let major = parts.get(0).unwrap_or(&"1");
+    let minor = parts.get(1).unwrap_or(&"0");
+    let patch = parts.get(2).unwrap_or(&"0").parse::<u32>().unwrap_or(0);
+    let new_version = format!("{}.{}.{}", major, minor, patch + 1);
+
+    HttpResponse::Ok().json(SkillSuggestUpdateResponse {
+        changes_required,
+        new_version,
+    })
+}
+
 // ─── Agent Execution Endpoint (MVP) ─────────────────────────────────────
 
 #[derive(Debug, Deserialize, Serialize, Clone, Default)]
@@ -7461,6 +7557,15 @@ async fn main() -> std::io::Result<()> {
             .route(
                 "/api/v1/subagents/pantheon",
                 web::get().to(pantheon_index),
+            )
+            // Skill Sync endpoints — para auto-actualización de skills
+            .route(
+                "/api/v1/skills/sync-status",
+                web::get().to(skill_sync_status),
+            )
+            .route(
+                "/api/v1/skills/suggest-update",
+                web::post().to(skill_suggest_update),
             )
             // Dogfood Ads — conectores de marketing + core de crecimiento
             // (rust_shared_modules::growth). El sidecar es puro: stats y
