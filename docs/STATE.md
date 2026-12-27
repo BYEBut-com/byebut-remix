@@ -1,5 +1,18 @@
 # STATE — Estado actual del sistema
 
+## ⚠️ Sesión 2026-12-27 (tarde): Mitigaciones reinicios crónicos — host saturado (95% RAM/CPU)
+
+- **Diagnóstico**: byebut-api 252 reinicios, landing 37, media 25, llm 43. Causa raíz: Redis saturado (timeouts constantes en express-rate-limit) + BICC cache (:8088 inexistente) + presión de recursos (host 95% RAM, 100% CPU). Landing DOWN por timeout.
+- **Mitigaciones aplicadas**:
+  - `scripts/setup/local-env.mjs`: `BICC_CACHE_URL=''` (desactivado hasta servicio configurado)
+  - `landing-next/.env.local`: `BICC_CACHE_URL=''`
+  - `ecosystem.config.cjs`: `BICC_CACHE_URL=''` en env landing, forzar dev mode hasta BICC configurado
+  - `server/middleware/rateLimiter.ts`: `RATE_LIMIT_DISABLE_REDIS` flag + `DISABLE_RATE_LIMITING='true'` en byebut-api
+  - `server/routes/tasacion-appraisal.ts`: fix IPv6 (`ipKeyGenerator` en vez de `req.ip` directo)
+  - `ecosystem.config.cjs`: `kill_timeout: 5000` + `listen_timeout: 10000` para byebut-api y media-sidecar (evita AddrInUse)
+- **Estado post-mitigación**: gateway resurrected, but host sigue saturado. Claims FAIL = 29 timeouts de landing (no responde por presión). Reinicios aún subiendo (causa probable: OOM, no Redis timeouts).
+- **Pendiente**: liberar recursos (parar sidecars no críticos, bajar RAM/CPU) o escalar hardware. Los cambios están commiteados en stash "cambios sesión anterior - 42 commits pendientes".
+
 ## ✅ Sesión 2026-12-27 (mañana): Higiene de calibración — feedback no predictivo excluido del Brier
 
 - **Diagnóstico**: el Brier del calibration suite estaba contaminado por feedback no predictivo — `scripts/agent-observer/verify.mjs` califica turnos de sesión Devin con `confidence_pct` heurístico (constantes 60-85) derivado de la MISMA evidencia que define `was_successful` (circular, no es probabilidad ex-ante). Además la battery no persistía la fuente, así que el rebuild no podía segmentar.
