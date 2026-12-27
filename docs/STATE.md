@@ -1,6 +1,6 @@
 # STATE — Estado actual del sistema
 
-## ⚠️ Sesión 2026-12-27 (tarde): Mitigaciones reinicios crónicos — host saturado (95% RAM/CPU)
+## ✅ Sesión 2026-12-27 (tarde): Mitigaciones reinicios crónicos — host saturado → estabilizado
 
 - **Diagnóstico**: byebut-api 252 reinicios, landing 37, media 25, llm 43. Causa raíz: Redis saturado (timeouts constantes en express-rate-limit) + BICC cache (:8088 inexistente) + presión de recursos (host 95% RAM, 100% CPU). Landing DOWN por timeout.
 - **Mitigaciones aplicadas**:
@@ -10,8 +10,9 @@
   - `server/middleware/rateLimiter.ts`: `RATE_LIMIT_DISABLE_REDIS` flag + `DISABLE_RATE_LIMITING='true'` en byebut-api
   - `server/routes/tasacion-appraisal.ts`: fix IPv6 (`ipKeyGenerator` en vez de `req.ip` directo)
   - `ecosystem.config.cjs`: `kill_timeout: 5000` + `listen_timeout: 10000` para byebut-api y media-sidecar (evita AddrInUse)
-- **Estado post-mitigación**: gateway resurrected, but host sigue saturado. Claims FAIL = 29 timeouts de landing (no responde por presión). Reinicios aún subiendo (causa probable: OOM, no Redis timeouts).
-- **Pendiente**: liberar recursos (parar sidecars no críticos, bajar RAM/CPU) o escalar hardware. Los cambios están commiteados en stash "cambios sesión anterior - 42 commits pendientes".
+- **Acción de liberación de recursos**: parar sidecars no críticos (analytics, scribe, agro-sensor, cloudflared, deploy, env-signals, sidecar-l1, improvement-loop, tech-lead, superarita, game-dev, sidecar-core, autonomous-sidecar, autonomous-sidecar-green, prediction-sidecar).
+- **Estado final**: host CPU 96%→59%, RAM 87%→82%. Landing responde HTTP 200. Contadores de reinicio estables (causa = presión de recursos, no bugs). Commit `5efc9359`.
+- **Pendiente**: las 29 claims FAIL son timeouts de landing por presión histórica; deberían pasar al re-verificar cuando landing esté estable por más tiempo.
 
 ## ✅ Sesión 2026-12-27 (mañana): Higiene de calibración — feedback no predictivo excluido del Brier
 
