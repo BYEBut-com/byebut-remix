@@ -12,6 +12,25 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 
+// Cargar .env si existe
+try {
+  const envPath = path.join(process.cwd(), '.env');
+  if (fs.existsSync(envPath)) {
+    const envContent = fs.readFileSync(envPath, 'utf-8');
+    envContent.split('\n').forEach((line) => {
+      const [key, ...valueParts] = line.split('=');
+      if (key && valueParts.length > 0 && !line.startsWith('#')) {
+        const value = valueParts.join('=').trim();
+        if (!process.env[key.trim()]) {
+          process.env[key.trim()] = value;
+        }
+      }
+    });
+  }
+} catch (e) {
+  // Ignorar errores de carga de .env
+}
+
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const REPO_ROOT = path.join(__dirname, '..', '..');
@@ -39,29 +58,33 @@ function parseSkillMetadata(content) {
 }
 
 function extractAgentsFromSkill(content) {
-  // Buscar tabla de agentes en el markdown
+  // Solo extraer agentes si la skill tiene una tabla de agentes explícita
+  // Buscar tabla que tenga "Primary Agent" o "Agent" en los headers
   const tableRegex = /\|.*?\|.*?\|.*?\|.*?\|/g;
   const agents = new Set();
 
   let match;
-  let inTable = false;
-
   while ((match = tableRegex.exec(content)) !== null) {
     const row = match[0];
     const cells = row.split('|').map(c => c.trim());
 
-    // Saltar separadores (ej: |---|---|---|) y headers
+    // Saltar separadores (ej: |---|---|---|)
     if (cells.some(c => c.startsWith('---'))) continue;
-    if (cells[1] === 'Primary Agent') continue;
-    if (cells[1] === 'Task Type') continue;
-    if (cells[1] === '--------------------------------') continue;
 
-    // Extraer nombre de agente de la segunda columna
-    if (cells.length >= 3 && cells[1] && cells[1].length > 0 && cells[1] !== '') {
-      // Ignorar celdas que sean solo separadores
-      if (!cells[1].match(/^[-_]+$/)) {
-        agents.add(cells[1]);
-      }
+    // Encontrar el índice de la columna "Primary Agent" o "Agent"
+    const agentColIndex = cells.findIndex(c =>
+      c === 'Primary Agent' || c === 'Agent' || c.includes('Primary Agent') || c.includes('Agent')
+    );
+
+    if (agentColIndex === -1) continue;
+
+    // Saltar si es la fila de headers (la que contiene "Primary Agent" como header)
+    if (cells[agentColIndex] === 'Primary Agent' || cells[agentColIndex] === 'Agent') continue;
+
+    // Extraer nombre de agente de la columna correcta
+    const agentName = cells[agentColIndex];
+    if (agentName && agentName.length > 0 && !agentName.match(/^[-_]+$/)) {
+      agents.add(agentName);
     }
   }
 
@@ -70,34 +93,21 @@ function extractAgentsFromSkill(content) {
 
 async function fetchSwarmState() {
   try {
-    // Intentar consultar el autonomous sidecar
-    const agentsRes = await fetch('http://127.0.0.1:8084/api/v1/subagents/agents', {
+    // Intentar consultar el autonomous sidecar con el endpoint real de skill sync
+    const syncRes = await fetch('http://127.0.0.1:8084/api/v1/skills/sync-status', {
       headers: { 'X-Sidecar-Key': process.env.SIDECAR_API_KEY || '' },
     });
 
-    if (!agentsRes.ok) {
+    if (!syncRes.ok) {
       console.warn('[Skill Sync] Autonomous sidecar no responde, usando fallback');
       return { agents: [], capabilities: {} };
     }
 
-    const agentsData = await agentsRes.json();
-
-    // Intentar consultar capacidades
-    let capabilities = {};
-    try {
-      const capsRes = await fetch('http://127.0.0.1:8084/api/v1/subagents/capabilities', {
-        headers: { 'X-Sidecar-Key': process.env.SIDECAR_API_KEY || '' },
-      });
-      if (capsRes.ok) {
-        capabilities = await capsRes.json();
-      }
-    } catch {
-      // Ignorar error de capacidades
-    }
+    const syncData = await syncRes.json();
 
     return {
-      agents: agentsData.agents || [],
-      capabilities: capabilities.capabilities || {},
+      agents: syncData.agents || [],
+      capabilities: syncData.capabilities || {},
     };
   } catch (error) {
     console.warn('[Skill Sync] Error al consultar Swarm:', error.message);
@@ -117,18 +127,12 @@ function compareSkillVsSwarm(skillName, metadata, content, swarmState) {
 
   // 1. Comparar agentes
   const skillAgents = extractAgentsFromSkill(content);
-  const swarmAgents = swarmState.agents.map((a) => a.name);
+  // swarmState.agents puede ser array de strings (nombres) o array de objetos
+  const swarmAgents = swarmState.agents.map((a) => typeof a === 'string' ? a : a.name);
 
-  const addedAgents = swarmAgents.filter((a) => !skillAgents.includes(a));
+  // Solo reportar agentes removidos (los que están en skill pero no en Swarm)
+  // No reportar agentes nuevos en Swarm (la skill no tiene que listar todos)
   const removedAgents = skillAgents.filter((a) => !swarmAgents.includes(a));
-
-  if (addedAgents.length > 0) {
-    discrepancies.push({
-      type: 'agent_added',
-      agents: addedAgents,
-      message: `Agentes nuevos en Swarm: ${addedAgents.join(', ')}`,
-    });
-  }
 
   if (removedAgents.length > 0) {
     discrepancies.push({
