@@ -36,8 +36,8 @@ const __dirname = path.dirname(__filename);
 const REPO_ROOT = path.join(__dirname, '..', '..');
 const SKILLS_DIR = path.join(REPO_ROOT, '.agents', 'skills');
 
-// Regex para extraer metadata del frontmatter YAML
-const METADATA_REGEX = /^---\n([\s\S]*?)\n---/;
+// Regex para extraer metadata del frontmatter YAML (soporta LF y CRLF)
+const METADATA_REGEX = /^---\r?\n([\s\S]*?)\r?\n---/;
 
 function parseSkillMetadata(content) {
   const match = content.match(METADATA_REGEX);

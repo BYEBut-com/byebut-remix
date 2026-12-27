@@ -1,6 +1,9 @@
 ---
 name: byebut-rust-doctrine
 description: Doctrina Rust destilada de The Rust Programming Language (doc.rust-lang.org/book, 2024 edition, 22 capítulos) mapeada a los crates reales del repo (sidecars actix-web/axum + tokio, rust-shared-modules, rust-sidecar monolito). USE WHEN tocás CUALQUIER código Rust del repo — sidecars, crates compartidos, FFI, tests, Cargo.toml — o cuando un agente swarm Rust (DIANA, SPARK, OMNI-TEST, NEXUS, etc.) deba razonar sobre ownership, async, traits, concurrencia o manejo de errores. NO for docs TypeScript/Next.js ni para decisiones de arquitectura de producto (eso va a AGENTS.md / docs/).
+last_sync: 2026-12-27
+sync_status: current
+version: 1.0.1
 ---
 
 # ByeBut Rust Doctrine — El libro de Rust aplicado a nuestro código

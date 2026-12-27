@@ -1,3 +1,14 @@
+---
+name: hybrid-reasoning
+version: 1.0.0
+created: 2026-12-27
+last_verified: 2026-12-27
+last_sync: 2026-12-27
+sync_source: autonomous-sidecar
+sync_status: current
+description: Razonamiento híbrido ByeBut — reglas deterministas para queries simples + LLM local (qwen2.5) para complejos + predictor sidecar (:8087) para anticipar respuestas. Latencia <50ms determinista, ~200-500ms LLM.
+---
+
 # Razonamiento Híbrido — mejora de razonamiento sin perder velocidad
 
 ## Propósito
