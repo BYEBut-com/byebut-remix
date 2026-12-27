@@ -33,6 +33,7 @@
 | `debate-dispatch` | — |
 | `debate-gen` | — |
 | `swarm-digest` | — |
+| `swarm-bench` | — |
 | `cohesion-sweep` | — |
 | `kaggle-token-refresh` | — |
 | `knowledge-harvest` | — |

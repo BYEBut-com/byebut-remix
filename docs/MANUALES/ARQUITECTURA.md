@@ -36,6 +36,7 @@ Monorepo fullstack: Next.js (`landing-next`) + Express (`server`) + swarm de age
 | `debate-dispatch` | — |
 | `debate-gen` | — |
 | `swarm-digest` | — |
+| `swarm-bench` | — |
 | `cohesion-sweep` | — |
 | `kaggle-token-refresh` | — |
 | `knowledge-harvest` | — |

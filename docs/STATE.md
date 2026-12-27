@@ -1,5 +1,24 @@
 # STATE — Estado actual del sistema
 
+## 🔧 Sesión 2026-12-27 (noche): Programa "12º sidecar + malla repo" — EN CURSO
+
+- **Directiva usuario**: actualizar/fortalecer los 11 sidecars + agregar el 12º
+  ("el más polenta"), cohesión total, todo medido/verificado, y aplicar la lógica
+  de "malla por capas sobre imagen" a todo el repo.
+- **Estado verificado**: 11 sidecars UP (health OK), 1 crítico caído
+  (`canonical-sync` → reiniciado, es cron */15min), landing-next responde 200
+  (host saturado 85% CPU / 88% RAM pero funcional), 18 claims FAIL (probable
+  residuo de timeouts históricos), legal-gate 3 verticales bloqueadas.
+- **12º sidecar decidido**: `rust-geo-sidecar` — PostGIS + datos abiertos UY
+  (catastro, INUMET, OSM) para tasacion/agro-scouting. Spec canónica consolidada:
+  `docs/specs/2026-12-27-geo-sidecar-implementacion.md` — **puerto 8098**
+  (8095=stt_server.py, 8097=telemetry-daemon ocupados; rango 8080-8097 casi
+  lleno). Pendiente decisión PostGIS docker local (`postgis/postgis` vs
+  fallback GeoJSON).
+- **Malla repo**: propuesta de diseño presentada, esperando aprobación.
+- **Pendientes registrados**: `docs/PENDIENTES.md` §Sesión 2026-12-27.
+- **Estado**: spec lista para ejecución swarm-first; sin código escrito aún.
+
 ## ✅ Sesión 2026-12-27 (tarde): Sistema de auto-actualización de skills — COMPLETO
 
 - **Implementado**: metadata estructurada en todas las skills (version, last_sync, sync_status)

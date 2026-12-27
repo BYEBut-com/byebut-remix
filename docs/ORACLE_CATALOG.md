@@ -87,6 +87,12 @@ Sportmonks) o aceptar solo ligas europeas.
 | FakeStore / Platzi FakeStore | E-commerce ficticio                    | Demos de Studio (CRUD de prueba)                        |
 | NASA APOD                    | 1 foto/día, no numérico                | Contenido diario opcional                               |
 
+## Fuentes pagas evaluadas (no implementadas)
+
+| API           | Qué daría                                                                       | Costo                          | Veredicto 2026-12-27                                                          |
+| ------------- | ------------------------------------------------------------------------------- | ------------------------------ | ----------------------------------------------------------------------------- |
+| **fastFOREX** | FX realtime bid/ask (2.300 pares), OHLC 55y, metals breadth (PTA/palladium/cobre), WebSocket streaming, 500+ crypto | $18–83 USD/mes (1M calls incluidas, Paddle MoR) | **P2 — no contratar hoy.** Análisis completo: `docs/research/FASTFOREX_BENCHMARK_2026-12-27.md`. Reevaluar si un producto necesita quotes intradía, OHLC como features del ensemble, o amplitud de metales y `indices_stooq` sigue caído. |
+
 ## Enfoque GLOBAL (corregido 2026-11-19)
 
 El predictor es global — Uruguay es solo el dataset local del usuario,
