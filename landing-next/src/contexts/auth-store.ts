@@ -117,7 +117,7 @@ interface AuthState {
   }) => Promise<void>;
 
   // Auth methods
-  login: (email: string, password: string) => Promise<LoginResult>;
+  login: (email: string, password: string, turnstileToken?: string) => Promise<LoginResult>;
   /** Registra un challenge MFA emitido por un backend externo al form (ej. OAuth callback). */
   startMfaChallenge: (challenge: MfaChallengeState) => void;
   completeMfaLogin: (method: MfaMethod, code: string) => Promise<void>;
@@ -207,7 +207,7 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
     });
   },
 
-  login: async (email: string, password: string): Promise<LoginResult> => {
+  login: async (email: string, password: string, turnstileToken?: string): Promise<LoginResult> => {
     set({
       actionLoading: true,
       actionError: null,
@@ -220,7 +220,7 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
-        body: JSON.stringify({ email, password }),
+        body: JSON.stringify({ email, password, cfTurnstileToken: turnstileToken }),
       });
 
       if (!response.ok) {

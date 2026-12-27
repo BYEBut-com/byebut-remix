@@ -29,6 +29,7 @@ import ByeButEcosystemGateway from '@/components/dashboard/dashboard/ByeButEcosy
 import NftSummaryPanel from '@/components/dashboard/dashboard/NftSummaryPanel';
 import { useAccount } from 'wagmi';
 import confetti from 'canvas-confetti';
+import { ComplianceDisclaimer } from '@/components/legal/ComplianceDisclaimer';
 
 interface Miner {
   id: string;
@@ -1133,6 +1134,10 @@ export default function CarbonNFTDashboardPage() {
           </div>
         </div>
       )}
+      <ComplianceDisclaimer
+        vertical="NFT"
+        note="Los mints y coleccionables están en fase beta; la compra no constituye asesoría de inversión ni promesa de rentabilidad."
+      />
     </div>
   );
 }

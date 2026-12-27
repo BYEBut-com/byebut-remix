@@ -4,6 +4,7 @@ import { getMfaAdminClient } from '@/lib/mfa/admin';
 import { createMfaChallenge, isMfaChallengeConfigured } from '@/lib/mfa/challenge';
 import { getMfaStatus, methodsForStatus } from '@/lib/mfa/service';
 import { buildLoginSuccessResponse } from '@/lib/mfa/loginResponse';
+import { verifyTurnstileToken } from '@/lib/turnstile';
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const supabaseAnonKey =
@@ -23,6 +24,24 @@ export async function POST(request: Request) {
       return NextResponse.json(
         { success: false, message: 'Email y contraseña son requeridos' },
         { status: 400 }
+      );
+    }
+
+    // Cloudflare Turnstile — anti-bots en login (obligatorio si hay secret configurado)
+    const turnstile = await verifyTurnstileToken(
+      body?.cfTurnstileToken,
+      request.headers.get('cf-connecting-ip')
+    );
+    if (!turnstile.ok) {
+      return NextResponse.json(
+        {
+          success: false,
+          message:
+            turnstile.reason === 'missing'
+              ? 'Verificación anti-bots requerida. Recargá la página e intentá de nuevo.'
+              : 'Verificación anti-bots fallida. Intentá de nuevo.',
+        },
+        { status: 403 }
       );
     }
 

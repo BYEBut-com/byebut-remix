@@ -207,24 +207,37 @@ export function getTiersSeatsRange(tier) {
     }
     return `${tier.minSeats}-${tier.maxSeats}`;
 }
-// ═══════════════════════════════════════════════════════════════════════════════
-// CURRENCY CONVERSION
-// ═══════════════════════════════════════════════════════════════════════════════
 /**
- * Default exchange rates (USD base)
- * Can be overridden with actual API rates in production
+ * Snapshot de tasas de cambio (base USD) — refrescado 2026-12-27.
+ * Fuentes: BCU vía datosuruguay.com (UYU, cierre 2026-12-24) y
+ * Frankfurter/ECB (EUR, ARS, BRL, MXN, CLP, COP, PEN, 2026-12-27).
+ * Override por env: BYEBUT_FX_RATE_<MONEDA> (ej. BYEBUT_FX_RATE_UYU=41.5).
+ * Sigue siendo snapshot estático — el rate vivo queda como follow-up P1
+ * (market_data/uy_indices o API route de Next).
  */
 const DEFAULT_EXCHANGE_RATES = {
     USD: 1.0, // Base currency
-    UYU: 40, // 1 USD = 40 UYU (default)
-    EUR: 0.92, // 1 USD = 0.92 EUR
-    ARS: 900, // 1 USD = 900 ARS
-    BRL: 5.0, // 1 USD = 5.0 BRL
-    MXN: 17.0, // 1 USD = 17.0 MXN
-    CLP: 900, // 1 USD = 900 CLP
-    COP: 4000, // 1 USD = 4000 COP
-    PEN: 3.7, // 1 USD = 3.7 PEN
+    UYU: 41.3, // 1 USD = 41.3 UYU (BCU 2026-12-24)
+    EUR: 0.935, // 1 USD = 0.935 EUR
+    ARS: 1629.0, // 1 USD = 1629 ARS
+    BRL: 5.65, // 1 USD = 5.65 BRL
+    MXN: 19.92, // 1 USD = 19.92 MXN
+    CLP: 1015.0, // 1 USD = 1015 CLP
+    COP: 3400.0, // 1 USD = 3400 COP
+    PEN: 3.49, // 1 USD = 3.49 PEN
 };
+/** Tasa USD→currency con override opcional por env BYEBUT_FX_RATE_<CCY>. */
+function fxRateFor(currency) {
+    if (!currency)
+        return undefined;
+    const code = currency.toUpperCase();
+    if (typeof process !== 'undefined' && process.env) {
+        const envRate = Number(process.env[`BYEBUT_FX_RATE_${code}`]);
+        if (Number.isFinite(envRate) && envRate > 0)
+            return envRate;
+    }
+    return DEFAULT_EXCHANGE_RATES[code];
+}
 /**
  * Converts amount from USD to target currency
  * @param amount - Amount in USD
@@ -235,7 +248,7 @@ const DEFAULT_EXCHANGE_RATES = {
 export function convertCurrency(amount, toCurrency, customRate) {
     if (!toCurrency || toCurrency.toUpperCase() === 'USD')
         return amount;
-    const rate = customRate ?? DEFAULT_EXCHANGE_RATES[toCurrency.toUpperCase()];
+    const rate = customRate ?? fxRateFor(toCurrency);
     if (!rate) {
         console.warn(`No exchange rate found for ${toCurrency}, using USD`);
         return amount;
@@ -254,8 +267,8 @@ export function getExchangeRate(fromCurrency = 'USD', toCurrency, customRate) {
         return customRate;
     if (fromCurrency.toUpperCase() === toCurrency?.toUpperCase())
         return 1;
-    const fromRate = DEFAULT_EXCHANGE_RATES[fromCurrency.toUpperCase()] || 1;
-    const toRate = DEFAULT_EXCHANGE_RATES[toCurrency?.toUpperCase() || 'USD'];
+    const fromRate = fxRateFor(fromCurrency) || 1;
+    const toRate = fxRateFor(toCurrency || 'USD');
     if (!toRate) {
         console.warn(`No exchange rate found for ${toCurrency}`);
         return 1;

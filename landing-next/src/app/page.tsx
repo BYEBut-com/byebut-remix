@@ -64,7 +64,7 @@ export const metadata: Metadata = {
   },
   openGraph: {
     type: 'website',
-    locale: 'es_ES',
+    locale: 'es_UY',
     url: 'https://byebut.com',
     title: 'ByeBut | Controlá tu ecosistema digital y que te ahorre',
     description:
@@ -90,7 +90,9 @@ export const metadata: Metadata = {
   alternates: {
     canonical: 'https://byebut.com',
     languages: {
+      'es-UY': 'https://byebut.com',
       'es-ES': 'https://byebut.com',
+      'x-default': 'https://byebut.com',
     },
   },
   verification: process.env.NEXT_PUBLIC_GOOGLE_VERIFICATION

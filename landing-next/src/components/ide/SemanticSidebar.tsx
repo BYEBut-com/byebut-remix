@@ -457,6 +457,7 @@ export interface SemanticSidebarProps {
   onPanelSelect: (panel: SidebarMode) => void;
   collapsed?: boolean;
   onOpenSettings?: () => void;
+  visibleModes?: SidebarMode[];
 }
 
 // ─── Activity bar items (used in both collapsed and expanded modes) ────────────
@@ -642,7 +643,14 @@ export function SemanticSidebar({
   onPanelSelect,
   collapsed = false,
   onOpenSettings,
+  visibleModes,
 }: SemanticSidebarProps) {
+  const filteredGroups = visibleModes
+    ? ACTIVITY_GROUPS.map((group) => ({
+        ...group,
+        items: group.items.filter((item) => visibleModes.includes(item.panel)),
+      })).filter((group) => group.items.length > 0)
+    : ACTIVITY_GROUPS;
   // ── Collapsed: VS Code Activity Bar — icons only with tooltip + active indicator
   if (collapsed) {
     return (
@@ -652,7 +660,7 @@ export function SemanticSidebar({
       >
         {/* Top: Tool Icons */}
         <div className="flex flex-col items-center w-full overflow-y-auto no-scrollbar gap-0.5">
-          {ACTIVITY_GROUPS.map((group, gi) => (
+          {filteredGroups.map((group, gi) => (
             <div key={gi} className="flex flex-col items-center w-full">
               {group.items.map(({ panel, label, icon }) => {
                 const isActive = activePanel === panel;
@@ -677,7 +685,7 @@ export function SemanticSidebar({
                   </button>
                 );
               })}
-              {gi < ACTIVITY_GROUPS.length - 1 && (
+              {gi < filteredGroups.length - 1 && (
                 <div className="my-1.5 w-6 border-t border-white/[0.08]" />
               )}
             </div>

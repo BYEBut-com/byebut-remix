@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
+import { verifyTurnstileToken } from '@/lib/turnstile';
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -42,6 +43,24 @@ export async function POST(request: Request) {
       return NextResponse.json(
         { success: false, message: 'La contraseña debe tener al menos 8 caracteres' },
         { status: 400 }
+      );
+    }
+
+    // Cloudflare Turnstile — anti-bots en registro (obligatorio si hay secret configurado)
+    const turnstile = await verifyTurnstileToken(
+      body?.cfTurnstileToken,
+      request.headers.get('cf-connecting-ip')
+    );
+    if (!turnstile.ok) {
+      return NextResponse.json(
+        {
+          success: false,
+          message:
+            turnstile.reason === 'missing'
+              ? 'Verificación anti-bots requerida. Recargá la página e intentá de nuevo.'
+              : 'Verificación anti-bots fallida. Intentá de nuevo.',
+        },
+        { status: 403 }
       );
     }
 

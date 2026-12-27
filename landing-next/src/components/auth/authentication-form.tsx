@@ -29,6 +29,7 @@ import { useReferralCapture } from '@/hooks/useReferralCapture';
 import GoogleOAuthButton from './google-oauth-button';
 import FacebookOAuthButton from './facebook-oauth-button';
 import MfaChallengeStep from './mfa-challenge-step';
+import TurnstileWidget from '@/components/security/TurnstileWidget';
 import { Logo } from '@/components/brand';
 import { FAMILY_PRICING } from '@byebut/pricing';
 
@@ -151,6 +152,7 @@ export function AuthenticationForm({
   const [country, setCountry] = useState('UY');
   const [showPassword, setShowPassword] = useState(false);
   const [agreeToTerms, setAgreeToTerms] = useState(false);
+  const [turnstileToken, setTurnstileToken] = useState('');
 
   // Referral Capture: reads ?ref= from URL → localStorage → cookie
   const { referralCode, clearReferral } = useReferralCapture();
@@ -235,7 +237,7 @@ export function AuthenticationForm({
   const onLoginSubmit = async (data: LoginFormData) => {
     clearActionState();
     try {
-      const result = await login(data.email, data.password);
+      const result = await login(data.email, data.password, turnstileToken);
       // MFA: el store ya cargó mfaChallenge — el form muestra el paso de código.
       if (result === 'mfa_required') return;
       redirectToDashboard();
@@ -264,6 +266,7 @@ export function AuthenticationForm({
       await register(data.email, data.password, data.fullName, userType, {
         country,
         plan,
+        cfTurnstileToken: turnstileToken,
       });
 
       // Esperar el claim antes de navegar evita abortar el request al salir de la página.
@@ -478,6 +481,11 @@ export function AuthenticationForm({
                 </div>
               </div>
             </>
+          )}
+
+          {/* Cloudflare Turnstile (login & register — anti-bots) */}
+          {authMode !== 'forgot' && (
+            <TurnstileWidget onVerify={setTurnstileToken} className="mb-4 flex justify-center" />
           )}
 
           {/* Error Message */}

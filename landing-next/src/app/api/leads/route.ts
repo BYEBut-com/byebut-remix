@@ -3,6 +3,7 @@ import { persistLeadEvent, getLeadAttribution } from '@/lib/leadAttribution';
 import { retrySubmitLead } from '@/lib/crmIntegration';
 import { recordLeadSubmission, recordEnterpriseInquiry } from '@/lib/metrics';
 import { getBackendBaseUrl } from '@/lib/backendUrl';
+import { verifyTurnstileToken } from '@/lib/turnstile';
 
 export async function POST(request: Request) {
   try {
@@ -18,6 +19,23 @@ export async function POST(request: Request) {
     if (!email || !email.includes('@')) {
       recordLeadSubmission(false);
       return NextResponse.json({ success: false, message: 'Email inválido' }, { status: 400 });
+    }
+
+    // Cloudflare Turnstile — si TURNSTILE_SECRET_KEY está configurada, el token es obligatorio.
+    const turnstile = await verifyTurnstileToken(
+      body?.cfTurnstileToken,
+      request.headers.get('cf-connecting-ip')
+    );
+    if (!turnstile.ok) {
+      recordLeadSubmission(false);
+      const message =
+        turnstile.reason === 'missing'
+          ? 'Verificación anti-bots requerida. Recargá la página e intentá de nuevo.'
+          : turnstile.reason === 'unavailable'
+            ? 'No se pudo verificar el anti-bots. Intentá más tarde.'
+            : 'Verificación anti-bots fallida. Intentá de nuevo.';
+      const status = turnstile.reason === 'unavailable' ? 503 : 403;
+      return NextResponse.json({ success: false, message }, { status });
     }
 
     const attribution = getLeadAttribution(

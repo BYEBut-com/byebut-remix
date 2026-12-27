@@ -14,8 +14,47 @@ import { useEffect } from 'react';
 
 export function Analytics() {
   useEffect(() => {
-    // Google Analytics 4
     const ga4Id = process.env.NEXT_PUBLIC_GA4_ID;
+    const gtmId = process.env.NEXT_PUBLIC_GTM_ID;
+
+    // Consent Mode v2 region-scoped (patrón Looka):
+    // - Default global: granted → LatAm/UY/US sin fricción.
+    // - Default regional EEA+UK+CH: denied hasta que un CMP/banner llame
+    //   gtag('consent','update'). El default regional pisa al global en
+    //   esas jurisdicciones. Sin CMP, tráfico EEA queda cookieless.
+    // TODO(banner): implementar CMP + consent update para EEA/UK/CH.
+    if (ga4Id || gtmId) {
+      const consentScript = document.createElement('script');
+      consentScript.setAttribute('data-consent-default', 'v2');
+      consentScript.innerHTML = `
+        window.dataLayer = window.dataLayer || [];
+        function gtag(){dataLayer.push(arguments);}
+        gtag('consent', 'default', {
+          ad_personalization: 'granted',
+          ad_storage: 'granted',
+          ad_user_data: 'granted',
+          analytics_storage: 'granted',
+          functionality_storage: 'granted',
+          personalization_storage: 'granted',
+          security_storage: 'granted',
+          wait_for_update: 500
+        });
+        gtag('consent', 'default', {
+          ad_personalization: 'denied',
+          ad_storage: 'denied',
+          ad_user_data: 'denied',
+          analytics_storage: 'denied',
+          functionality_storage: 'denied',
+          personalization_storage: 'denied',
+          security_storage: 'granted',
+          region: ['EEA', 'UK', 'CH'],
+          wait_for_update: 500
+        });
+      `;
+      document.head.appendChild(consentScript);
+    }
+
+    // Google Analytics 4
     if (ga4Id) {
       // GA4 script
       const script1 = document.createElement('script');
@@ -34,7 +73,6 @@ export function Analytics() {
     }
 
     // Google Tag Manager
-    const gtmId = process.env.NEXT_PUBLIC_GTM_ID;
     if (gtmId) {
       const gtmScript = document.createElement('script');
       gtmScript.innerHTML = `

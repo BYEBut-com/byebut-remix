@@ -19,6 +19,7 @@ import { DASHBOARD_TOKENS } from '@/lib/design-tokens';
 import { authenticatedFetch } from '@/lib/api';
 import { useToast } from '@/hooks/use-toast';
 import { Spinner } from '@/components/ui/Spinner';
+import { ComplianceDisclaimer } from '@/components/legal/ComplianceDisclaimer';
 interface WalletData {
   address: string;
   balance: number;
@@ -662,6 +663,10 @@ export default function WalletDashboardPage() {
           </div>
         )}
       </div>
+      <ComplianceDisclaimer
+        vertical="Wallet $BYE"
+        note="Las transferencias P2P y el staking son funciones en desarrollo; revisá los términos y la política de refunds antes de mover fondos."
+      />
     </div>
   );
 }

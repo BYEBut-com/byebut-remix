@@ -22,6 +22,7 @@ import {
 import GlobalUniversalCheckoutModal, {
   CheckoutPlanId,
 } from '@/components/payment/GlobalUniversalCheckoutModal';
+import TurnstileWidget from '@/components/security/TurnstileWidget';
 
 const VALID_PLANS = [
   'enterprise-startup',
@@ -72,6 +73,7 @@ function ContactContent() {
   const [retryStatus, setRetryStatus] = useState<string | null>(null);
   const [submitted, setSubmitted] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [turnstileToken, setTurnstileToken] = useState('');
 
   // Self-service checkout modal state
   const [checkoutOpen, setCheckoutOpen] = useState(false);
@@ -128,6 +130,7 @@ function ContactContent() {
       interests: [segment, formData.planInterest, formData.teamSize].filter(Boolean),
       demoFeaturesViewed: ['live_demo_requested', formData.planInterest],
       message: formData.message,
+      cfTurnstileToken: turnstileToken,
     };
 
     let attempts = 0;
@@ -462,6 +465,8 @@ function ContactContent() {
                     className="w-full bg-[#09090b] border border-zinc-800 focus:border-[#10B981] rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none resize-none"
                   />
                 </div>
+
+                <TurnstileWidget onVerify={setTurnstileToken} className="flex justify-center" />
 
                 <button
                   type="submit"

@@ -305,7 +305,7 @@ export const TV_SCREEN_PRICING = {
         casino: {
             monthlyUSDPerScreen: 12.5,
             defaultIdleHoursPerDay: 6,
-            description: 'Salas de juego: flota grande, idle alto, ticket premium',
+            description: 'Salas de entretenimiento: flota grande, idle alto, ticket premium',
         },
         dooh: {
             monthlyUSDPerScreen: 8.0,
