@@ -3,7 +3,7 @@ name: byebut-duo
 description: USE WHEN running or debugging a duo (proposer↔verifier debate) on the ByeBut swarm — POST /api/v1/subagents/duo, parameters.duo spec, DUO_PAIRS selection, duo_* task_types, reading duo traces in .agents/data/duo/, or when a task needs two agents to question/verify each other before converging. NOT for plain single-agent execution or chain pipelines.
 last_sync: 2026-12-27
 sync_status: current
-version: 1.0.1
+version: 1.0.2
 ---
 
 # ByeBut Duo — proposer ↔ verifier debate loop

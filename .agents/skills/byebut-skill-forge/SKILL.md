@@ -3,7 +3,7 @@ name: byebut-skill-forge
 description: USE WHEN creating, auditing, deduplicating, or updating agent skills (SKILL.md) anywhere in the ByeBut ecosystem — including discovering which skills already exist across all skill roots, scaffolding a new skill with proper triggers and SOURCE.md provenance, or deciding whether a capability should be a skill vs an agent_contract vs a doc. NOT for editing skill *contents* of existing skills unless the task is maintenance.
 last_sync: 2026-12-27
 sync_status: current
-version: 1.0.1
+version: 1.0.2
 ---
 
 # ByeBut Skill Forge — meta-skill para crear y mantener skills

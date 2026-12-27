@@ -1,6 +1,6 @@
 ---
 name: byebut-excellence
-version: 2.2.1
+version: 2.2.2
 created: 2026-11-18
 last_verified: 2026-11-18
 last_sync: 2026-12-27

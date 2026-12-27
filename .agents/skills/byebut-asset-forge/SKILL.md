@@ -3,7 +3,7 @@ name: byebut-asset-forge
 description: USE WHEN generating game assets (images, sprites, sprite sheets, tilesets), applying chroma-key/trim/resize/grid-slice postprocessing, choosing genre playbooks, or integrating rust-media-sidecar postprocess into rust-game-dev-sidecar. NOT for 3D assets or Unity Editor work.
 last_sync: 2026-12-27
 sync_status: current
-version: 1.0.1
+version: 1.0.2
 ---
 
 # ByeBut Asset Forge
