@@ -180,6 +180,13 @@ pub fn plan_to_pipeline_steps(
     // el root se resuelve contra el WorkspaceRegistry (multi-repo:
     // AbisaliS y otros siblings) — sin declaración cae al primario.
     let repo_root = params_root(step_parameters);
+    // Goal explícitamente read-only/diagnóstico: los steps escritor que
+    // el planner asigne se reasignan a analistas y las pasadas de
+    // cobertura no anexan writers/tests sintéticos.
+    let goal_readonly = goal_declares_read_only(
+        plan.get("goal").and_then(|v| v.as_str()).unwrap_or(""),
+        step_parameters,
+    );
 
     // Paths que cada step reclama como entregable propio (paths en su
     // título+descripción) — la pasada de cobertura
@@ -295,9 +302,19 @@ pub fn plan_to_pipeline_steps(
             // patrón de búsqueda inferible; si no, a CodeAnalysisAgent
             // (sin params requeridos, siempre ejecuta).
             if let Some(name) = agent_name.as_deref() {
-                if agent_is_writer(name)
-                    && !step_requests_production(&step_text)
-                    && step_is_exploratory(&step_text)
+                // En modo read-only TODO agente con capacidad de escritura
+                // se reasigna — incluye writers sin contrato registrado
+                // (DocumentWriterAgent no está en agent_contracts y
+                // agent_is_writer da false, goal c98b4322).
+                let writerish = agent_is_writer(name)
+                    || matches!(
+                        name,
+                        "WorkspaceWriterAgent" | "DocumentWriterAgent" | "PatchAgent"
+                    );
+                if writerish
+                    && (goal_readonly
+                        || (!step_requests_production(&step_text)
+                            && step_is_exploratory(&step_text)))
                 {
                     // Patrón de exploración: keywords del STEP (no del
                     // goal — los paths .md del goal hacían que el grep
@@ -838,15 +855,19 @@ pub fn plan_to_pipeline_steps(
             }
         })
         .collect();
-    ensure_deliverable_coverage(
-        &mut requests,
-        plan,
-        base_id,
-        &claimed_by_step,
-        &repo_root,
-        step_parameters,
-    );
-    ensure_verification_coverage(&mut requests, plan, base_id, step_parameters);
+    if !goal_readonly {
+        ensure_deliverable_coverage(
+            &mut requests,
+            plan,
+            base_id,
+            &claimed_by_step,
+            &repo_root,
+            step_parameters,
+        );
+    }
+    if !goal_readonly {
+        ensure_verification_coverage(&mut requests, plan, base_id, step_parameters);
+    }
     requests
 }
 
@@ -1163,6 +1184,41 @@ fn ensure_verification_coverage(
 fn agent_is_writer(agent_name: &str) -> bool {
     crate::agent_contracts::contract_for(agent_name)
         .is_some_and(|c| c.write_scope == "workspace_write")
+}
+
+/// ¿El goal declara intención read-only/diagnóstico explícita? Los goals
+/// de diagnóstico ("read-only", "no escribas", "solo investigá") no deben
+/// generar writers ni steps de escritura — el orchestrator igual armaba
+/// pipeline con CodeGenerationAgent/WorkspaceWriterAgent y el repair
+/// respawneaba un writer sobre archivos >64KB (goal c98b4322, 2026-12-27).
+/// Solo marcadores explícitos de no-escritura: "diagnóstico" a secas NO
+/// basta — "diagnosticá y documentá en X.md" sí quiere entregable.
+/// Override programático: `step_parameters.mode` ∈ {diagnose, read_only,
+/// investigate} fuerza el modo aunque el texto no lo diga.
+fn goal_declares_read_only(
+    goal: &str,
+    step_parameters: Option<&serde_json::Map<String, serde_json::Value>>,
+) -> bool {
+    if let Some(mode) = step_parameters
+        .and_then(|p| p.get("mode"))
+        .and_then(|v| v.as_str())
+    {
+        if matches!(mode, "diagnose" | "diagnosis" | "read_only" | "readonly" | "investigate" | "investigation") {
+            return true;
+        }
+    }
+    let g = goal.to_lowercase();
+    const READONLY_MARKERS: &[&str] = &[
+        "read-only", "read only", "solo lectura",
+        "no escribas", "no escribir", "sin escribir",
+        "no modifiques", "no modificar", "sin modificar",
+        "no hagas cambios", "sin cambios", "no tocar",
+        "solo investig", "no implement", "no generar código",
+        "do not write", "don't write", "no code changes",
+        "analysis only", "investigate only", "diagnose only",
+        "diagnóstico read-only", "diagnostico read-only",
+    ];
+    READONLY_MARKERS.iter().any(|m| g.contains(m))
 }
 
 /// ¿El agente resuelve su contenido vía `resolve_write_content_providers`
@@ -3770,6 +3826,13 @@ impl SubagentOrchestrator {
                 .unwrap_or(false)
         });
         let plan_has_writer = writer_idx.is_some();
+        // Goal read-only: aunque un writer se haya colado al plan, el
+        // repair no debe respawnearlo ni hacer wiring de código — el
+        // goal declaró que no se escriba nada.
+        let goal_readonly = goal_declares_read_only(
+            &request.goal,
+            request.step_parameters.as_ref(),
+        );
         let mut results = first_results;
         let mut repair_rounds = 0usize;
 
@@ -3828,7 +3891,7 @@ impl SubagentOrchestrator {
             // con la orden de reparar wiring (pub mod, imports).
             let mut repair_steps: Vec<PipelineStepRequest> = Vec::new();
             let mut rerun_idxs: Vec<usize> = Vec::new();
-            if let Some(wi) = writer_idx {
+            if let Some(wi) = writer_idx.filter(|_| !goal_readonly) {
                 if let Some(cs) = steps_backup.get(wi) {
                 let mut params = cs.parameters.clone().unwrap_or_default();
                 // BEC P0-3: si el verify rechazó el contenido, hay que
@@ -3887,7 +3950,12 @@ impl SubagentOrchestrator {
             // ByeBut.
             let repo_root = goal_root.clone();
             let mut wire_count = 0usize;
-            for (lib_path, mod_name) in infer_module_wiring(&request.goal) {
+            let wiring_targets: Vec<(String, String)> = if goal_readonly {
+                Vec::new()
+            } else {
+                infer_module_wiring(&request.goal)
+            };
+            for (lib_path, mod_name) in wiring_targets {
                 let full = repo_root.join(&lib_path);
                 let already = std::fs::read_to_string(&full)
                     .map(|c| c.contains(&format!("pub mod {mod_name};")))
@@ -3923,6 +3991,18 @@ impl SubagentOrchestrator {
             // el mismo fallo.
             for &i in &failed_idxs {
                 if Some(i) == writer_idx {
+                    continue;
+                }
+                // SILICON REJECTED es determinista: mismo agente + mismo
+                // task_type → mismo grado → mismo rechazo. Reintentar
+                // quema budget y siempre falla (goal c98b4322:
+                // UnitTestAgent rechazado por grado C<B dos veces).
+                if results[i]
+                    .error
+                    .as_deref()
+                    .unwrap_or("")
+                    .contains("SILICON REJECTED")
+                {
                     continue;
                 }
                 rerun_idxs.push(i);
@@ -3965,11 +4045,16 @@ impl SubagentOrchestrator {
             // Merge: el resultado de cada step reparado reemplaza al intento
             // fallido original (reporte honesto del último estado).
             // Layout de repair_results: [writer?] + [wire×wire_count] + [rerun×M]
+            // El writer solo se pusheó si !goal_readonly (guard de arriba) —
+            // usar el mismo filtro acá o `pos` queda desalineado y los
+            // resultados de rerun se asignan al índice del writer.
             let mut merged: HashMap<usize, SubagentResult> = HashMap::new();
             let mut pos = 0usize;
-            if writer_idx.is_some() && pos < repair_results.len() {
-                merged.insert(writer_idx.unwrap(), repair_results[pos].clone());
-                pos += 1;
+            if let Some(wi) = writer_idx.filter(|_| !goal_readonly) {
+                if pos < repair_results.len() {
+                    merged.insert(wi, repair_results[pos].clone());
+                    pos += 1;
+                }
             }
             pos += wire_count;
             for (j, &orig_idx) in rerun_idxs.iter().enumerate() {
@@ -5103,5 +5188,95 @@ mod tests {
                 && x["step"] == serde_json::json!(11)),
             "STEP 10 no es referencia a step 1: {w:?}"
         );
+    }
+
+    // ── Goal read-only / diagnóstico (goal c98b4322, 2026-12-27) ──────
+
+    #[test]
+    fn read_only_goal_reassigns_writer_steps_to_analysts() {
+        let plan = serde_json::json!({
+            "goal": "DIAGNÓSTICO READ-ONLY: trazá el pipeline de absorción de conocimiento. NO escribas código, NO modifiques archivos — solo investigá y reportá.",
+            "steps": [
+                {
+                    "step_id": "s1",
+                    "title": "Analizar pipeline",
+                    "description": "trazar harvest → synthesize → canonical",
+                    "assigned_agent": "CodeGenerationAgent"
+                },
+                {
+                    "step_id": "s2",
+                    "title": "Cubrir docs",
+                    "description": "generar informe del diagnóstico",
+                    "assigned_agent": "WorkspaceWriterAgent"
+                }
+            ]
+        });
+        let steps = plan_to_pipeline_steps(&plan, "g-ro", None);
+        assert_eq!(steps.len(), 2, "read-only no anexa writers/tests: {steps:?}");
+        for s in &steps {
+            let name = s.agent_name.as_deref().unwrap_or("");
+            assert!(
+                !agent_is_writer(name) && name != "CodeGenerationAgent",
+                "step read-only no puede quedar en agente escritor: {name}"
+            );
+        }
+    }
+
+    #[test]
+    fn read_only_goal_via_mode_param() {
+        let plan = serde_json::json!({
+            "goal": "revisar el módulo de billing",
+            "steps": [
+                {
+                    "step_id": "s1",
+                    "description": "analizar routes/payments.ts",
+                    "assigned_agent": "DocumentWriterAgent"
+                }
+            ]
+        });
+        let mut extra = serde_json::Map::new();
+        extra.insert("mode".to_string(), serde_json::json!("diagnose"));
+        let steps = plan_to_pipeline_steps(&plan, "g-ro2", Some(&extra));
+        assert!(
+            steps.iter().all(|s| {
+                let n = s.agent_name.as_deref().unwrap_or("");
+                !agent_is_writer(n)
+            }),
+            "mode:diagnose debe reasignar writers: {steps:?}"
+        );
+    }
+
+    #[test]
+    fn normal_goal_keeps_writer_steps() {
+        // Sin marcadores read-only el comportamiento no cambia:
+        // un step que pide producir sigue yendo a writer.
+        let plan = serde_json::json!({
+            "goal": "generar el informe de estado en docs/report.md",
+            "steps": [
+                {
+                    "step_id": "s1",
+                    "title": "Escribir informe",
+                    "description": "generar docs/report.md con el estado del sistema",
+                    "assigned_agent": "WorkspaceWriterAgent"
+                }
+            ]
+        });
+        let steps = plan_to_pipeline_steps(&plan, "g-norm", None);
+        assert!(
+            steps.iter().any(|s| agent_is_writer(s.agent_name.as_deref().unwrap_or(""))),
+            "goal normal conserva writers: {steps:?}"
+        );
+    }
+
+    #[test]
+    fn goal_declares_read_only_markers() {
+        assert!(goal_declares_read_only("DIAGNÓSTICO READ-ONLY del pipeline", None));
+        assert!(goal_declares_read_only("audit: no escribas nada, solo analizá", None));
+        assert!(goal_declares_read_only("investigate the auth flow, do not write", None));
+        assert!(!goal_declares_read_only("generar documentación del API", None));
+        assert!(!goal_declares_read_only("diagnosticá y documentá los hallazgos en docs/x.md", None));
+        let mut p = serde_json::Map::new();
+        p.insert("mode".to_string(), serde_json::json!("read_only"));
+        assert!(goal_declares_read_only("cualquier texto", Some(&p)));
     }
 }
