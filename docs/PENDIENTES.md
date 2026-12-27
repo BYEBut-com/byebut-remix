@@ -25,6 +25,24 @@
 
 ## 🔧 Código — accionables por agente
 
+### Sesión 2026-12-27 — Reingeniería del Dashboard IDE (chat-first architecture)
+
+- [ ] 🔧 **Reingeniería completa del IDE** — `.harness/ide-redesign-prompt.md`:
+  Análisis comparativo entre Devin Desktop (chat-first, minimalista) y
+  ByeBut IDE actual (5819 líneas monolito, 26 sidebar modes, 25+ paneles).
+  Tareas para el Swarm:
+  - Dividir IDEDashboard.tsx en módulos atómicos (<500 líneas)
+  - Eliminar layout modes (classic, compact, focus)
+  - Reducir sidebar modes de 26 a 3-4 (explorer, search, activity, git)
+  - Mover paneles de laboratorio a comandos de chat
+  - Implementar chat-first architecture (intención → acción → resultado)
+  - Simplificar shortcuts (Ctrl+P, Ctrl+Shift+P, Ctrl+`, Ctrl+B, Escape)
+  - Crear sistema de diseño coherente (tokens, iconos, tema oscuro)
+  - Implementar feedback estructurado (bloques con iconos y estado)
+  - Agregar tests unitarios, integración, E2E
+  - Documentar arquitectura, shortcuts, onboarding
+  Delegación: Gemini → Swarm (GitAgent, DocumentWriterAgent, CodeAnalysisAgent).
+
 ### Sesión 2026-12-25 — Auditoría de coherencia documental (1.210 docs)
 
 - [x] 🔧 **RAG corpus stale en índice FTS por-sidecar** — ✅ 2026-12-25:
