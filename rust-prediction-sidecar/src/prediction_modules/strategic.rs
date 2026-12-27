@@ -1347,6 +1347,9 @@ pub struct StrategicAssessment {
     pub llm_analysis: Option<String>,
     pub repo_context_used: bool,
     pub internal_context_used: bool,
+    /// Search-query enviada a los providers de research (auditoría).
+    /// En este pipeline es la query original — no hay reescritura.
+    pub research_query: String,
 }
 
 // ---------------------------------------------------------------------------
@@ -1839,6 +1842,7 @@ pub async fn analyze(
         llm_analysis,
         repo_context_used: repo_used,
         internal_context_used: internal_used,
+        research_query: query.to_string(),
     }
 }
 
