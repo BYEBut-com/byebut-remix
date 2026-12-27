@@ -63,6 +63,28 @@ function updateSkillMetadata(content, newMetadata) {
   return content.replace(METADATA_REGEX, newFrontmatter);
 }
 
+function addFrontmatterIfMissing(content, skillName) {
+  const match = content.match(METADATA_REGEX);
+  if (match) return content; // Ya tiene frontmatter
+
+  // Agregar frontmatter básico
+  const today = new Date().toISOString().split('T')[0];
+  const frontmatter = `---
+name: ${skillName}
+version: 1.0.0
+created: ${today}
+last_verified: ${today}
+last_sync: ${today}
+sync_source: autonomous-sidecar
+sync_status: current
+description: Auto-generated frontmatter via sync-update
+---
+
+`;
+
+  return frontmatter + content;
+}
+
 function incrementVersion(version) {
   // Limpiar version (quitar comillas si existen)
   const cleanVersion = String(version).replace(/['"]/g, '');
@@ -84,7 +106,11 @@ async function updateSkill(skillName, discrepancies) {
     return false;
   }
 
-  const content = fs.readFileSync(skillPath, 'utf-8');
+  let content = fs.readFileSync(skillPath, 'utf-8');
+
+  // Agregar frontmatter si no existe
+  content = addFrontmatterIfMissing(content, skillName);
+
   const metadata = parseSkillMetadata(content);
 
   if (!metadata) {

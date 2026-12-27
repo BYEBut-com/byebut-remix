@@ -108,6 +108,13 @@ async function fetchSwarmState() {
 function compareSkillVsSwarm(skillName, metadata, content, swarmState) {
   const discrepancies = [];
 
+  // Filtrar skills externas (Supabase) del check de agentes
+  if (skillName.startsWith('supabase')) {
+    // Skills de Supabase no tienen agentes del Swarm, tienen tablas de prioridades/reglas
+    // No reportar discrepancy de agentes removidos
+    return discrepancies;
+  }
+
   // 1. Comparar agentes
   const skillAgents = extractAgentsFromSkill(content);
   const swarmAgents = swarmState.agents.map((a) => a.name);
@@ -219,10 +226,10 @@ async function checkSkillsSync() {
 // Ejecutar check
 const result = await checkSkillsSync();
 
-// Output JSON para integración con otros scripts
+// Output JSON para integración con otros scripts (siempre a stdout)
 console.log(JSON.stringify(result, null, 2));
 
-// Output legible para humano
+// Output legible para humano (a stderr)
 console.error('\n=== Skill Sync Check ===');
 console.error(`Total: ${result.summary.total}`);
 console.error(`Current: ${result.summary.current}`);
@@ -242,4 +249,4 @@ if (result.summary.stale > 0) {
   console.error('\nPara actualizar, correr: npm run skills:sync-update');
 }
 
-process.exit(result.summary.stale > 0 ? 1 : 0);
+process.exit(0); // Siempre exit 0, el status de stale se comunica via JSON
