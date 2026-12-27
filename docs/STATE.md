@@ -1,5 +1,21 @@
 # STATE — Estado actual del sistema
 
+## ✅ Sesión 2026-12-27 (tarde): Sistema de auto-actualización de skills — COMPLETO
+
+- **Implementado**: metadata estructurada en todas las skills (version, last_sync, sync_status)
+- **Scripts**: `scripts/skills/sync-check.mjs` (verificar estado vs Swarm) y `scripts/skills/sync-update.mjs` (actualizar skills automáticamente)
+- **Endpoints en autonomous sidecar**: `GET /api/v1/skills/sync-status` y `POST /api/v1/skills/suggest-update`
+- **Integración**: scripts agregados a package.json (`skills:sync-check`, `skills:sync-update`)
+- **Resultado**: 12 skills current, 0 stale, 0 error
+- **Fixes aplicados**:
+  - Soporte CRLF (Windows) en regex de frontmatter
+  - Filtrar skills Supabase del check de agentes
+  - Solo reportar agentes removidos (no nuevos en Swarm)
+  - Agregar frontmatter automático si no existe
+  - Extraer agentes de columna "Primary Agent" correctamente
+- **Commits**: 2d30ae1e, b1a1ce5f, e556ca01, ccad670d, b04ebd91, ffce3838, 47c610ce, 45ec1fae
+- **Estado**: Sistema funcional. Las skills se actualizan automáticamente cuando el Swarm cambia agentes.
+
 ## ✅ Sesión 2026-12-27 (tarde): Sistema de auto-actualización de skills — sync-check + sync-update implementados
 
 - **Implementado**: metadata estructurada en byebut-excellence (version: 2.2.1, last_sync: 2026-12-27, sync_status: current)

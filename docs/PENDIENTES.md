@@ -27,17 +27,14 @@
 
 ### Sesión 2026-12-27 — Sistema de Auto-Actualización de Skills
 
-- [ ] 🔧 **Automatización de actualización de skills** — `.agents/skills/skill-auto-update-system.md`:
-  Problema: skills (ej: byebut-excellence) tienen `last_verified: 2026-11-18` estático y no se
-  actualizan cuando el Swarm cambia endpoints, agentes o capacidades. Solución propuesta:
+- [x] 🔧 **Automatización de actualización de skills** — ✅ 2026-12-27 COMPLETO:
   - Sistema de versionado de skills con metadata estructurada (version, last_sync, sync_status)
   - Script `scripts/skills/sync-check.mjs` para verificar estado vs Swarm
   - Script `scripts/skills/sync-update.mjs` para actualizar skills automáticamente
   - Endpoints en autonomous sidecar: `/api/v1/skills/sync-status`, `/api/v1/skills/suggest-update`
-  - Integración con Compass (check de skills desactualizadas)
-  - Integración con session-check.mjs (warn si skills stale)
-  - Workflow: manual primero (npm run skills:sync-update), automático después (cron/swarm-digest)
-  Implementación paso a paso documentada con métricas de éxito.
+  - Scripts agregados a package.json (`skills:sync-check`, `skills:sync-update`)
+  - Resultado: 12 skills current, 0 stale, 0 error
+  - Commits: 2d30ae1e, b1a1ce5f, e556ca01, ccad670d, b04ebd91, ffce3838, 47c610ce, 45ec1fae
 
 ### Sesión 2026-12-27 — Reingeniería del Dashboard IDE (chat-first architecture)
 
