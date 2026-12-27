@@ -233,13 +233,16 @@ async function main() {
     // Nervio gate: GitAgent es workspace_write → todo intent sin paths
     // declarados es fail-closed. Declaramos la intención real de cada op:
     // - lectura pura → "read" (no exige write_paths)
-    // - muta refs/remoto sin tocar el árbol → "none" (push, branch, fetch)
+    // - muta solo .git (refs/remoto, no el árbol) → "write" + write_paths
+    //   [".git/"]: la médula exige paths en ops mutantes y "none" se ignora
+    //   para ellas (push/branch fallaban con "write_intent sin paths").
     // - muta el working tree → "write" + write_paths (paths del caller o ".")
-    const GIT_NEUTRAL_OPS = new Set(['push', 'branch', 'fetch']);
+    const GIT_GIT_ONLY_OPS = new Set(['push', 'branch']);
     if (GIT_READ_OPS.has(op)) {
       parameters.nervio_intent = 'read';
-    } else if (GIT_NEUTRAL_OPS.has(op)) {
-      parameters.nervio_intent = 'none';
+    } else if (GIT_GIT_ONLY_OPS.has(op)) {
+      parameters.nervio_intent = 'write';
+      parameters.write_paths = ['.git/'];
     } else {
       parameters.nervio_intent = 'write';
       parameters.write_paths = positional.length ? positional : ['.'];

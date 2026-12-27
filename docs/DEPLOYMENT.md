@@ -1,6 +1,8 @@
 # Deployment — Opciones y estado
 
 > Verificar contra disco antes de usar. **Actualización 2026-12-24**: Railway quedó descartado por falta de cuota (servicio `byebut-remix` en `Failed`, CLI `Unauthorized`). La opción vigente es **self-hosted en la PC local + Cloudflare Tunnel** — ver `docs/BYEBUT_DEPLOY.md`.
+>
+> **Actualización 2026-12-27 (limpieza del loop de deploy)**: se borraron los workflows muertos `railway-deploy.yml`, `railway-vercel-integrated-deploy.yml` y `supabase-migrations.yml` (path trigger inexistente + script deprecado). Deploys vigentes: frontend a Vercel **solo vía GitHub Actions** (`test-and-build.yml` → `vercel deploy --prod` en push a `main`; `deploy.yml` → preview en `main`, prod en branch `production`), migraciones Supabase vía `database-migrations.yml` (`supabase/migrations/**` → `supabase db push`). La integración git nativa de Vercel quedó apagada (`vercel.json` → `git.deploymentEnabled: false`) para evitar doble deploy.
 
 ---
 

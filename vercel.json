@@ -4,9 +4,7 @@
   "outputDirectory": "landing-next/.next",
   "framework": "nextjs",
   "git": {
-    "deploymentEnabled": {
-      "main": true
-    }
+    "deploymentEnabled": false
   },
   "github": {
     "silent": true,

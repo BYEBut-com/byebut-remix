@@ -135,29 +135,14 @@ jobs:
           VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
           VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
 
-  # Job 5: Deploy to Railway (Express)
-  deploy-railway:
-    name: Deploy to Railway
-    runs-on: ubuntu-latest
-    needs: [lint-and-type, build-verification]
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Deploy to Railway
-        run: |
-          npm install -g @railway/cli
-          railway link --token ${{ secrets.RAILWAY_TOKEN }}
-          railway up
-        env:
-          RAILWAY_PROJECT_ID: ${{ secrets.RAILWAY_PROJECT_ID }}
-          RAILWAY_ENVIRONMENT_NAME: production
-
-  # Job 6: Smoke Tests (Production)
+  # Job 5: Smoke Tests (Production)
+  # NOTA (2026-12-27): deploy-railway eliminado — Railway descartado
+  # (docs/DEPLOYMENT.md). El backend de producción es self-hosted en la PC
+  # local detrás de Cloudflare Tunnel; el deploy a Vercel queda en deploy-vercel.
   smoke-tests:
     name: Smoke Tests (Production)
     runs-on: ubuntu-latest
-    needs: [deploy-vercel, deploy-railway]
+    needs: [deploy-vercel]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     steps:
       - uses: actions/checkout@v4
