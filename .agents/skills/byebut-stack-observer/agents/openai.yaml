@@ -1,0 +1,3 @@
+interface:
+  display_name: 'Observador del Stack ByeBut'
+  short_description: 'Audita la arquitectura y crea un plan priorizado'

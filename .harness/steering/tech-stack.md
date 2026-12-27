@@ -26,6 +26,7 @@ Regla de oro: AGENTS.md manda sobre este archivo si hay conflicto.
 | `debate-dispatch` | — |
 | `debate-gen` | — |
 | `swarm-digest` | — |
+| `swarm-bench` | — |
 | `cohesion-sweep` | — |
 | `kaggle-token-refresh` | — |
 | `knowledge-harvest` | — |

@@ -1,0 +1,3 @@
+interface:
+  display_name: 'Panel Local ByeBut'
+  short_description: 'Comprueba el arranque y acceso local'

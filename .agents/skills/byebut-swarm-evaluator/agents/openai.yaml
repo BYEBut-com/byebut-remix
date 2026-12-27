@@ -1,0 +1,3 @@
+interface:
+  display_name: 'Evaluador del Enjambre ByeBut'
+  short_description: 'Mide agentes y verifica el ciclo predictivo'

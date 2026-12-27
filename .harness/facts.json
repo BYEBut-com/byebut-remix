@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-27T05:45:54.401Z",
+  "generated_at": "2026-12-27T15:55:48.739Z",
   "repo": "byebut-remix",
   "routes": {
     "dashboard": [
@@ -182,6 +182,10 @@
     },
     {
       "name": "swarm-digest",
+      "port": null
+    },
+    {
+      "name": "swarm-bench",
       "port": null
     },
     {
@@ -776,12 +780,21 @@
     "CARGO_MANIFEST_DIR",
     "CARGO_TERM_COLOR",
     "CDN_URL",
+    "CF_ACCESS_TEAM_DOMAIN",
+    "CF_ACCOUNT_ID",
+    "CF_D1_DATABASE_ID",
+    "CF_D1_DATABASE_NAME",
+    "CF_KV_NAMESPACE_ID",
+    "CF_KV_NAMESPACE_TITLE",
+    "CF_ZONE_ID",
+    "CF_ZONE_NAME",
     "CHECK_ENV_RUNTIME",
     "CIRCUIT_BREAKER_FAILURE_THRESHOLD",
     "CIRCUIT_BREAKER_HALF_OPEN_CALLS",
     "CIRCUIT_BREAKER_SUCCESS_THRESHOLD",
     "CIRCUIT_BREAKER_TIMEOUT_MS",
     "CLIMATETRADE_API_KEY",
+    "CLOUDFLARE_API_TOKEN",
     "CO2_DAILY_BUDGET_KG",
     "COMPUTERNAME",
     "CORS_ALLOWED_ORIGINS",
@@ -1119,6 +1132,8 @@
     "TOKIO_BLOCKING_THREADS",
     "TOKIO_WORKER_THREADS",
     "TRAINING_ENABLED",
+    "TURNSTILE_SECRET_KEY",
+    "TURNSTILE_SITE_KEY",
     "TWILIO_ACCOUNT_SID",
     "TWILIO_AUTH_TOKEN",
     "TWILIO_FROM_NUMBER",
@@ -1177,6 +1192,8 @@
     "build",
     "build:pricing",
     "byebut",
+    "cf:metrics",
+    "cf:observe",
     "check:openapi",
     "claims:mine",
     "claims:verify",
@@ -1268,6 +1285,7 @@
     "loop:start",
     "loop:status",
     "loop:stop",
+    "metrics:prediction-accuracy",
     "migrate:ab-testing",
     "migrate:ai-ml",
     "migrate:ai-ml-individual",
@@ -1321,6 +1339,7 @@
     "speed:bench",
     "staging:test",
     "staging:test:win",
+    "swarm:bench",
     "swarm:exec",
     "swarm:git",
     "swarm:goal",

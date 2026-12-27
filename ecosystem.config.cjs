@@ -605,6 +605,24 @@ module.exports = {
       ...logs('swarm-digest'),
     },
     {
+      // Bench semanal de capacidades del swarm: 15 agentes read-only vía
+      // :9084 → .agents/data/swarm-bench/bench-<fecha>.jsonl. Serie temporal
+      // para comparar capacidades entre semanas (npm run swarm:bench a mano).
+      name: 'swarm-bench',
+      cwd: ROOT,
+      script: 'C:\\Program Files\\nodejs\\node.exe',
+      args: 'scripts/metrics/swarm-bench.mjs --concurrency 3 --timeout 180000',
+      interpreter: 'none',
+      cron_restart: '0 7 * * 1',
+      autorestart: false,
+      env: {
+        ...cleanProxyEnv,
+        ...(SIDECAR_API_KEY ? { SIDECAR_API_KEY } : {}),
+        ...(envFromFile('BYEBUT_AGENT_VC') ? { BYEBUT_AGENT_VC: envFromFile('BYEBUT_AGENT_VC') } : {}),
+      },
+      ...logs('swarm-bench'),
+    },
+    {
       name: 'cohesion-sweep',
       cwd: ROOT,
       script: 'C:\\Program Files\\nodejs\\node.exe',

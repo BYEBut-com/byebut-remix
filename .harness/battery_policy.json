@@ -1,39 +1,39 @@
 {
-  "generated_at": "2026-12-27T05:14:16.274892100+00:00",
+  "generated_at": "2026-12-27T11:15:39.139217400+00:00",
   "actions": [
     {
       "scope": "domain",
       "target": "style:byebut",
       "action": "collect",
-      "reason": "dominio estratégico débil: 1 records (de 749 dominios vistos)",
+      "reason": "dominio estratégico débil: 3 records (de 760 dominios vistos)",
       "priority": 1
-    },
-    {
-      "scope": "domain",
-      "target": "vertical:carbon",
-      "action": "collect",
-      "reason": "dominio estratégico débil: 2 records (de 749 dominios vistos)",
-      "priority": 2
     },
     {
       "scope": "domain",
       "target": "vertical:norms",
       "action": "collect",
-      "reason": "dominio estratégico débil: 2 records (de 749 dominios vistos)",
-      "priority": 3
+      "reason": "dominio estratégico débil: 3 records (de 760 dominios vistos)",
+      "priority": 2
     },
     {
       "scope": "domain",
       "target": "vertical:schools",
       "action": "collect",
-      "reason": "dominio estratégico débil: 3 records (de 749 dominios vistos)",
+      "reason": "dominio estratégico débil: 3 records (de 760 dominios vistos)",
+      "priority": 3
+    },
+    {
+      "scope": "domain",
+      "target": "vertical:carbon",
+      "action": "collect",
+      "reason": "dominio estratégico débil: 4 records (de 760 dominios vistos)",
       "priority": 4
     },
     {
       "scope": "domain",
       "target": "vertical:casino",
       "action": "collect",
-      "reason": "dominio estratégico débil: 6 records (de 749 dominios vistos)",
+      "reason": "dominio estratégico débil: 6 records (de 760 dominios vistos)",
       "priority": 5
     },
     {
@@ -45,98 +45,98 @@
     },
     {
       "scope": "domain",
-      "target": "agent_learnings:improvementdiscoveryagent",
+      "target": "agent_learnings:compilerfixagent",
       "action": "collect",
       "reason": "solo 1 records en el corpus canónico",
       "priority": 7
     },
     {
       "scope": "domain",
-      "target": "billing:mp_payments",
+      "target": "agent_learnings:debttrackeragent",
       "action": "collect",
       "reason": "solo 1 records en el corpus canónico",
       "priority": 8
     },
     {
       "scope": "domain",
-      "target": "coordination:multi-agent",
+      "target": "agent_learnings:docfreshnessagent",
       "action": "collect",
       "reason": "solo 1 records en el corpus canónico",
       "priority": 9
     },
     {
       "scope": "domain",
-      "target": "dashboard_data_honesty",
+      "target": "agent_learnings:improvementdiscoveryagent",
       "action": "collect",
       "reason": "solo 1 records en el corpus canónico",
       "priority": 10
     },
     {
       "scope": "domain",
-      "target": "database_migrations",
+      "target": "agent_learnings:observabilityagent",
       "action": "collect",
       "reason": "solo 1 records en el corpus canónico",
       "priority": 11
     },
     {
       "scope": "domain",
-      "target": "deploy:vercel",
+      "target": "agent_learnings:planningagent",
       "action": "collect",
       "reason": "solo 1 records en el corpus canónico",
       "priority": 12
     },
     {
       "scope": "domain",
-      "target": "deployment:vercel",
+      "target": "agent_learnings:wiringauditagent",
       "action": "collect",
       "reason": "solo 1 records en el corpus canónico",
       "priority": 13
     },
     {
       "scope": "domain",
-      "target": "design:empirical-hyperparams",
+      "target": "billing:mp_payments",
       "action": "collect",
       "reason": "solo 1 records en el corpus canónico",
       "priority": 14
     },
     {
       "scope": "domain",
-      "target": "design:exploration-preservation",
+      "target": "coordination:multi-agent",
       "action": "collect",
       "reason": "solo 1 records en el corpus canónico",
       "priority": 15
     },
     {
       "scope": "domain",
-      "target": "design:measurement-frequency",
+      "target": "dashboard_data_honesty",
       "action": "collect",
       "reason": "solo 1 records en el corpus canónico",
       "priority": 16
     },
     {
       "scope": "domain",
-      "target": "design:noninvasive-probes",
+      "target": "database_migrations",
       "action": "collect",
       "reason": "solo 1 records en el corpus canónico",
       "priority": 17
     },
     {
       "scope": "domain",
-      "target": "design:relational-observability",
+      "target": "deploy:vercel",
       "action": "collect",
       "reason": "solo 1 records en el corpus canónico",
       "priority": 18
     },
     {
       "scope": "domain",
-      "target": "devops:improvement-loop",
+      "target": "deployment:vercel",
       "action": "collect",
       "reason": "solo 1 records en el corpus canónico",
       "priority": 19
     },
     {
       "scope": "domain",
-      "target": "devops:observability",
+      "target": "design:empirical-hyperparams",
       "action": "collect",
       "reason": "solo 1 records en el corpus canónico",
       "priority": 20
@@ -144,15 +144,15 @@
   ],
   "inputs": {
     "sense_window_hours": 24,
-    "total_records": 689416,
-    "sft_records": 689101,
-    "last_24h_records": 72746,
-    "domain_count": 749,
-    "finetune_eligible": 10685,
+    "total_records": 709247,
+    "sft_records": 708924,
+    "last_24h_records": 72277,
+    "domain_count": 760,
+    "finetune_eligible": 10757,
     "finetune_target": 2000,
-    "finetune_pct": 5.3425,
+    "finetune_pct": 5.3785,
     "providers_seen": 3,
-    "rag_injected_tasks": 9986
+    "rag_injected_tasks": 9998
   },
   "oracle": null,
   "policy_path": null,

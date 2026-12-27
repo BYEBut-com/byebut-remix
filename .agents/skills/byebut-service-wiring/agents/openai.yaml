@@ -1,0 +1,3 @@
+interface:
+  display_name: 'Trazador de Conexiones ByeBut'
+  short_description: 'Sigue una función entre servicios y datos'
