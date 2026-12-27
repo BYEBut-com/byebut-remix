@@ -32,6 +32,11 @@ import { useCodeAnalysisAgent } from './useCodeAnalysisAgent';
 import { useSmartHover } from './SmartHoverDecorations';
 import { useTerminalCommandPrediction } from './TerminalCommandPrediction';
 import { useRelevanceBasedOrdering } from './RelevanceBasedPanelOrdering';
+// Learning Loop Hooks
+import { useMetaLearningEngine } from './useMetaLearningEngine';
+import { useUserStyleLearning } from './useUserStyleLearning';
+import { usePatternDetection } from './usePatternDetection';
+import { useFeedbackLoop } from './useFeedbackLoop';
 // Self-contained SVG Icons to eliminate module factory cache issues
 import dynamic from 'next/dynamic';
 
