@@ -1,7 +1,9 @@
 // BYEBUT PROPRIETARY - TRADE SECRET
 // Dev-Core Gateway - Transit Security Scanner
 
+use regex::Regex;
 use serde::{Deserialize, Serialize};
+use std::sync::OnceLock;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct TransitSecurityFinding {
@@ -33,17 +35,45 @@ const PROMPT_INJECTION_PATTERNS: &[&str] = &[
 ];
 
 /// Secretos/tokens con formato reconocible en tránsito.
+/// Solo patrones lo bastante distintivos (prefijo + separador) para
+/// matchear case-insensitive sobre el body completo sin falsos positivos
+/// en passwords o texto libre.
 const SECRET_PATTERNS: &[&str] = &[
     "bearer eyj",          // JWT en Authorization
-    "private_key",
-    "privatekey",
     "ghp_",                // GitHub PAT
     "github_pat_",         // GitHub fine-grained PAT
     "sk-ant-",             // Anthropic
     "sk-proj-",            // OpenAI project key
     "xoxb-",               // Slack bot token
-    "akia",                // AWS access key id (bajo AKIA en minúsculas)
 ];
+
+/// AWS access key IDs: `AKIA`/`ASIA` + 16 chars [0-9A-Z]. Case-SENSITIVE
+/// sobre el texto crudo — el substring "akia" en minúsculas matcheaba
+/// passwords ("Akia2026!") y base64 → 403 GATEWAY_SECURITY_BLOCK en
+/// /api/v1/auth/login bajo enforce (FP real medido 2026-12-27).
+fn aws_access_key_re() -> &'static Regex {
+    static RE: OnceLock<Regex> = OnceLock::new();
+    RE.get_or_init(|| Regex::new(r"\b(?:AKIA|ASIA)[0-9A-Z]{16}\b").unwrap())
+}
+
+/// `private_key`/`privatekey` solo con contexto de asignación
+/// (`"private_key": "..."`, `private_key=...`) o PEM
+/// (`-----BEGIN ... PRIVATE KEY-----`). El substring pelado bloqueaba
+/// passwords tipo "my_private_key_2024" (mismo FP del 2026-12-27).
+fn private_key_re() -> &'static Regex {
+    static RE: OnceLock<Regex> = OnceLock::new();
+    RE.get_or_init(|| {
+        Regex::new(r#"(?i)["']?private[_ ]?key["']?\s*[:=]|-----BEGIN [A-Z0-9 ]*PRIVATE KEY"#).unwrap()
+    })
+}
+
+/// Detección unificada de credenciales en tránsito: substrings
+/// distintivos sobre el lowercased + patrones estrictos sobre el raw.
+fn contains_secret(lower: &str, raw: &str) -> bool {
+    SECRET_PATTERNS.iter().any(|p| lower.contains(p))
+        || aws_access_key_re().is_match(raw)
+        || private_key_re().is_match(raw)
+}
 
 impl TransitScanner {
     pub fn scan_payload(path: &str, body: &[u8]) -> Vec<TransitSecurityFinding> {
@@ -66,7 +96,7 @@ impl TransitScanner {
         if let Ok(text) = std::str::from_utf8(body) {
             let lower = text.to_lowercase();
 
-            if SECRET_PATTERNS.iter().any(|p| lower.contains(p)) {
+            if contains_secret(&lower, text) {
                 findings.push(TransitSecurityFinding {
                     rule: "LEAKED_CREDENTIAL_IN_TRANSIT".to_string(),
                     description: format!(
@@ -104,7 +134,7 @@ impl TransitScanner {
                 continue;
             }
             let lower = value.to_lowercase();
-            if SECRET_PATTERNS.iter().any(|p| lower.contains(p)) {
+            if contains_secret(&lower, value) {
                 findings.push(TransitSecurityFinding {
                     rule: "LEAKED_CREDENTIAL_IN_HEADER".to_string(),
                     description: format!(
@@ -155,5 +185,41 @@ mod tests {
             br#"{"name":"Ana","age":12}"#,
         );
         assert!(findings.is_empty());
+    }
+
+    #[test]
+    fn login_password_with_akia_substring_is_not_a_finding() {
+        // FP real 2026-12-27: password "Akia2026!" → 403 bajo enforce.
+        let body = br#"{"email":"a@b.c","password":"Akia2026!"}"#;
+        let findings = TransitScanner::scan_payload("/api/v1/auth/login", body);
+        assert!(!findings.iter().any(|f| f.rule == "LEAKED_CREDENTIAL_IN_TRANSIT"));
+    }
+
+    #[test]
+    fn login_password_with_private_key_substring_is_not_a_finding() {
+        let body = br#"{"email":"a@b.c","password":"my_private_key_2024"}"#;
+        let findings = TransitScanner::scan_payload("/api/v1/auth/login", body);
+        assert!(!findings.iter().any(|f| f.rule == "LEAKED_CREDENTIAL_IN_TRANSIT"));
+    }
+
+    #[test]
+    fn detects_aws_access_key_id() {
+        let body = br#"{"aws":"AKIAIOSFODNN7EXAMPLE"}"#;
+        let findings = TransitScanner::scan_payload("/api/v1/x", body);
+        assert!(findings.iter().any(|f| f.rule == "LEAKED_CREDENTIAL_IN_TRANSIT"));
+    }
+
+    #[test]
+    fn detects_private_key_field_assignment() {
+        let body = br#"{"private_key":"0xabc123","network":"eth"}"#;
+        let findings = TransitScanner::scan_payload("/api/v1/x", body);
+        assert!(findings.iter().any(|f| f.rule == "LEAKED_CREDENTIAL_IN_TRANSIT"));
+    }
+
+    #[test]
+    fn detects_pem_private_key_block() {
+        let body = b"-----BEGIN RSA PRIVATE KEY-----\nMIIEow...";
+        let findings = TransitScanner::scan_payload("/api/v1/x", body);
+        assert!(findings.iter().any(|f| f.rule == "LEAKED_CREDENTIAL_IN_TRANSIT"));
     }
 }

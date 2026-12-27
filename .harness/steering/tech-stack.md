@@ -23,6 +23,8 @@ Regla de oro: AGENTS.md manda sobre este archivo si hay conflicto.
 | `improvement-auto-apply` | — |
 | `debt-triage` | — |
 | `duo-loop` | — |
+| `debate-dispatch` | — |
+| `debate-gen` | — |
 | `swarm-digest` | — |
 | `cohesion-sweep` | — |
 | `kaggle-token-refresh` | — |
