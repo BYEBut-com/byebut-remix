@@ -171,6 +171,13 @@ module.exports = {
         // el .env más cercano) → hay que inyectarlo explícito. La promoción
         // real sigue gated por evidencia (win_rate ≥0.6 + eligible_for_promotion).
         BYEBUT_AUTOPILOT_PROMOTE: 'on',
+        // Host governor (2026-12-27): el sidecar es el proceso pm2 más
+        // pesado (~1GB + picos de CPU por scans del corpus canónico).
+        // BelowNormal le cede CPU al IDE/browser; el TTL de reportes
+        // sube a 5min — los agregados de battery toleran staleness y
+        // cada miss re-parsea ~500MB de JSONL (segundos de CPU).
+        BYEBUT_PROCESS_PRIORITY: 'below_normal',
+        BYEBUT_BATTERY_REPORT_TTL_SECS: '300',
       },
       ...base,
       ...logs('prediction'),
@@ -218,6 +225,14 @@ module.exports = {
         // humana por task. destructive (borrados) SIGUE gated siempre.
         // Sacar esta línea para volver al gate humano (mission-bridge).
         BYEBUT_REPAIR_REQUIRE_APPROVAL: 'off',
+        // Debate 2026-12-27 (debates/2026-12-27-debate/actions.json, P0):
+        // pausar los dúos con convergencia ~0% medida en duo_traces.jsonl
+        // hasta blindar contratos/gates Nervio. codegen-verify 7% approve
+        // (31 proposer_failed), security-duo 0%, docs-duo 0%,
+        // analysis-duo 10%. plan-verify (57%) y patch-verify (pending_
+        // approval sano) siguen activos. Para rehabilitar un par, sacarlo
+        // de la lista. Admite 'custom' para dúos sin par declarado.
+        BYEBUT_DUO_DISABLE: 'codegen-verify,security-duo,docs-duo,analysis-duo',
         // Auto-aprobación destructive (2026-12-16, directiva usuario):
         // 'smart' deja pasar todo lo que no huela a destrucción real
         // (denylist: cleanup/delete/drop/reset/shutdown/kill/purge…).
@@ -380,6 +395,17 @@ module.exports = {
         // Workspace root = repo root: sensor JSONL en .agents/data/gateway/.
         GATEWAY_WORKSPACE_ROOT: ROOT,
         GATEWAY_ENFORCE_MODE: 'audit',
+        // Debate 2026-12-27 (actions.json, P0): enforce progresivo — en
+        // audit global, estos prefijos escalan a enforce (403 en findings
+        // HIGH/CRITICAL: inyección, canary replay). Superficies con
+        // credenciales/pagos/admin: /api/v1/auth (+mfa/webauthn/signup),
+        // /api/v1/oauth, /api/v1/kyc, /api/v1/payments, /api/v1/admin/*
+        // (sub-routers admin bajo v1 — /api/admin solo no los cubre),
+        // /api/v1/subagents (execute/approve = acciones semi-autónomas,
+        // instructions = vector de prompt injection), /api/v1/ai.
+        // Resto del tráfico sigue en audit. Ampliar la lista para escalar.
+        GATEWAY_ENFORCE_PATHS:
+          '/api/v1/subagents,/api/v1/ai,/api/v1/auth,/api/v1/admin,/api/v1/payments,/api/v1/oauth,/api/v1/kyc,/api/admin',
         // Upstreams reales del stack pm2 (el gateway no carga .env).
         EXPRESS_BACKEND_URL: 'http://127.0.0.1:3102',
         NEXT_FRONTEND_URL: 'http://127.0.0.1:3100',
@@ -528,6 +554,43 @@ module.exports = {
       ...logs('duo-loop'),
     },
     {
+      // Debate→trabajo: dispatch cada 6h drena .agents/data/debate_actions.jsonl
+      // (pending) al swarm — es el eslabón que IMPLEMENTA lo que los debates
+      // producen (gen-debate --extract-actions). Outcomes se anclan en L1.
+      // Estado: .agents/data/debate-cycle.{jsonl,state.json,lock}
+      name: 'debate-dispatch',
+      cwd: ROOT,
+      script: 'C:\\Program Files\\nodejs\\node.exe',
+      args: 'scripts/debate/debate-cycle.mjs dispatch',
+      interpreter: 'none',
+      cron_restart: '20 */6 * * *',
+      autorestart: false,
+      env: {
+        ...cleanProxyEnv,
+        ...(SIDECAR_API_KEY ? { SIDECAR_API_KEY } : {}),
+      },
+      ...logs('debate-dispatch'),
+    },
+    {
+      // Debate semanal automático: fuentes rotativas de docs/ + --live
+      // (capacity del swarm) → guion → MP3 + destilado a la battery
+      // canónica (--emit-jsonl) + acciones al ledger (--extract-actions).
+      // Min interval 20h (BYEBUT_DEBATE_GEN_MIN_INTERVAL_H) evita doble gen.
+      // Kill switches: BYEBUT_DEBATE_NO_TTS=1, BYEBUT_DEBATE_SOURCES=csv.
+      name: 'debate-gen',
+      cwd: ROOT,
+      script: 'C:\\Program Files\\nodejs\\node.exe',
+      args: 'scripts/debate/debate-cycle.mjs gen',
+      interpreter: 'none',
+      cron_restart: '0 8 * * 6',
+      autorestart: false,
+      env: {
+        ...cleanProxyEnv,
+        ...(SIDECAR_API_KEY ? { SIDECAR_API_KEY } : {}),
+      },
+      ...logs('debate-gen'),
+    },
+    {
       name: 'swarm-digest',
       cwd: ROOT,
       script: 'C:\\Program Files\\nodejs\\node.exe',
@@ -641,20 +704,23 @@ module.exports = {
       ...logs('canonical-sync'),
     },
     {
-      // Rotación de datasets canónicos append-only: archivos >96MB dejan
+      // Rotación de datasets canónicos append-only: archivos >64MB dejan
       // cola de ~32MB en canonical/ y archivan el head en
       // .agents/training/archive/<fecha>/ (frío, fuera del índice RAG).
       // Sin esto los jsonl de self_generated crecían a ~290MB y rompían
-      // el delta pull de canonical-sync (timeout 30s). Semanal, domingo 5am.
+      // el delta pull de canonical-sync (timeout 30s). Cada miss de los
+      // reportes battery re-escanea el corpus — diario mantiene los
+      // scans baratos (2026-12-27: pasaron de ~290MB a ~35MB por corrida).
       name: 'canonical-rotate',
       cwd: ROOT,
       script: 'C:\\Program Files\\nodejs\\node.exe',
       args: 'scripts/canonical-sync/rotate-jsonl.mjs',
       interpreter: 'none',
-      cron_restart: '0 5 * * 0',
+      cron_restart: '0 5 * * *',
       autorestart: false,
       env: {
         ...cleanProxyEnv,
+        ROTATE_MAX_BYTES: '67108864',
       },
       ...logs('canonical-rotate'),
     },
