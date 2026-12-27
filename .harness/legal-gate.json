@@ -59,9 +59,9 @@
       "id": "casino",
       "dashboard": "/dashboard/casino",
       "risks": ["casino"],
-      "status": "pending",
-      "notes": "Gaming responsable es claim regulatorio fuerte; BEDS_GTM_CASINO existe pero checklist legal no evaluado.",
-      "checked_at": null
+      "status": "partial",
+      "notes": "Modelo B2B: ByeBut NO opera un casino ni recibe apuestas; ofrece software/servicios de juego para casinos (/dashboard/casino redirige a /games/casino). Pendiente dejar explícito en UI/ToS que es proveedor B2B.",
+      "checked_at": "2026-12-27"
     },
     {
       "id": "wallet",
@@ -74,10 +74,10 @@
     {
       "id": "zkp",
       "dashboard": "/dashboard/zkp",
-      "risks": ["crypto"],
-      "status": "pending",
-      "notes": "ZKP gatekeeping + relay; sin evaluación legal.",
-      "checked_at": null
+      "risks": [],
+      "status": "exempt",
+      "notes": "Verificado en código (dashboard/zkp/page.tsx): solo genera y verifica pruebas criptográficas Schnorr con scope 'proof_of_knowledge_only_no_policy_or_authorization'. No mueve dinero, tokens ni realiza custodia.",
+      "checked_at": "2026-12-27"
     },
     {
       "id": "nft",
@@ -107,25 +107,25 @@
       "id": "esg-certificates",
       "dashboard": "/dashboard/esg-certificates",
       "risks": ["esg"],
-      "status": "pending",
-      "notes": "Certificados ESG = claim legal directo; sin evaluación.",
-      "checked_at": null
+      "status": "partial",
+      "notes": "ComplianceDisclaimer ya presente en UI (dashboard/esg-certificates/page.tsx). Pendiente metodología MRV pública antes de comercializar como certificación oficial.",
+      "checked_at": "2026-12-27"
     },
     {
       "id": "eco-timing",
       "dashboard": "/dashboard/eco-timing",
       "risks": ["esg"],
-      "status": "pending",
-      "notes": "Marketplace eco-timing; claims ambientales sin MRV documentado.",
-      "checked_at": null
+      "status": "partial",
+      "notes": "ComplianceDisclaimer ya presente en UI (dashboard/eco-timing/page.tsx). Pendiente documentar metodología MRV pública para claims ambientales.",
+      "checked_at": "2026-12-27"
     },
     {
       "id": "healthcare",
       "dashboard": "/dashboard/healthcare",
       "risks": ["health"],
-      "status": "pending",
-      "notes": "Vertical healthcare sin disclaimers no-médicos evaluados; datos de salud = categoría sensible.",
-      "checked_at": null
+      "status": "partial",
+      "notes": "Hub operativo (TierBHubDashboard) para unidades, equipamiento y protocolos. Disclaimer no-médico agregado en UI (no diagnostica ni almacena datos clínicos sensibles). Revisar si en el futuro se tratan datos de salud reales.",
+      "checked_at": "2026-12-27"
     },
     {
       "id": "billing",
@@ -155,17 +155,17 @@
       "id": "energy",
       "dashboard": "/dashboard/energy",
       "risks": ["energy"],
-      "status": "pending",
-      "notes": "Vertical energía/BEDS-2026 en construcción; claims de eficiencia requieren norma verificable.",
-      "checked_at": null
+      "status": "partial",
+      "notes": "ComplianceDisclaimer ya presente en UI (dashboard/energy/page.tsx). Vertical en beta; claims de eficiencia requieren norma verificable para producción.",
+      "checked_at": "2026-12-27"
     },
     {
       "id": "tv-fleet",
       "dashboard": "/dashboard/tv-fleet",
       "risks": ["energy"],
-      "status": "pending",
-      "notes": "BEDS-2026 TV engine; eficiencia energética = claim regulable.",
-      "checked_at": null
+      "status": "partial",
+      "notes": "ComplianceDisclaimer ya presente en UI (dashboard/tv-fleet/page.tsx). BEDS-2026 TV engine en beta; eficiencia energética requiere norma verificable para producción.",
+      "checked_at": "2026-12-27"
     },
     {
       "id": "factcheck",
@@ -195,9 +195,9 @@
       "id": "government",
       "dashboard": "/dashboard/government",
       "risks": [],
-      "status": "pending",
-      "notes": "Vertical gobierno = compras públicas; requiere figura legal societaria y referencias.",
-      "checked_at": null
+      "status": "partial",
+      "notes": "Hub operativo (TierBHubDashboard) con disclaimer agregado en UI (no sustituye licitaciones ni compras públicas oficiales). Figura societaria/contratos pendientes antes de venderle al Estado.",
+      "checked_at": "2026-12-27"
     },
     {
       "id": "legal",

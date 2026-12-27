@@ -1,12 +1,12 @@
 {
-  "generated_at": "2026-12-25T17:28:26.657175Z",
+  "generated_at": "2026-12-27T05:47:42.395356Z",
   "alerts": [
     {
       "type": "system_load",
-      "metric": "cpu",
-      "value": 63.069256017505474,
-      "suggestion": "CPU promedio 63.1% \u2014 sistema sobrecargado. Revisar procesos corriendo.",
-      "detected_at": "2026-12-25T17:28:26.657175Z"
+      "metric": "ram",
+      "value": 83.91931818181818,
+      "suggestion": "RAM promedio 83.9% \u2014 memoria cr\u00edtica. Considerar upgrade o limpieza.",
+      "detected_at": "2026-12-27T05:47:42.395356Z"
     }
   ],
   "count": 1
