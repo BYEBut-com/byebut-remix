@@ -588,18 +588,19 @@ fn compute_grade(stats: &AgentStats, min_samples: u64) -> &'static str {
         stats.tasks_ok,
         stats.tasks_fail,
         stats.senescent,
-        stats.last_seen.as_deref(),
         min_samples,
     )
 }
 
 /// Grade a partir de contadores crudos — compartido por la ficha
 /// global y las celdas (agente × familia) del binning 2D.
+/// Solo success_rate medido: sin decaimiento por recencia (el die >7d
+/// degradaba un grado aunque el agente siguiera sano — removido
+/// 2026-12-27 a pedido del usuario).
 fn grade_from_counts(
     tasks_ok: u64,
     tasks_fail: u64,
     senescent: bool,
-    last_seen: Option<&str>,
     min_samples: u64,
 ) -> &'static str {
     if senescent {
@@ -614,28 +615,13 @@ fn grade_from_counts(
     } else {
         1.0
     };
-    let mut grade = if success_rate >= 0.9 {
+    if success_rate >= 0.9 {
         "A"
     } else if success_rate >= 0.7 {
         "B"
     } else {
         "C"
-    };
-    // Decaimiento por recencia: datos >7 días pierden un grado —
-    // un die viejo no es confiable aunque haya tenido buen yield.
-    if let Some(last) = last_seen {
-        if let Ok(ts) = chrono::DateTime::parse_from_rfc3339(last) {
-            let age_days = (chrono::Utc::now() - ts.with_timezone(&chrono::Utc)).num_days();
-            if age_days > 7 {
-                grade = match grade {
-                    "A" => "B",
-                    "B" => "C",
-                    other => other,
-                };
-            }
-        }
     }
-    grade
 }
 
 /// Familia de task_type para binning 2D — mismo prefijo alfanumérico
@@ -761,7 +747,6 @@ pub fn precheck(agent: &str, task_type: &str, task_id: &str) -> Option<String> {
                         fs.tasks_ok,
                         fs.tasks_fail,
                         st.senescent,
-                        st.last_seen.as_deref(),
                         min_samples,
                     );
                 }
@@ -1248,7 +1233,6 @@ pub fn failover_candidates(task_type: &str, current: &str) -> Vec<String> {
                             fs.tasks_ok,
                             fs.tasks_fail,
                             st.senescent,
-                            st.last_seen.as_deref(),
                             min_samples,
                         )
                     })
@@ -1382,7 +1366,7 @@ pub fn status() -> Value {
                             json!({
                                 "grade": grade_from_counts(
                                     fs.tasks_ok, fs.tasks_fail, st.senescent,
-                                    st.last_seen.as_deref(), min_samples,
+                                    min_samples,
                                 ),
                                 "samples": fs.samples(),
                                 "success_rate": (fs.success_rate() * 1000.0).round() / 1000.0,
