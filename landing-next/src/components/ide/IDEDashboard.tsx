@@ -232,6 +232,8 @@ import { IDEIconButton, IDEActionButton, IDEStatusBar, IDEPanelHeader } from './
 import { IDEResizeHandle } from './IDEResizeHandle';
 import { IDE_SIDEBAR_WIDTH, normalizeIDESidebarWidth, parseIDESidebarWidth } from './sidebarWidth';
 import { SemanticSidebar, type SidebarMode } from './SemanticSidebar';
+import { ChatFirstBar } from './chat/ChatFirstBar';
+import { ESSENTIAL_SIDEBAR_MODES } from './panels/panelRegistry';
 
 const SIDEBAR_TITLES: Record<SidebarMode, string> = {
   explorer: 'Explorador',
@@ -4069,6 +4071,12 @@ export function IDEDashboard() {
       </header>
 
       {/* Main Workspace Body */}
+      <ChatFirstBar
+        onInvokePanel={(mode) => {
+          setActivePanel(mode);
+          setSidebarCollapsed(false);
+        }}
+      />
       <div ref={containerRef} className="flex flex-1 min-h-0 overflow-hidden relative">
         {/* Activity Bar — permanent 48px left rail (VS Code / Antigravity style) */}
         {primarySidebarVisible && (

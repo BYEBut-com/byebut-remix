@@ -1,5 +1,7 @@
 # Prompt de Reingeniería del Dashboard IDE
 
+> **Creado:** 2026-12-27 · **Última verificación:** 2026-12-27 · **Estado:** En progreso
+
 ## Contexto
 
 Este prompt captura el análisis comparativo entre la experiencia de este IDE (Devin Desktop) y el dashboard IDE actual de ByeBut (`landing-next/src/components/ide/IDEDashboard.tsx`, 5819 líneas). El objetivo es que el Swarm reingenierie completamente el diseño, cableado, conexiones, ajustes, calibraciones, componentes y organización del IDE.
