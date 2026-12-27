@@ -125,6 +125,29 @@ const AGENT_ADAPTERS = {
       },
     };
   },
+  // SecurityAgent (audit_file): exige `content`, `file_path` o `dir_path` —
+  // el wrapper genérico {task} caía en caller_error → DLQ permanente
+  // (caso real: acción decide "enforce progresivo" → 54ms fail, 2026-12-27).
+  // Se mapea a file_path del perímetro más relevante según keywords del
+  // texto; sin match cae a `content` inline con el brief de la acción.
+  SecurityAgent: (action) => {
+    const text = `${action.title || ''} ${action.detail || ''} ${action.evidence || ''}`;
+    const file_path = /aduana|gateway|enforce|per[ií]metr|honeytoken|\b403\b/i.test(text)
+      ? 'rust-dev-core-gateway/src/config.rs'
+      : /hmac|sidecar.?auth|firma|s2s|service.to.service/i.test(text)
+        ? 'rust-shared-modules/src/sidecar_auth.rs'
+        : undefined;
+    return {
+      parameters: file_path
+        ? { file_path, mode: 'audit_file' }
+        : {
+            mode: 'audit_file',
+            content:
+              `Acción de debate ${action.task_id} (${action.priority || '?'}/${action.kind || '?'}): ${action.title}\n\n` +
+              `${action.detail || ''}\n\nEvidencia: ${action.evidence || 'n/a'}\nTema: ${action.theme || 'n/a'}`,
+          },
+    };
+  },
 };
 
 // ─── dispatch sequencial con regulador ───────────────────────────────

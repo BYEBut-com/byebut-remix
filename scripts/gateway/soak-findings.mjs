@@ -45,6 +45,24 @@ const EXPECTED_SECRET_PATHS = [
   /\/api\/v1\/subagents\//,
   /\/test-enforce/,
   /\/api\/v1\/threats\//,
+  // Frames WS: el JWT del usuario viaja dentro del frame (no hay headers
+  // post-upgrade) — es transporte de credencial por diseño, igual que
+  // /broadcast. Finding real del 2026-12-24 era el token de sesión del chat.
+  /\/rust-ws\//,
+  /\/ws\//,
+];
+
+// Endpoints de infra/sondas: nunca son superficie de usuario ni candidatos
+// de enforce_paths — un finding ahí no informa la decisión de enforce
+// (health checks, métricas internas, readiness). Probes deliberados de
+// verificación (ghp_ fake en /health, 2026-12-27) caen acá.
+const INFRA_PROBE_PATHS = [
+  /\/health/,
+  /\/healthz/,
+  /\/ready/,
+  /\/live/,
+  /\/metrics/,
+  /\/status/,
 ];
 
 // Endpoints cuyo propósito ES recibir prompts de usuario (chat/LLM/studio):
@@ -66,11 +84,42 @@ function isExpectedSecretPath(p) {
 function isPromptSurface(p) {
   return PROMPT_SURFACE_PATHS.some((re) => re.test(p ?? ''));
 }
+function isInfraProbe(p) {
+  return INFRA_PROBE_PATHS.some((re) => re.test(p ?? ''));
+}
+
+// Allowlist de FPs revisados a mano: `.agents/data/gateway/soak-fp-allowlist.json`
+// — array de {request_id} o {rule, path} con justificación. Solo entra lo que
+// un humano verificó como probe/FP real; nunca auto-puebla.
+function loadFpAllowlist() {
+  const p = path.join(DIR, 'soak-fp-allowlist.json');
+  try {
+    const j = JSON.parse(fs.readFileSync(p, 'utf8'));
+    const rid = (e) => (typeof e === 'string' ? e : e?.request_id);
+    const rp = (e) =>
+      typeof e === 'string' ? e : `${e?.rule ?? ''}|${e?.path ?? ''}|${e?.method ?? '*'}`;
+    return {
+      requestIds: new Set((j.request_ids || []).map(rid).filter(Boolean).map(String)),
+      rulePaths: new Set((j.rule_paths || []).map(rp).filter((s) => !s.startsWith('|'))),
+    };
+  } catch {
+    return { requestIds: new Set(), rulePaths: new Set() };
+  }
+}
+function isAllowlisted(f, allow) {
+  if (f.request_id && allow.requestIds.has(String(f.request_id))) return true;
+  const key = `${f.rule ?? ''}|${f.path ?? ''}|${f.method ?? '*'}`;
+  return allow.rulePaths.has(key);
+}
 
 function classify(finding) {
   const rule = finding.rule ?? 'UNKNOWN';
   const p = finding.path ?? '';
   const severity = (finding.severity ?? '').toUpperCase();
+
+  // Health/metrics/status nunca son superficie enforce — un finding ahí
+  // (p.ej. nuestro probe ghp_ a /health) no cambia la decisión.
+  if (isInfraProbe(p)) return 'infra_probe';
 
   if (rule === 'LEAKED_CREDENTIAL_IN_TRANSIT' || rule === 'LEAKED_CREDENTIAL_IN_HEADER') {
     if (isExpectedSecretPath(p)) return 'likely_false_positive';
@@ -103,6 +152,7 @@ function main() {
     .sort();
 
   const findings = [];
+  const allow = loadFpAllowlist();
   let malformed = 0;
   for (const file of files) {
     const raw = fs.readFileSync(path.join(DIR, file), 'utf8');
@@ -111,7 +161,10 @@ function main() {
       if (!t) continue;
       try {
         const f = JSON.parse(t);
-        if (f.kind === 'security_finding') findings.push(f);
+        if (f.kind === 'security_finding') {
+          if (isAllowlisted(f, allow)) f._allowlisted = true;
+          findings.push(f);
+        }
       } catch {
         malformed++;
       }
@@ -128,7 +181,7 @@ function main() {
   for (const f of findings) {
     const rule = f.rule ?? 'UNKNOWN';
     const sev = (f.severity ?? 'UNKNOWN').toUpperCase();
-    const cls = classify(f);
+    const cls = f._allowlisted ? 'reviewed_false_positive' : classify(f);
     const day = (f.timestamp ?? '').slice(0, 10) || 'unknown';
 
     byRule.set(rule, (byRule.get(rule) ?? 0) + 1);
@@ -143,6 +196,7 @@ function main() {
   // Findings que enforce realmente bloquearía (HIGH/CRITICAL) y que NO son
   // FP probables según la heurística.
   const enforceCandidates = findings.filter((f) => {
+    if (f._allowlisted) return false;
     const sev = (f.severity ?? '').toUpperCase();
     if (sev !== 'HIGH' && sev !== 'CRITICAL') return false;
     const cls = classify(f);
