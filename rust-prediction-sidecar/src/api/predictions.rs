@@ -1799,6 +1799,9 @@ pub struct StrategicPipelineMeta {
     pub internal_context_used: bool,
     pub domain_match_score: f64,
     pub confidence_basis: crate::prediction_modules::strategic::ConfidenceBasis,
+    /// Search-query enviada a los providers de research (auditoría).
+    #[serde(default)]
+    pub research_query: String,
 }
 
 #[derive(Debug, Serialize)]
@@ -2047,6 +2050,7 @@ fn build_strategic_response(
             internal_context_used: assessment.internal_context_used,
             domain_match_score: assessment.domain_match_score,
             confidence_basis: assessment.confidence_basis.clone(),
+            research_query: assessment.research_query.clone(),
         }),
     }
 }
@@ -2295,6 +2299,39 @@ async fn assess_risk(
     })
 }
 
+/// Fuentes de feedback cuyo `confidence_pct` NO es una probabilidad
+/// predicha ex-ante (scores heurísticos post-hoc). Siguen alimentando
+/// domain_metrics/accuracy pero se excluyen de la calibration suite
+/// (Brier/curva/drift/isotónica) para no contaminar la calibración de
+/// predicciones reales. El observer de sesiones Devin califica turnos
+/// con constantes (60-85) derivadas de la misma evidencia que define
+/// `was_successful` — circular, no predictivo.
+fn is_non_predictive_feedback(context: &Option<Value>, prediction_id: Option<&str>) -> bool {
+    let source = context
+        .as_ref()
+        .and_then(|c| c.get("source").or_else(|| c.get("feedback_source")))
+        .and_then(Value::as_str);
+    if source == Some("devin_session_observer") {
+        return true;
+    }
+    // Registros históricos: el observer usaba prediction_id `devin-turn-*`
+    // antes de persistir la fuente en la battery.
+    prediction_id
+        .map(|s| s.starts_with("devin-turn-"))
+        .unwrap_or(false)
+}
+
+/// Source declarada por el caller en `context.source` (o
+/// `context.feedback_source`), si existe — se persiste en la battery
+/// para que el rebuild pueda segmentar predictivo vs heurístico.
+fn feedback_source(context: &Option<Value>) -> Option<String> {
+    context
+        .as_ref()
+        .and_then(|c| c.get("source").or_else(|| c.get("feedback_source")))
+        .and_then(Value::as_str)
+        .map(String::from)
+}
+
 #[derive(Debug, Deserialize)]
 struct FeedbackRequest {
     /// Required: identifier of the prediction being evaluated
@@ -2424,6 +2461,10 @@ async fn register_feedback(
         captured_at: Utc::now().to_rfc3339(),
     };
 
+    // Fuente declarada por el caller — se persiste en la battery y
+    // decide si el par (confidence, outcome) es elegible para calibration.
+    let fb_source = feedback_source(&req.context);
+
     let accuracy_opt = {
         let mut learning = state
             .learning
@@ -2454,12 +2495,16 @@ async fn register_feedback(
     // y = was_successful) alimenta BrierIncremental + CalibrationBuckets +
     // BrierDriftDetector — global y por dominio. Solo cuando hay outcome
     // binario real; sin was_successful no hay ground truth para Brier.
+    // Fuentes no predictivas (observer heurístico) quedan afuera: su
+    // confidence_pct es un score post-hoc, no una probabilidad ex-ante.
     if let (Some(p), Some(y)) = (confidence_normalized, req.was_successful) {
-        let mut cal = state
-            .calibration
-            .write()
-            .unwrap_or_else(|poisoned| poisoned.into_inner());
-        cal.record(p, y, record.domain.as_deref());
+        if !is_non_predictive_feedback(&req.context, effective_prediction_id.as_deref()) {
+            let mut cal = state
+                .calibration
+                .write()
+                .unwrap_or_else(|poisoned| poisoned.into_inner());
+            cal.record(p, y, record.domain.as_deref());
+        }
     }
 
     let domain = record
@@ -2505,11 +2550,15 @@ async fn register_feedback(
         entry.confidence = 0.8;
         entry.source = "feedback".to_string();
         entry.dedup_key = Some(prediction_id.clone());
-        entry.metadata = serde_json::json!({
+        let mut meta = serde_json::json!({
             "type": "prediction_feedback",
             "prediction_id": prediction_id,
             "domain": domain,
         });
+        if let Some(src) = &fb_source {
+            meta["feedback_source"] = serde_json::json!(src);
+        }
+        entry.metadata = meta;
         // Battery I/O fuera del request path: el dedup lee el .jsonl entero —
         // síncrono esto agregaba 5-6s al feedback. Best-effort: el outcome ya
         // quedó registrado en el learning engine antes de llegar acá.
@@ -3325,7 +3374,8 @@ async fn landing_recommendations_handler(
             priority: r.priority.to_string(),
             confidence: None,
             reasoning: r.reasoning.to_string(),
-            estimated_impact: "Hipótesis cualitativa; no validada con datos de conversión".to_string(),
+            estimated_impact: "Hipótesis cualitativa; no validada con datos de conversión"
+                .to_string(),
         })
         .collect();
 
@@ -3344,11 +3394,32 @@ async fn landing_recommendations_handler(
 
     let known_segment = matches!(
         segment,
-        "family" | "families" | "enterprise" | "school" | "schools" | "government"
-            | "healthcare" | "health" | "casino" | "gaming" | "retail" | "office"
-            | "video-studio" | "studio" | "tech-startups" | "startups" | "web3" | "esg"
-            | "carbon" | "factcheck" | "fact-check" | "tasacion" | "forecast"
-            | "energy" | "agro" | "general"
+        "family"
+            | "families"
+            | "enterprise"
+            | "school"
+            | "schools"
+            | "government"
+            | "healthcare"
+            | "health"
+            | "casino"
+            | "gaming"
+            | "retail"
+            | "office"
+            | "video-studio"
+            | "studio"
+            | "tech-startups"
+            | "startups"
+            | "web3"
+            | "esg"
+            | "carbon"
+            | "factcheck"
+            | "fact-check"
+            | "tasacion"
+            | "forecast"
+            | "energy"
+            | "agro"
+            | "general"
     );
 
     HttpResponse::Ok().json(LandingRecommendationsResponse {
@@ -4488,6 +4559,7 @@ fn load_feedback_state_from_battery() -> (
             let mut metrics: HashMap<String, DomainMetrics> = HashMap::new();
             let mut history: VecDeque<FeedbackRecord> = VecDeque::new();
             let mut calibration_pairs: Vec<(String, f64, bool)> = Vec::new();
+            let mut non_predictive_skipped = 0u64;
             let mut seen_keys: std::collections::HashSet<String> = std::collections::HashSet::new();
 
             let path = prediction_feedback_path();
@@ -4607,11 +4679,26 @@ fn load_feedback_state_from_battery() -> (
                 // El writer persiste `req.confidence_pct` crudo [0,100];
                 // records viejos/normalizados vienen en [0,1] — se
                 // normaliza por magnitud y se clampea.
-                if let Some(y) = out.get("was_successful").and_then(|b| b.as_bool()) {
-                    if let Some(raw_p) = num(out, "confidence_pct") {
-                        if raw_p.is_finite() {
-                            let p = if raw_p > 1.0 { raw_p / 100.0 } else { raw_p };
-                            calibration_pairs.push((domain.clone(), p.clamp(0.0, 1.0), y));
+                // Solo fuentes predictivas: el observer de sesiones manda
+                // confidence_pct heurístico post-hoc (no es probabilidad
+                // ex-ante) — detectado por `feedback_source` persistido
+                // o por el prefijo histórico `devin-turn-` del prediction_id.
+                let non_predictive = meta["feedback_source"]
+                    .as_str()
+                    .map(|s| s == "devin_session_observer")
+                    .unwrap_or(false)
+                    || dedup_key.starts_with("devin-turn-");
+                if non_predictive {
+                    non_predictive_skipped += 1;
+                }
+                if !non_predictive {
+                    if let Some(y) = out.get("was_successful").and_then(|b| b.as_bool()) {
+                        if let Some(raw_p) = num(out, "confidence_pct") {
+                            if raw_p.is_finite() {
+                                let p = if raw_p > 1.0 { raw_p / 100.0 } else { raw_p };
+                                calibration_pairs
+                                    .push((domain.clone(), p.clamp(0.0, 1.0), y));
+                            }
                         }
                     }
                 }
@@ -4624,10 +4711,11 @@ fn load_feedback_state_from_battery() -> (
 
             if !metrics.is_empty() {
                 info!(
-                    "[Predictions] Rebuilt learning state from battery: {} domains, {} feedback records, {} calibration pairs",
+                    "[Predictions] Rebuilt learning state from battery: {} domains, {} feedback records, {} calibration pairs, {} non-predictive skipped",
                     metrics.len(),
                     content.lines().count(),
-                    calibration_pairs.len()
+                    calibration_pairs.len(),
+                    non_predictive_skipped
                 );
             }
             (metrics, history, calibration_pairs)
@@ -4667,15 +4755,16 @@ async fn agent_performance_predict(
             None
         }
     } else {
-        map.get(&agent_perf_key(&req.agent_name, &req.task_type)).map(|b| {
-            (
-                b.samples,
-                b.successes,
-                b.total_ms,
-                b.caller_errors,
-                b.infra_errors,
-            )
-        })
+        map.get(&agent_perf_key(&req.agent_name, &req.task_type))
+            .map(|b| {
+                (
+                    b.samples,
+                    b.successes,
+                    b.total_ms,
+                    b.caller_errors,
+                    b.infra_errors,
+                )
+            })
     };
 
     let (predicted, confidence, source, samples, caller_errors, infra_errors, posterior) =
@@ -4689,47 +4778,47 @@ async fn agent_performance_predict(
                     .saturating_sub(caller_errors)
                     .saturating_sub(infra_errors)
                     .max(1);
-            // Posterior Beta-Bernoulli (prior Beta(1,1) = uniforme) sobre
-            // la tasa de éxito: mean() es el success-rate con shrinkage
-            // hacia 0.5 cuando hay pocos samples (menos varianza que la
-            // tasa cruda); var() cuantifica la incertidumbre residual.
-            // Primitiva: rust_shared_modules::common::posteriors.
-            let mut post = rust_shared_modules::common::BetaBernoulli::new(1.0, 1.0);
-            post.alpha += successes as f64;
-            post.beta += effective.saturating_sub(successes) as f64;
-            let success_rate = post.mean();
-            let avg_ms = total_ms as f64 / samples as f64;
-            // speed_score: 1.0 si avg ≤ 1s, decae lineal hasta 0 a los 30s.
-            let speed_score = (1.0 - (avg_ms / 30_000.0)).clamp(0.0, 1.0);
-            let score = (0.75 * success_rate + 0.25 * speed_score).clamp(0.0, 1.0);
-            // Confianza crece con samples efectivos: 5 ≈ 0.5, 20+ ≈ 0.8+.
-            let conf = (effective as f64 / (effective as f64 + 5.0)).min(0.9);
-            (
-                score,
-                conf,
-                "agent_metrics",
-                samples,
-                caller_errors,
-                infra_errors,
-                serde_json::json!({
-                    "mean": success_rate,
-                    "var": post.var(),
-                    "alpha": post.alpha,
-                    "beta": post.beta,
-                    "effective_samples": effective,
-                }),
-            )
-        }
-        _ => (
-            0.5,
-            0.1,
-            "prior_uninformed",
-            0u64,
-            0u64,
-            0u64,
-            serde_json::Value::Null,
-        ),
-    };
+                // Posterior Beta-Bernoulli (prior Beta(1,1) = uniforme) sobre
+                // la tasa de éxito: mean() es el success-rate con shrinkage
+                // hacia 0.5 cuando hay pocos samples (menos varianza que la
+                // tasa cruda); var() cuantifica la incertidumbre residual.
+                // Primitiva: rust_shared_modules::common::posteriors.
+                let mut post = rust_shared_modules::common::BetaBernoulli::new(1.0, 1.0);
+                post.alpha += successes as f64;
+                post.beta += effective.saturating_sub(successes) as f64;
+                let success_rate = post.mean();
+                let avg_ms = total_ms as f64 / samples as f64;
+                // speed_score: 1.0 si avg ≤ 1s, decae lineal hasta 0 a los 30s.
+                let speed_score = (1.0 - (avg_ms / 30_000.0)).clamp(0.0, 1.0);
+                let score = (0.75 * success_rate + 0.25 * speed_score).clamp(0.0, 1.0);
+                // Confianza crece con samples efectivos: 5 ≈ 0.5, 20+ ≈ 0.8+.
+                let conf = (effective as f64 / (effective as f64 + 5.0)).min(0.9);
+                (
+                    score,
+                    conf,
+                    "agent_metrics",
+                    samples,
+                    caller_errors,
+                    infra_errors,
+                    serde_json::json!({
+                        "mean": success_rate,
+                        "var": post.var(),
+                        "alpha": post.alpha,
+                        "beta": post.beta,
+                        "effective_samples": effective,
+                    }),
+                )
+            }
+            _ => (
+                0.5,
+                0.1,
+                "prior_uninformed",
+                0u64,
+                0u64,
+                0u64,
+                serde_json::Value::Null,
+            ),
+        };
 
     HttpResponse::Ok().json(serde_json::json!({
         "predicted_performance": predicted,
@@ -5041,7 +5130,10 @@ async fn dev_outcome_record(
 
     let key = dev_outcome_key(event_type, &req.agent_name);
     {
-        let mut map = state.dev_outcomes.write().unwrap_or_else(|e| e.into_inner());
+        let mut map = state
+            .dev_outcomes
+            .write()
+            .unwrap_or_else(|e| e.into_inner());
         let bucket = map.entry(key.clone()).or_default();
         bucket.samples += 1;
         if req.success == Some(true) {
@@ -5107,11 +5199,13 @@ async fn dev_outcome_record(
             .unwrap_or(0);
 
         if let (Some(p), Some(y)) = (confidence_normalized, req.was_successful) {
-            let mut cal = state
-                .calibration
-                .write()
-                .unwrap_or_else(|poisoned| poisoned.into_inner());
-            cal.record(p, y, Some(&domain_out));
+            if !is_non_predictive_feedback(&req.context, effective_prediction_id.as_deref()) {
+                let mut cal = state
+                    .calibration
+                    .write()
+                    .unwrap_or_else(|poisoned| poisoned.into_inner());
+                cal.record(p, y, Some(&domain_out));
+            }
         }
 
         let prediction_id = effective_prediction_id.unwrap_or_default();
@@ -5144,13 +5238,17 @@ async fn dev_outcome_record(
         entry.confidence = 0.8;
         entry.source = "dev_outcome".to_string();
         entry.dedup_key = Some(prediction_id.clone());
-        entry.metadata = serde_json::json!({
+        let mut meta = serde_json::json!({
             "type": "prediction_feedback",
             "prediction_id": prediction_id,
             "domain": domain_out,
             "dev_event_type": event_type,
             "dev_agent_name": req.agent_name,
         });
+        if let Some(src) = feedback_source(&req.context) {
+            meta["feedback_source"] = serde_json::json!(src);
+        }
+        entry.metadata = meta;
         tokio::task::spawn_blocking(move || {
             if let Err(e) = rust_shared_modules::learning::BatteryRecorder::new().record(&entry) {
                 tracing::warn!("[DevOutcome] battery record failed: {}", e);
@@ -5841,5 +5939,40 @@ mod health_tests {
         assert!(patch["auto_applicable"]
             .as_bool()
             .expect("valid JSON response"));
+    }
+}
+
+#[cfg(test)]
+mod feedback_source_tests {
+    use super::{feedback_source, is_non_predictive_feedback};
+    use serde_json::json;
+
+    #[test]
+    fn observer_source_is_non_predictive() {
+        let ctx = Some(json!({"source": "devin_session_observer"}));
+        assert!(is_non_predictive_feedback(&ctx, Some("abc")));
+        assert_eq!(
+            feedback_source(&ctx).as_deref(),
+            Some("devin_session_observer")
+        );
+    }
+
+    #[test]
+    fn devin_turn_prefix_is_non_predictive() {
+        // Registros históricos sin feedback_source persistido.
+        assert!(is_non_predictive_feedback(
+            &None,
+            Some("devin-turn-1234")
+        ));
+    }
+
+    #[test]
+    fn real_prediction_sources_stay_predictive() {
+        let ctx = Some(json!({"source": "agent_perf_feedback"}));
+        assert!(!is_non_predictive_feedback(&ctx, Some("uuid-1234")));
+        assert!(!is_non_predictive_feedback(&None, None));
+        // source anidado distinto no cuenta como marca del observer.
+        let other = Some(json!({"nested": {"source": "devin_session_observer"}}));
+        assert!(!is_non_predictive_feedback(&other, Some("x")));
     }
 }

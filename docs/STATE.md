@@ -1,5 +1,13 @@
 # STATE — Estado actual del sistema
 
+## ✅ Sesión 2026-12-27 (mañana): Higiene de calibración — feedback no predictivo excluido del Brier
+
+- **Diagnóstico**: el Brier del calibration suite estaba contaminado por feedback no predictivo — `scripts/agent-observer/verify.mjs` califica turnos de sesión Devin con `confidence_pct` heurístico (constantes 60-85) derivado de la MISMA evidencia que define `was_successful` (circular, no es probabilidad ex-ante). Además la battery no persistía la fuente, así que el rebuild no podía segmentar.
+- **Fix en `rust-prediction-sidecar/src/api/predictions.rs`**: helpers `feedback_source()` + `is_non_predictive_feedback()` (detecta `context.source == "devin_session_observer"` o prefijo histórico `devin-turn-`). Aplicado en los 3 puntos: `register_feedback` live, `dev_outcome_record` live, y `load_feedback_state_from_battery` (rebuild — saltea pares no predictivos y loguea `N non-predictive skipped`). La battery entry ahora persiste `metadata.feedback_source` cuando el caller lo declara.
+- **Verificado live**: `cargo test -p rust-prediction-sidecar --lib` 372/372 (3 tests nuevos de los helpers). Rebuild log: `1443 calibration pairs, 65 non-predictive skipped`. `GET /calibration` post-restart: **brier 0.0162**, 1443 samples, 45 dominios, drift=false, isotonic fit_brier 0.0048. El Brier ahora mide solo fuentes predictivas reales.
+- **Nota honesta**: el Brier puede moverse en cualquier dirección al excluir pares — acá bajó porque los pares del observer aportaban error; lo importante es que el número ahora responde a "¿qué tan calibradas están las predicciones reales?" y no a una heurística circular. Los turnos observer siguen alimentando `domain_metrics`/accuracy (no se perdió señal).
+- **Pendiente**: el ancla L1 (`/calibration/anchor`) próxima va a firmar el snapshot ya descontaminado — los anchors históricos quedaron con el corpus viejo (es histórico, no se reescribe).
+
 ## ✅ Sesión 2026-12-27 (madrugada 2): Wiring-gate verde + FP crítico del scanner arreglado + debate-cycle verificado live
 
 - **Wiring-gate FAIL → OK**: el audit marcó `BYEBUT_DEBATE_NO_TTS`/`BYEBUT_DEBATE_PENDIENTES` como env sin definir (el regex de `audit-wiring.mjs` solo reconoce `||`/`??` como default, no `=== '1'`). Fix: ambas documentadas en `.env.example` junto a `BYEBUT_DEBATE_AUTO_APPROVE`. `wiring:contract` + `wiring:gate` → 0/0/0/0, session:check exit 0.
