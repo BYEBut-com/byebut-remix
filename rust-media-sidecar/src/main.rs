@@ -9,6 +9,7 @@ use std::sync::{Arc, OnceLock}; // Wave 4 Task 6.2: Meta-Orchestrator integratio
 
 pub mod fusion_api;
 pub mod modules;
+pub mod prediction_reporter;
 mod audio_recorder;
 mod service_bridge_example;
 
@@ -43,6 +44,11 @@ use modules::style_transfer::{StyleTransferRequest, apply_style_transfer};
 use modules::super_resolution::{SuperResolutionRequest, apply_super_resolution};
 use modules::templates::{TemplateRequest, generate_template};
 use modules::three_d_gen::{ThreeDGenRequest, generate_3d_asset};
+use modules::viczx_sculpt::{ViczxSculptRequest, generate_3d_asset_viczx};
+use modules::viczx_templates::{TemplateRequest as ViczxTemplateRequest, TemplateGenerator};
+use modules::viczx_textures::{TextureSynthesisRequest, TextureSynthesizer};
+use modules::viczx_scene::{SceneCompositionRequest, SceneCompositor};
+use modules::viczx_cad::{CADGenerationRequest, CADEngine};
 use modules::tts::{TTSRequest, synthesize_speech};
 use audio_recorder::AudioRecorder;
 
@@ -616,6 +622,109 @@ async fn three_d_gen_endpoint(req: web::Json<ThreeDGenRequest>) -> HttpResponse 
             "error": "3D_GENERATION_FAILED",
             "message": e
         })),
+    }
+}
+
+async fn viczx_sculpt_endpoint(req: web::Json<ViczxSculptRequest>) -> HttpResponse {
+    let start_time = std::time::Instant::now();
+    let output_dir = "outputs/viczx_sculpt";
+    std::fs::create_dir_all(output_dir).unwrap_or_else(|_| ());
+
+    let prediction_id = uuid::Uuid::new_v4();
+
+    match generate_3d_asset_viczx(&req, output_dir) {
+        Ok(response) => {
+            let generation_time_ms = start_time.elapsed().as_millis() as f64;
+            
+            // Clonar los datos necesarios antes de mover response
+            let vertex_count = response.vertex_count.unwrap_or(0) as u32;
+            let face_count = response.face_count.unwrap_or(0) as u32;
+            let output_path = response.output_path.clone();
+            
+            // Report outcome al Prediction Engine (fire-and-forget)
+            tokio::spawn(async move {
+                use crate::prediction_reporter::*;
+                
+                let complexity = calculate_complexity_score(
+                    vertex_count,
+                    face_count,
+                    1, // material_count (default: 1)
+                    false, // has_cad_precision (TODO: detectar desde req.script)
+                    false, // has_organic_curves (TODO: detectar desde req.script)
+                );
+                
+                let quality = calculate_quality_score_from_inspection(
+                    vertex_count,
+                    face_count,
+                    false, // has_symmetry (TODO: extraer de inspection si existe)
+                    0, // feature_count (TODO: extraer de inspection)
+                    false, // has_shell (TODO: extraer de inspection)
+                );
+                
+                let outcome = MediaGenerationOutcomeRequest {
+                    prediction_id,
+                    input: MediaGenerationInput {
+                        generator_type: "viczx_sculpt".to_string(),
+                        complexity_score: complexity,
+                        has_cad_precision: false,
+                        has_organic_curves: false,
+                        material_count: 1,
+                        texture_count: 0,
+                        object_tags: vec![], // TODO: extraer del script o req
+                    },
+                    generation_time_ms,
+                    vertex_count,
+                    face_count,
+                    file_size_kb: std::fs::metadata(&output_path)
+                        .map(|m| m.len() as f64 / 1024.0)
+                        .unwrap_or(0.0),
+                    quality_score: quality,
+                    was_successful: true,
+                    error: None,
+                    metadata: std::collections::HashMap::new(),
+                };
+                
+                report_generation_outcome(outcome).await;
+            });
+            
+            HttpResponse::Ok().json(response)
+        }
+        Err(e) => {
+            let error_msg = e.clone();
+            
+            // Report failure al Prediction Engine
+            tokio::spawn(async move {
+                use crate::prediction_reporter::*;
+                
+                let outcome = MediaGenerationOutcomeRequest {
+                    prediction_id,
+                    input: MediaGenerationInput {
+                        generator_type: "viczx_sculpt".to_string(),
+                        complexity_score: 0.0,
+                        has_cad_precision: false,
+                        has_organic_curves: false,
+                        material_count: 1,
+                        texture_count: 0,
+                        object_tags: vec![],
+                    },
+                    generation_time_ms: start_time.elapsed().as_millis() as f64,
+                    vertex_count: 0,
+                    face_count: 0,
+                    file_size_kb: 0.0,
+                    quality_score: 0.0,
+                    was_successful: false,
+                    error: Some(error_msg),
+                    metadata: std::collections::HashMap::new(),
+                };
+                
+                report_generation_outcome(outcome).await;
+            });
+            
+            HttpResponse::BadRequest().json(serde_json::json!({
+                "error": "VICZX_SCULPT_FAILED",
+                "message": e
+            }))
+        }
     }
 }
 
@@ -1389,6 +1498,63 @@ async fn dpg_bsre_pipeline(req: web::Json<DPGBSRERequest>) -> HttpResponse {
     }
 }
 
+// === viczx-sculpt Handlers ===
+
+async fn viczx_templates_endpoint(req: web::Json<ViczxTemplateRequest>) -> HttpResponse {
+    match TemplateGenerator::generate(&req) {
+        Ok(response) => {
+            tracing::info!("Generated {} template: {} verts, {} faces",
+                req.template_type, response.vertex_estimate, response.face_estimate);
+            HttpResponse::Ok().json(response)
+        }
+        Err(e) => HttpResponse::BadRequest().json(serde_json::json!({
+            "error": "TEMPLATE_GENERATION_FAILED",
+            "message": e
+        })),
+    }
+}
+
+async fn viczx_textures_endpoint(req: web::Json<TextureSynthesisRequest>) -> HttpResponse {
+    match TextureSynthesizer::synthesize(&req) {
+        Ok(response) => {
+            tracing::info!("Synthesized texture: {}", req.preset);
+            HttpResponse::Ok().json(response)
+        }
+        Err(e) => HttpResponse::BadRequest().json(serde_json::json!({
+            "error": "TEXTURE_SYNTHESIS_FAILED",
+            "message": e
+        })),
+    }
+}
+
+async fn viczx_scene_endpoint(req: web::Json<SceneCompositionRequest>) -> HttpResponse {
+    match SceneCompositor::compose(&req) {
+        Ok(response) => {
+            tracing::info!("Composed scene with {} parts, {} total instances",
+                response.total_parts, response.total_instances);
+            HttpResponse::Ok().json(response)
+        }
+        Err(e) => HttpResponse::BadRequest().json(serde_json::json!({
+            "error": "SCENE_COMPOSITION_FAILED",
+            "message": e
+        })),
+    }
+}
+
+async fn viczx_cad_endpoint(req: web::Json<CADGenerationRequest>) -> HttpResponse {
+    match CADEngine::generate_part(&req) {
+        Ok(response) => {
+            tracing::info!("Generated CAD part: {}, format: {}",
+                req.part_type, response.output_format);
+            HttpResponse::Ok().json(response)
+        }
+        Err(e) => HttpResponse::BadRequest().json(serde_json::json!({
+            "error": "CAD_GENERATION_FAILED",
+            "message": e
+        })),
+    }
+}
+
 // === Main ===
 
 #[actix_web::main]
@@ -1516,6 +1682,11 @@ async fn main() -> std::io::Result<()> {
                     .route("/stock/ingest", web::post().to(stock_library_endpoint))
                     .route("/templates", web::post().to(templates_endpoint))
                     .route("/3d-generate", web::post().to(three_d_gen_endpoint))
+                    .route("/viczx-sculpt", web::post().to(viczx_sculpt_endpoint))
+                    .route("/viczx-templates", web::post().to(viczx_templates_endpoint))
+                    .route("/viczx-textures", web::post().to(viczx_textures_endpoint))
+                    .route("/viczx-scene", web::post().to(viczx_scene_endpoint))
+                    .route("/viczx-cad", web::post().to(viczx_cad_endpoint))
                     .route("/character-swap", web::post().to(character_swap_endpoint))
                     .route("/font-generate", web::post().to(font_gen_endpoint))
                     .route("/ic-light", web::post().to(ic_light_endpoint))
