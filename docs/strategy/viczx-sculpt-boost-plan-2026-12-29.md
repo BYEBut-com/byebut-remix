@@ -34,7 +34,7 @@
 | 3 | **Parser NL → templates** (la pieza que falta de la integración): regex/rules sobre `viczx_templates.rs` para prompts tipo "silla de madera 60cm". | Integración ByeBut | Medio | Alto — es lo que falta para el flujo prompt→GLB sin LLM. |
 | 4 | **Print Tier 2**: nesting 2D de placas + dovetails auto-split + PIP hinges (`contribute/viczx-sculpt-print.md`). | 3D printing | Alto | Medio-Alto — Milestone #2 upstream. |
 | 5 | **B-rep real vía crates ecosistema**: spike de `haecceity`/`ogeom-*`/`meshbrep` para import STEP→mesh o mejora del `viczx-sculpt-cad`. Alternativa a reescribir el kernel. | Core | Medio | Medio — research antes de comprometer. |
-| 6 | **UE addon `viczx-sculpt-ue`** (Milestone #3): UCX/UBX hulls, UV2 lightmap, LODs, `.usda` OpenUSD. | Unreal | Medio-Alto | Medio — mercado UE indie. |
+| 6 | 🟡 **UE addon `viczx-sculpt-ue`** (Milestone #3): **Phase 1a hecha 2026-12-29** — crate scaffold + `units.rs`/`pivot.rs`/`naming.rs` (spec `contribute/viczx-sculpt-ue.md`), 9/9 tests, commit `9c1341e` en viczx-sculpt. Falta: merge/uv_box/uv_lightmap/tangent/collision/lod/export_glb/export_usda/verify + CLI/MCP. | Unreal | Medio-Alto | 🟡 en progreso |
 | 7 | **Retopo/NURBS**: deferred upstream también (`contribute/retopo.md`) — alto costo, esperar a que el syncing baje el drift. | Core | Alto | Medio. |
 
 ## Notas
