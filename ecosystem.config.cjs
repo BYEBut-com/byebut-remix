@@ -131,23 +131,25 @@ module.exports = {
       ...base,
       ...logs('api'),
     },
-    {
-      name: 'byebut-sidecar-l1',
-      cwd: path.join(ROOT, 'rust-sidecar'),
-      script: path.join(ROOT, 'target', 'release', 'byebut-sidecar.exe'),
-      env: {
-        ...cleanProxyEnv,
-        RUST_LOG: 'info',
-        // HOST loopback + NODE_ENV dev + RAILWAY_ENVIRONMENT vacío: el monolito
-        // carga ../.env (raíz) vía dotenvy, que trae RAILWAY_ENVIRONMENT=production.
-        // Sin estos overrides entra en modo producción → bindea 0.0.0.0 y NO monta
-        // /api/v1/autonomous/* (solo en dev). Espejo de start-local.ps1.
-        HOST: '127.0.0.1',
-        NODE_ENV: 'development',
-        RAILWAY_ENVIRONMENT: '',
-        // Express bajo PM2 corre en :3102 (sin esto DRP usaba :3102 y flooded pm2-sidecar-l1.out.log).
-        EXPRESS_URL: 'http://127.0.0.1:3102',
-      },
+    // PHASE 1 MITIGATION (2026-12-28): Commented out non-critical sidecars to free ~200MB RAM
+    // Restore by uncommenting after OOM resolved
+    // {
+    //   name: 'byebut-sidecar-l1',
+    //   cwd: path.join(ROOT, 'rust-sidecar'),
+    //   script: path.join(ROOT, 'target', 'release', 'byebut-sidecar.exe'),
+    //   env: {
+    //     ...cleanProxyEnv,
+    //     RUST_LOG: 'info',
+    //     // HOST loopback + NODE_ENV dev + RAILWAY_ENVIRONMENT vacío: el monolito
+    //     // carga ../.env (raíz) vía dotenvy, que trae RAILWAY_ENVIRONMENT=production.
+    //     // Sin estos overrides entra en modo producción → bindea 0.0.0.0 y NO monta
+    //     // /api/v1/autonomous/* (solo en dev). Espejo de start-local.ps1.
+    //     HOST: '127.0.0.1',
+    //     NODE_ENV: 'development',
+    //     RAILWAY_ENVIRONMENT: '',
+    //     // Express bajo PM2 corre en :3102 (sin esto DRP usaba :3102 y flooded pm2-sidecar-l1.out.log).
+    //     EXPRESS_URL: 'http://127.0.0.1:3102',
+    //   },
       ...base,
       ...logs('sidecar-l1'),
     },
