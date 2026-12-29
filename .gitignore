@@ -538,3 +538,7 @@ recordings/
 # Generated audit/loop reports
 reports/
 
+
+# rust-media-sidecar: binarios compilados y outputs generados de vicx-sculpt
+rust-media-sidecar/bin/
+rust-media-sidecar/outputs/
