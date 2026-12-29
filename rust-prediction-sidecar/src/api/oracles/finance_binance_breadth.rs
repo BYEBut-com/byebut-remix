@@ -78,20 +78,16 @@ pub fn parse_tickers_24h(body: &serde_json::Value) -> Vec<Ticker24h> {
             if !is_eligible_symbol(&symbol) {
                 return None;
             }
-            let price_change_pct = t
-                .get("priceChangePercent")
-                .and_then(|v| v.as_str().or_else(|| v.as_f64().map(|_| "")))
-                .and_then(|s| {
-                    if s.is_empty() {
-                        t.get("priceChangePercent")?.as_f64()
-                    } else {
-                        s.parse::<f64>().ok()
-                    }
-                })?;
-            let quote_volume = t
-                .get("quoteVolume")
-                .and_then(|v| v.as_str().map(|s| s.parse::<f64>().ok()).flatten())
-                .unwrap_or(0.0);
+            // Binance manda strings numéricos; aceptar f64 por robustez.
+            let num = |v: Option<&serde_json::Value>| -> Option<f64> {
+                v.and_then(|x| {
+                    x.as_str()
+                        .and_then(|s| s.parse::<f64>().ok())
+                        .or_else(|| x.as_f64())
+                })
+            };
+            let price_change_pct = num(t.get("priceChangePercent"))?;
+            let quote_volume = num(t.get("quoteVolume")).unwrap_or(0.0);
             Some(Ticker24h {
                 symbol,
                 price_change_pct,

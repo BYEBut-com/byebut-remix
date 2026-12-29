@@ -15,6 +15,7 @@ pub mod imperial_intelligence_engine;
 pub mod interpretation;
 pub mod learning_engine;
 pub mod market_research_engine;
+pub mod media_generation_predictor;
 pub mod ml_backend;
 pub mod multi_domain;
 pub mod neural_learning_types;

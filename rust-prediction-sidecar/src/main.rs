@@ -567,6 +567,7 @@ async fn main() -> std::io::Result<()> {
             .configure(rust_prediction_sidecar::api::configure_crypto_health)
             .configure(rust_prediction_sidecar::api::configure_ollama_inference)
             .configure(rust_prediction_sidecar::api::configure_meta_orchestrator)
+            .configure(rust_prediction_sidecar::api::configure_media_generation)
             .configure(move |cfg| {
                 rust_prediction_sidecar::api::market_data::configure(cfg, md_state.clone())
             })

@@ -48,6 +48,8 @@ pub mod energy_eia_price;
 pub mod energy_nasa_power;
 pub mod energy_solar_cf;
 pub mod env_airquality_pm25;
+pub mod finance_binance_breadth;
+pub mod finance_binance_funding;
 pub mod finance_coingecko;
 pub mod fx_frankfurter;
 pub mod geo_usgs_quakes;
@@ -254,6 +256,12 @@ pub fn registry() -> &'static Vec<Box<dyn Oracle>> {
             Box::new(crate::api::oracles::uy_indicators::UyIneLabor),
             Box::new(crate::api::oracles::uy_indicators::UyBcuTpm),
             Box::new(crate::api::oracles::uy_indicators::UyBcuGdp),
+            // Spike Binance breadth (amplitud mercado spot USDT top-N).
+            // AL FINAL: no corre oracle_codes de los existentes.
+            Box::new(crate::api::oracles::finance_binance_breadth::FinanceBinanceBreadth),
+            // Binance futures funding rate (USDⓈ-M perpetual, BTCUSDT).
+            // AL FINAL: no corre oracle_codes de los existentes.
+            Box::new(crate::api::oracles::finance_binance_funding::FinanceBinanceFunding),
         ]
     })
 }
