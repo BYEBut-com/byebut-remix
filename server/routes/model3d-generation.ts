@@ -149,21 +149,34 @@ router.post('/generate', async (req, res) => {
     // Generar modelo
     const { filePath, renderTime } = await generateModel(spec, unit, format as any);
 
+    // Leer archivo para hash y responder con URL estable por contenido:
+    // el archivo en disco usa uuid, pero el GET /models/:id busca por hash —
+    // renombrar para que ambos coincidan.
+    const modelBuffer = await fs.readFile(filePath);
+    const modelHash = crypto.createHash('sha256').update(modelBuffer).digest('hex').slice(0, 12);
+    const hashedPath = path.join(MODELS_DIR, `${modelHash}.${format}`);
+    await fs.rename(filePath, hashedPath).catch(async () => {
+      // Si el hash ya existe (mismo modelo), borrar el duplicado uuid.
+      await fs.unlink(filePath).catch(() => {});
+    });
+
     // Generar preview si se solicita
     let previewPath: string | undefined;
     if (render) {
       try {
         const preview = await generatePreview(spec, unit, renderView as any);
-        previewPath = preview.filePath;
+        // Mismo criterio que el modelo: nombre estable por hash para que el
+        // GET /models/:id lo encuentre.
+        const hashedPreview = path.join(MODELS_DIR, `${modelHash}-preview.png`);
+        await fs.rename(preview.filePath, hashedPreview).catch(async () => {
+          await fs.unlink(preview.filePath).catch(() => {});
+        });
+        previewPath = hashedPreview;
       } catch (err) {
         console.warn('Preview generation failed:', err);
         // No fallar si falla el preview
       }
     }
-
-    // Leer archivo para respuesta (o generar URL)
-    const modelBuffer = await fs.readFile(filePath);
-    const modelHash = crypto.createHash('sha256').update(modelBuffer).digest('hex').slice(0, 12);
 
     res.json({
       success: true,
@@ -180,7 +193,7 @@ router.post('/generate', async (req, res) => {
     // Mantener el archivo por 24h, luego auto-limpiar
     setTimeout(
       () => {
-        fs.unlink(filePath).catch(() => {});
+        fs.unlink(hashedPath).catch(() => {});
         if (previewPath) fs.unlink(previewPath).catch(() => {});
       },
       24 * 60 * 60 * 1000
@@ -202,17 +215,22 @@ router.get('/models/:modelId', async (req, res) => {
   try {
     const { modelId } = req.params;
 
-    // Validar ID (SHA256 short form)
-    if (!/^[a-f0-9]{12}(\.(glb|stl|step|obj))?$/.test(modelId)) {
+    // Validar ID (SHA256 short form, extensión opcional, -preview.png permitido)
+    if (!/^[a-f0-9]{12}(-preview)?(\.(glb|stl|step|obj|png))?$/.test(modelId)) {
       return res.status(400).json({ error: 'invalid model id' });
     }
 
-    // Buscar archivo (permitir diferentes extensiones)
-    const extensions = ['.glb', '.stl', '.step', '.obj'];
-    let filePath: string | null = null;
+    // Normalizar: quitar extensión del param y derivar el nombre base en disco.
+    // El param puede venir como "abc123", "abc123.glb" o "abc123-preview.png".
+    const isPreview = modelId.includes('-preview');
+    const base = modelId.replace(/(-preview)?(\.(glb|stl|step|obj|png))?$/, '');
+    const candidates = isPreview
+      ? [`${base}-preview.png`]
+      : ['.glb', '.stl', '.step', '.obj'].map((e) => `${base}${e}`);
 
-    for (const ext of extensions) {
-      const candidate = path.join(MODELS_DIR, `${modelId}${ext}`);
+    let filePath: string | null = null;
+    for (const name of candidates) {
+      const candidate = path.join(MODELS_DIR, name);
       try {
         await fs.access(candidate);
         filePath = candidate;
@@ -238,6 +256,7 @@ router.get('/models/:modelId', async (req, res) => {
       '.stl': 'model/stl',
       '.step': 'application/step',
       '.obj': 'model/obj',
+      '.png': 'image/png',
     };
 
     const ext = path.extname(filePath);

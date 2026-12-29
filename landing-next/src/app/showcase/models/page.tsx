@@ -29,34 +29,50 @@ interface GeneratedModel {
 export default function ModelsShowcasePage() {
   const [models, setModels] = useState<GeneratedModel[]>([
     {
-      id: 'gear-24t',
-      title: 'Engranaje de 24 dientes',
-      description: 'Engranaje involuto métrico estándar generado por viczx-sculpt',
-      glbUrl: '/api/v1/assets/models/gear-24t.glb',
-      pngPreviewUrl: '/api/v1/assets/models/gear-24t-preview.png',
-      spec: 'gear(teeth=24, pitch_diameter=25) | export({path: "gear.glb"})',
+      id: 'gear-20t',
+      title: 'Engranaje de 20 dientes',
+      description:
+        'Engranaje métrico module=2 generado por viczx-sculpt (en vivo vía /api/v1/assets/generate)',
+      glbUrl: '/api/v1/assets/models/002f6755b2c1.glb',
+      pngPreviewUrl: '/api/v1/assets/models/002f6755b2c1-preview.png',
+      spec: 'units("mm")\ng = gear(20, module=2, h=8, bore=8)',
       metadata: {
         unit: 'mm',
         primitives: '1 (gear)',
         operations: '0',
-        renderTime: '8ms',
+        renderTime: '134ms',
       },
     },
     {
       id: 'bracket-assembly',
       title: 'Bracket Ajustable',
-      description: 'Soporte mecánico con agujero de montaje',
-      glbUrl: '/api/v1/assets/models/bracket-assembly.glb',
-      pngPreviewUrl: '/api/v1/assets/models/bracket-assembly-preview.png',
-      spec: `base = box(100, 50, 10)
-arm = cylinder(5, 80, at=(0, 0, 10))
-mount = cylinder(3.5, 15, at=(0, 0, 85))
-part = base | add(arm) | sub(mount)`,
+      description: 'Soporte mecánico con agujero de montaje (generado en vivo)',
+      glbUrl: '/api/v1/assets/models/b437a8580ef4.glb',
+      pngPreviewUrl: '/api/v1/assets/models/b437a8580ef4-preview.png',
+      spec: `units("mm")
+base = box(100, 50, 10)
+arm = cyl(5, 80, z0=10)
+hole = cyl(3.5, 15, z0=85)
+part = base | add(arm) | cut(hole)`,
       metadata: {
         unit: 'mm',
         primitives: '3',
-        operations: '2 (add, sub)',
-        renderTime: '12ms',
+        operations: '2 (add, cut)',
+        renderTime: '138ms',
+      },
+    },
+    {
+      id: 'cube-20mm',
+      title: 'Cubo 20mm',
+      description: 'Primitiva base generada por viczx-sculpt',
+      glbUrl: '/api/v1/assets/models/b037da3c6189.glb',
+      pngPreviewUrl: '/api/v1/assets/models/b037da3c6189-preview.png',
+      spec: 'units("mm")\ncube = box(20, 20, 20)',
+      metadata: {
+        unit: 'mm',
+        primitives: '1 (box)',
+        operations: '0',
+        renderTime: '163ms',
       },
     },
   ]);
