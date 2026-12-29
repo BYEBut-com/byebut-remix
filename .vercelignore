@@ -25,3 +25,6 @@ packages/pricing/node_modules/
 packages/pricing/.env*
 server/types/node_modules/
 landing-next/.next*/
+# WIP untracked con incompatibilidad React 19 / R3F v8 (no bloquear deploy de landing)
+landing-next/src/app/showcase/models/
+landing-next/src/components/model3d/
