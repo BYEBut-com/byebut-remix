@@ -2158,6 +2158,40 @@ dependencies = [
 ]
 
 [[package]]
+name = "byebut-sculpt-core"
+version = "0.9.1"
+dependencies = [
+ "jpeg-decoder",
+ "png 0.18.1",
+ "serde",
+ "serde_json",
+ "smallvec",
+ "thiserror 2.0.21",
+ "ttf-parser",
+]
+
+[[package]]
+name = "byebut-sculpt-fem"
+version = "0.1.0"
+dependencies = [
+ "byebut-sculpt-core",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "byebut-sculpt-sheet"
+version = "0.1.0"
+dependencies = [
+ "byebut-sculpt-core",
+ "serde",
+ "serde_json",
+ "smallvec",
+ "thiserror 2.0.21",
+]
+
+[[package]]
 name = "byebut-sidecar"
 version = "0.1.0"
 dependencies = [
@@ -9778,6 +9812,9 @@ dependencies = [
  "actix-web",
  "anyhow",
  "base64 0.21.7",
+ "byebut-sculpt-core",
+ "byebut-sculpt-fem",
+ "byebut-sculpt-sheet",
  "chrono",
  "dotenvy",
  "hound",
@@ -9793,9 +9830,6 @@ dependencies = [
  "tracing",
  "tracing-subscriber",
  "uuid",
- "viczx-sculpt-core",
- "viczx-sculpt-fem",
- "viczx-sculpt-sheet",
 ]
 
 [[package]]
@@ -12609,40 +12643,6 @@ name = "version_check"
 version = "0.9.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "0b928f33d975fc6ad9f86c8f283853ad26bdd5b10b7f1542aa2fa15e2289105a"
-
-[[package]]
-name = "viczx-sculpt-core"
-version = "0.9.1"
-dependencies = [
- "jpeg-decoder",
- "png 0.18.1",
- "serde",
- "serde_json",
- "smallvec",
- "thiserror 2.0.21",
- "ttf-parser",
-]
-
-[[package]]
-name = "viczx-sculpt-fem"
-version = "0.1.0"
-dependencies = [
- "serde",
- "serde_json",
- "thiserror 2.0.21",
- "viczx-sculpt-core",
-]
-
-[[package]]
-name = "viczx-sculpt-sheet"
-version = "0.1.0"
-dependencies = [
- "serde",
- "serde_json",
- "smallvec",
- "thiserror 2.0.21",
- "viczx-sculpt-core",
-]
 
 [[package]]
 name = "visibility"

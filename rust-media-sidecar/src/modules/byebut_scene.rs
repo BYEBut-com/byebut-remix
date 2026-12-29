@@ -1,4 +1,4 @@
-//! viczx-sculpt Scene Compositor — Compositor de escenas 3D complejas multi-parte
+//! byebut-sculpt Scene Compositor — Compositor de escenas 3D complejas multi-parte
 //!
 //! Genera escenas 3D (habitaciones, edificios, ambientes) desde descripciones estructuradas.
 //! Primitivas de escena, colocación de objetos, grafo de escena, transformaciones.
@@ -116,7 +116,7 @@ pub struct SceneCompositionRequest {
 #[derive(Debug, Serialize)]
 pub struct SceneCompositionResponse {
     pub scene_graph: SceneGraph,
-    pub viczx_script: String,
+    pub byebut_script: String,
     pub total_parts: u32,
     pub total_instances: u32,
     pub bounds: ((f32, f32, f32), (f32, f32, f32)), // min, max
@@ -169,7 +169,7 @@ impl SceneCompositor {
 
         Ok(SceneCompositionResponse {
             scene_graph: graph.clone(),
-            viczx_script: script,
+            byebut_script: script,
             total_parts: req.primitives.len() as u32,
             total_instances: graph.total_instances,
             bounds,
@@ -346,7 +346,7 @@ impl SceneCompositor {
     }
 
     fn graph_to_script(graph: &SceneGraph) -> String {
-        let mut script = String::from("// viczx-sculpt Scene Compositor\n");
+        let mut script = String::from("// byebut-sculpt Scene Compositor\n");
         script.push_str("scene = {};\n\n");
 
         for (id, node) in &graph.nodes {
@@ -532,6 +532,6 @@ mod tests {
         let resp = SceneCompositor::compose(&req);
         assert!(resp.is_ok());
         let r = resp.unwrap();
-        assert!(r.viczx_script.contains("scene"));
+        assert!(r.byebut_script.contains("scene"));
     }
 }

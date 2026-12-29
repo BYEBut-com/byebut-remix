@@ -1,10 +1,10 @@
-//! viczx-sculpt 3D Generation Module — CPU-only text-to-3D engine
+//! byebut-sculpt 3D Generation Module — CPU-only text-to-3D engine
 //!
-//! Wrapper sobre viczx-sculpt (Rust, 4 MB, no GPU, MCP server)
+//! Wrapper sobre byebut-sculpt (Rust, 4 MB, no GPU, MCP server)
 //! Genera meshes 3D desde texto, procedurales, con PBR textures, rigging, animation
 //! Exporta a glTF/GLB, OBJ, STL, 3MF, STEP, DXF
 //!
-//! Binario esperado: rust-media-sidecar/bin/viczx-sculpt.exe (Windows) o viczx-sculpt (Linux/Mac)
+//! Binario esperado: rust-media-sidecar/bin/byebut-sculpt.exe (Windows) o byebut-sculpt (Linux/Mac)
 
 use serde::{Deserialize, Serialize};
 use std::io::Write;
@@ -13,7 +13,7 @@ use std::process::Command;
 use std::time::Instant;
 
 #[derive(Debug, Deserialize)]
-pub struct ViczxSculptRequest {
+pub struct ByeButSculptRequest {
     pub prompt: String,
     #[serde(default = "default_format")]
     pub format: String, // "glb" | "obj" | "stl" | "3mf" | "step" | "dxf"
@@ -48,7 +48,7 @@ fn default_material() -> Option<String> {
 }
 
 #[derive(Debug, Serialize)]
-pub struct ViczxSculptResponse {
+pub struct ByeButSculptResponse {
     pub success: bool,
     pub format: String,
     pub vertex_count: Option<usize>,
@@ -60,34 +60,34 @@ pub struct ViczxSculptResponse {
     pub engine: String,
 }
 
-/// Genera 3D asset usando viczx-sculpt (CPU-only, Rust engine)
-pub fn generate_3d_asset_viczx(req: &ViczxSculptRequest, output_dir: &str) -> Result<ViczxSculptResponse, String> {
+/// Genera 3D asset usando byebut-sculpt (CPU-only, Rust engine)
+pub fn generate_3d_asset_byebut(req: &ByeButSculptRequest, output_dir: &str) -> Result<ByeButSculptResponse, String> {
     let start = Instant::now();
 
     if req.prompt.trim().is_empty() {
         return Err("prompt cannot be empty".to_string());
     }
 
-    // Path al binario viczx-sculpt
+    // Path al binario byebut-sculpt
     let exe_path = if cfg!(windows) {
-        PathBuf::from("bin/viczx-sculpt.exe")
+        PathBuf::from("bin/byebut-sculpt.exe")
     } else {
-        PathBuf::from("bin/viczx-sculpt")
+        PathBuf::from("bin/byebut-sculpt")
     };
 
     if !exe_path.exists() {
-        return Err(format!("viczx-sculpt binary not found at {:?}", exe_path));
+        return Err(format!("byebut-sculpt binary not found at {:?}", exe_path));
     }
 
-    // Script viczx-sculpt-Pipe procedural desde prompt
-    let script = build_viczx_script(req);
+    // Script byebut-sculpt-Pipe procedural desde prompt
+    let script = build_byebut_script(req);
 
     // Nombre de archivo de salida
     let filename = sanitize_filename(&req.prompt);
     let output_path = format!("{}/{}.{}", output_dir, filename, req.format);
     let preview_path = format!("{}/{}_preview.png", output_dir, filename);
 
-    // Construir comando viczx-sculpt
+    // Construir comando byebut-sculpt
     let mut cmd = Command::new(&exe_path);
     cmd.arg("eval")
         .arg("--strict")
@@ -122,24 +122,24 @@ pub fn generate_3d_asset_viczx(req: &ViczxSculptRequest, output_dir: &str) -> Re
 
             match child.wait_with_output() {
                 Ok(o) => o,
-                Err(e) => return Err(format!("Failed to wait for viczx-sculpt: {}", e)),
+                Err(e) => return Err(format!("Failed to wait for byebut-sculpt: {}", e)),
             }
         }
-        Err(e) => return Err(format!("Failed to spawn viczx-sculpt: {}", e)),
+        Err(e) => return Err(format!("Failed to spawn byebut-sculpt: {}", e)),
     };
 
     let latency_ms = start.elapsed().as_millis() as u64;
 
     if !output.status.success() {
         let stderr = String::from_utf8_lossy(&output.stderr);
-        return Err(format!("viczx-sculpt failed: {}", stderr));
+        return Err(format!("byebut-sculpt failed: {}", stderr));
     }
 
     // Parsear output para extraer vertex/face count si está disponible
     let stdout = String::from_utf8_lossy(&output.stdout);
     let (vertex_count, face_count) = parse_output_counts(&stdout);
 
-    Ok(ViczxSculptResponse {
+    Ok(ByeButSculptResponse {
         success: true,
         format: req.format.clone(),
         vertex_count,
@@ -148,12 +148,12 @@ pub fn generate_3d_asset_viczx(req: &ViczxSculptRequest, output_dir: &str) -> Re
         preview_path: Some(preview_path),
         error: None,
         latency_ms,
-        engine: "viczx-sculpt-rust-cpu".to_string(),
+        engine: "byebut-sculpt-rust-cpu".to_string(),
     })
 }
 
-/// Construye script viczx-sculpt-Pipe desde prompt
-fn build_viczx_script(req: &ViczxSculptRequest) -> String {
+/// Construye script byebut-sculpt-Pipe desde prompt
+fn build_byebut_script(req: &ByeButSculptRequest) -> String {
     let mut script = String::new();
 
     // Parsear prompt para extraer keywords básicos
@@ -200,7 +200,7 @@ fn build_viczx_script(req: &ViczxSculptRequest) -> String {
     script
 }
 
-/// Parsea output de viczx-sculpt para extraer vertex/face count
+/// Parsea output de byebut-sculpt para extraer vertex/face count
 fn parse_output_counts(output: &str) -> (Option<usize>, Option<usize>) {
     let mut vertex_count = None;
     let mut face_count = None;
@@ -249,8 +249,8 @@ mod tests {
     }
 
     #[test]
-    fn test_build_viczx_script() {
-        let req = ViczxSculptRequest {
+    fn test_build_byebut_script() {
+        let req = ByeButSculptRequest {
             prompt: "a smooth sphere made of glass".to_string(),
             format: "glb".to_string(),
             resolution: "medium".to_string(),
@@ -258,7 +258,7 @@ mod tests {
             uv: true,
             material: Some("glass".to_string()),
         };
-        let script = build_viczx_script(&req);
+        let script = build_byebut_script(&req);
         assert!(script.contains("sphere"));
         assert!(script.contains("glass"));
         assert!(script.contains("smooth"));

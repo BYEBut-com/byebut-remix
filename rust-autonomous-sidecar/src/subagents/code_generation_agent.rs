@@ -95,9 +95,12 @@ pub struct CodeGenerationRequest {
     #[serde(default)]
     pub target_workspace: Option<String>,
     /// Chunks de spec pre-procesados por /api/v1/llm/digest-spec.
-    /// Cuando está presente, se usa en lugar de `instruction` para generación secuencial.
+    /// Cuando está presente, se usa en lugar de `instruction` para generación concurrente paralela.
     #[serde(default)]
     pub spec_chunks: Option<Vec<SpecChunk>>,
+    /// Habilitar procesamiento concurrente de spec chunks
+    #[serde(default)]
+    pub concurrent_spec_chunks: bool,
     /// Nivel de potencia deseado (`fast`, `balanced`, `deep`, `max`).
     /// Se resuelve vía env `BYEBUT_CODEGEN_MODEL_<TIER>` con fallback al modelo por defecto.
     #[serde(default)]

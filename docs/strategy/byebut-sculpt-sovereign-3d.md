@@ -6,7 +6,7 @@
 
 ## Lo que ya funciona
 
-✅ viczx-sculpt integrado en rust-media-sidecar
+✅ byebut-sculpt integrado en rust-media-sidecar
 ✅ Generación 3D CPU-only (372ms)
 ✅ Export GLB/OBJ/STL/3MF/STEP/DXF/SVG
 ✅ 40 material presets físicos
@@ -25,7 +25,7 @@ El wrapper actual es **tonto**: solo parsea keywords ("sphere", "box", "glass") 
 
 ### 1. **Template Library** (no LLM, no GPU)
 
-Crear 100+ templates paramétricos en viczx-sculpt-Pipe:
+Crear 100+ templates paramétricos en byebut-sculpt-Pipe:
 
 ```vzs
 # chair.vzs
@@ -72,7 +72,7 @@ template chair(width=50, depth=50, height=80, seat_height=45, material="wood") {
 ### 4. **Texture Synthesizer** (procedural, no AI)
 
 ```vzs
-# 19 presets ya existen en viczx-sculpt
+# 19 presets ya existen en byebut-sculpt
 wood = paint("wood")
 marble = paint("marble")
 metal = paint("brushed_metal")
@@ -91,7 +91,7 @@ concrete = paint("concrete")
 
 ### Paso 1: Template Library
 
-Crear `rust-media-sidecar/src/modules/viczx_templates.rs`:
+Crear `rust-media-sidecar/src/modules/byebut_templates.rs`:
 
 ```rust
 pub mod templates {
@@ -142,7 +142,7 @@ pub fn build_scene(objects: Vec<Template>) -> String {
 
 **Input**: `"wooden chair 60cm wide with armrests"`
 
-**Output**: viczx-sculpt script completo con:
+**Output**: byebut-sculpt script completo con:
 - Chair template (60cm width)
 - Wood material
 - Armrests added (template modifier)
@@ -153,7 +153,7 @@ pub fn build_scene(objects: Vec<Template>) -> String {
 ## Ventaja competitiva
 
 - **Meshy**: GPU + credits + cloud + 30-60s
-- **ByeBut + viczx-sculpt**: CPU + gratis + offline + 372ms + templates
+- **ByeBut + byebut-sculpt**: CPU + gratis + offline + 372ms + templates
 
 **Esto es soberanía 3D**: ByeBut genera assets 3D sin depender de APIs externas, sin GPU, sin créditos, con templates paramétricos que escalan a 1000+ objetos.
 

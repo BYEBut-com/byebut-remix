@@ -8,7 +8,7 @@
 //!
 //! **Features de entrada**:
 //! - `complexity_score`: vértices + caras + materiales + texturas
-//! - `generator_type`: 1.0=viczx-sculpt (CPU), 2.0=neural (GPU)
+//! - `generator_type`: 1.0=byebut-sculpt (CPU), 2.0=neural (GPU)
 //! - `has_cad_precision`: 1.0 si requiere tolerancia <0.1mm, 0.0 si no
 //! - `organic_curves`: 1.0 si tiene Bezier/NURBS, 0.0 si primitivas
 //! - `multi_material`: count de materiales distintos
@@ -32,7 +32,7 @@ use crate::prediction_modules::learning_engine::OutcomePair;
 /// Input para predicción de generación de media.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct MediaGenerationInput {
-    /// Tipo de generador: "viczx_sculpt" | "neural_image" | "neural_video"
+    /// Tipo de generador: "byebut_sculpt" | "neural_image" | "neural_video"
     pub generator_type: String,
     
     /// Score de complejidad (0-1000+): vértices + caras + materiales
@@ -101,7 +101,7 @@ impl MediaGenerationInput {
         
         // Generator type encoding
         features.insert("generator_type".to_string(), match self.generator_type.as_str() {
-            "viczx_sculpt" => 1.0,
+            "byebut_sculpt" => 1.0,
             "neural_image" => 2.0,
             "neural_video" => 3.0,
             _ => 0.0,
@@ -207,7 +207,7 @@ mod tests {
     #[test]
     fn test_input_to_features() {
         let input = MediaGenerationInput {
-            generator_type: "viczx_sculpt".to_string(),
+            generator_type: "byebut_sculpt".to_string(),
             complexity_score: 500.0,
             has_cad_precision: true,
             has_organic_curves: false,
@@ -241,7 +241,7 @@ mod tests {
     #[test]
     fn test_outcome_envelope_conversion() {
         let input = MediaGenerationInput {
-            generator_type: "viczx_sculpt".to_string(),
+            generator_type: "byebut_sculpt".to_string(),
             complexity_score: 600.0,
             has_cad_precision: false,
             has_organic_curves: true,

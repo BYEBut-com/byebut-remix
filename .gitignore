@@ -542,3 +542,7 @@ reports/
 # rust-media-sidecar: binarios compilados y outputs generados de vicx-sculpt
 rust-media-sidecar/bin/
 rust-media-sidecar/outputs/
+
+# Nested engine repo (propio .git) + junction alias
+viczx-sculpt/
+byebut-sculpt/

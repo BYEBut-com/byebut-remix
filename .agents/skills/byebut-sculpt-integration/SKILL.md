@@ -1,5 +1,5 @@
 ---
-name: viczx-sculpt Integration
+name: byebut-sculpt Integration
 description: Headless 3D CAD modeling engine for AI agents — evaluates declarative Pipe language into strict watertight polyhedral geometry in 5-17ms
 version: 1.0.0
 agents: [AssetGeneratorAgent, CodeGenerationAgent, PluginBuilderAgent]
@@ -8,9 +8,9 @@ primary_agent: AssetGeneratorAgent
 inclusion: auto
 ---
 
-# viczx-sculpt Integration Skill
+# byebut-sculpt Integration Skill
 
-**viczx-sculpt** is a lightweight pure-Rust headless 3D modeling engine (~1.7 MB native / ~0.8 MB WASM) built for AI agents. It evaluates a compact declarative pipe language (`viczx-sculpt-Pipe`) into strict, watertight polyhedral solid geometry in ~5–17 ms with zero GPU required.
+**byebut-sculpt** is a lightweight pure-Rust headless 3D modeling engine (~1.7 MB native / ~0.8 MB WASM) built for AI agents. It evaluates a compact declarative pipe language (`byebut-sculpt-Pipe`) into strict, watertight polyhedral solid geometry in ~5–17 ms with zero GPU required.
 
 ## Quick Start
 
@@ -18,17 +18,17 @@ inclusion: auto
 
 ```bash
 # Display core language reference (~485 tokens)
-viczx-sculpt spec
+byebut-sculpt spec
 
 # Display advanced topics
-viczx-sculpt spec --topic deform       # deform | curves | uv | remesh | scene
-viczx-sculpt spec --gbnf               # GBNF grammar for constrained decoding
+byebut-sculpt spec --topic deform       # deform | curves | uv | remesh | scene
+byebut-sculpt spec --gbnf               # GBNF grammar for constrained decoding
 
 # Lint a script (deterministic Layer A lint + contact graph)
-viczx-sculpt lint --json script.vzs
+byebut-sculpt lint --json script.vzs
 
 # Evaluate & export with optional rendering
-viczx-sculpt eval --strict --critique --scene \
+byebut-sculpt eval --strict --critique --scene \
   --unit mm \
   --out scene.glb \
   --render preview.png \
@@ -36,10 +36,10 @@ viczx-sculpt eval --strict --critique --scene \
   < script.vzs
 
 # Paint/texture existing model
-viczx-sculpt paint model.glb paint.vzs --out painted.glb --render preview.png --view iso
+byebut-sculpt paint model.glb paint.vzs --out painted.glb --render preview.png --view iso
 ```
 
-## API Endpoints (if viczx-sculpt-server is running)
+## API Endpoints (if byebut-sculpt-server is running)
 
 ```bash
 # POST /eval — transactional execution
@@ -99,7 +99,7 @@ curl -X POST http://localhost:8099/tx \
 - `del("name")` — remove a named part
 
 ### Advanced: Parametric & Reuse
-```viczx-sculpt
+```byebut-sculpt
 # Define reusable macro
 def gear_stack(count, pitch_dia, spacing) =
   [gear(teeth=24, pitch_diameter=pitch_dia) | at=(0, 0, i*spacing) for i in range(count)]
@@ -111,7 +111,7 @@ stacked = gear_stack(3, 1.0, 0.5)
 ## Best Practices
 
 1. **Batch operations** — Define the entire part or assembly in 1–2 `eval` calls; reuse geometry with `def name(...) = expr` macros and comprehensions.
-2. **Set units upfront** — `units("mm")` or `viczx-sculpt eval --unit mm` so exports open at the right size.
+2. **Set units upfront** — `units("mm")` or `byebut-sculpt eval --unit mm` so exports open at the right size.
 3. **Use `strict: true`** (default) — Auto-rolls back on any error or non-manifold result (`WT!=ok`, `NM>0`).
 4. **Minimize temporary parts** — Prefix temporary cutters with `_` (e.g., `_tmp = ...`) so they stay local.
 5. **Export with `--scene` or `scene: true`** for multi-part assemblies — never boolean-merge just to preview.
@@ -130,14 +130,14 @@ stacked = gear_stack(3, 1.0, 0.5)
 
 ## References
 
-- **viczx-sculpt Repo:** https://github.com/viczx1/viczx-sculpt
-- **Language Spec:** `viczx-sculpt spec` or see `SKILL.md` section 3
-- **Examples:** `viczx-sculpt/examples/`
-- **Goal Planner Guide:** `viczx-sculpt/examples/goal-planner/README.md` (cross-engine workflows)
+- **byebut-sculpt Repo:** https://github.com/BYEBut-com/byebut-sculpt
+- **Language Spec:** `byebut-sculpt spec` or see `SKILL.md` section 3
+- **Examples:** `byebut-sculpt/examples/`
+- **Goal Planner Guide:** `byebut-sculpt/examples/goal-planner/README.md` (cross-engine workflows)
 
 ## Integration Notes
 
-- **MCP Server:** Configure in `mcp-config.json` with `@viczx1/sculpt-mcp` (4 tools, ~900 `o200k` tokens).
-- **CLI Binary:** Use `viczx-sculpt` directly for single-shot Unix pipes (batch operations).
-- **API Server:** Optional `viczx-sculpt-server` on `:8099` for stateful interactive modeling.
+- **MCP Server:** Configure in `mcp-config.json` with `@byebut/sculpt-mcp` (4 tools, ~900 `o200k` tokens).
+- **CLI Binary:** Use `byebut-sculpt` directly for single-shot Unix pipes (batch operations).
+- **API Server:** Optional `byebut-sculpt-server` on `:8099` for stateful interactive modeling.
 - **Asset Pipeline:** Integrate with `AssetGeneratorAgent` for game assets, 3D UI components, or mechanical CAD.

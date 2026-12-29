@@ -1,15 +1,15 @@
-//! viczx-sculpt Sheet Metal — bend math, unfold DXF y fold STEP (port de sculta-sheet v0.6.0)
+//! byebut-sculpt Sheet Metal — bend math, unfold DXF y fold STEP (port de sculta-sheet v0.6.0)
 //!
-//! Wrapper sobre el crate `viczx-sculpt-sheet`: cálculo de bend allowance,
+//! Wrapper sobre el crate `byebut-sculpt-sheet`: cálculo de bend allowance,
 //! flat-pattern R12 DXF por capas y sólido analítico watertight.
 
 use serde::Deserialize;
 use std::path::{Path, PathBuf};
-use viczx_sculpt_core::export::export_mesh_bytes_with_unit;
-use viczx_sculpt_core::Unit;
-use viczx_sculpt_sheet::{compute_bend, fold, list_materials, unfold, SheetPart};
+use byebut_sculpt_core::export::export_mesh_bytes_with_unit;
+use byebut_sculpt_core::Unit;
+use byebut_sculpt_sheet::{compute_bend, fold, list_materials, unfold, SheetPart};
 
-/// POST /viczx-sheet/bend — bend allowance/OSSB/BD para una línea de doblez.
+/// POST /byebut-sheet/bend — bend allowance/OSSB/BD para una línea de doblez.
 #[derive(Debug, Deserialize)]
 pub struct SheetBendRequest {
     pub thickness: f64,
@@ -27,7 +27,7 @@ fn default_k() -> Option<f64> {
     None
 }
 
-/// POST /viczx-sheet/unfold|fold — spec SheetPart JSON + outputs opcionales.
+/// POST /byebut-sheet/unfold|fold — spec SheetPart JSON + outputs opcionales.
 #[derive(Debug, Deserialize)]
 pub struct SheetPartRequest {
     pub part: SheetPart,
@@ -36,12 +36,12 @@ pub struct SheetPartRequest {
     pub out: Option<String>,
 }
 
-/// POST /viczx-sheet/materials — materiales de chapa built-in.
+/// POST /byebut-sheet/materials — materiales de chapa built-in.
 pub fn sheet_materials() -> serde_json::Value {
     serde_json::to_value(list_materials()).unwrap_or(serde_json::Value::Null)
 }
 
-/// POST /viczx-sheet/bend
+/// POST /byebut-sheet/bend
 pub fn sheet_bend(req: &SheetBendRequest) -> Result<serde_json::Value, String> {
     let k = req.k_factor.unwrap_or(0.42);
     let calc = compute_bend(req.thickness, req.inside_radius, req.angle_deg, k)
@@ -49,7 +49,7 @@ pub fn sheet_bend(req: &SheetBendRequest) -> Result<serde_json::Value, String> {
     Ok(serde_json::to_value(calc).unwrap_or(serde_json::Value::Null))
 }
 
-/// POST /viczx-sheet/unfold — flat pattern + DXF R12 opcional en outputs/viczx_sheet/.
+/// POST /byebut-sheet/unfold — flat pattern + DXF R12 opcional en outputs/byebut_sheet/.
 pub fn sheet_unfold(req: &SheetPartRequest) -> Result<serde_json::Value, String> {
     let fp = unfold(&req.part).map_err(|e| e.to_string())?;
     let mut out_path = None;
@@ -65,7 +65,7 @@ pub fn sheet_unfold(req: &SheetPartRequest) -> Result<serde_json::Value, String>
     }))
 }
 
-/// POST /viczx-sheet/fold — sólido analítico watertight + export .step/.glb opcional.
+/// POST /byebut-sheet/fold — sólido analítico watertight + export .step/.glb opcional.
 pub fn sheet_fold(req: &SheetPartRequest) -> Result<serde_json::Value, String> {
     let folded = fold(&req.part).map_err(|e| e.to_string())?;
     let mut out_path = None;
@@ -94,7 +94,7 @@ pub fn sheet_fold(req: &SheetPartRequest) -> Result<serde_json::Value, String> {
     }))
 }
 
-/// Resuelve `name` dentro de outputs/viczx_sheet/ sin permitir path traversal.
+/// Resuelve `name` dentro de outputs/byebut_sheet/ sin permitir path traversal.
 fn safe_output_path(name: &str, default_ext: &str) -> Result<PathBuf, String> {
     let file = Path::new(name)
         .file_name()
@@ -103,7 +103,7 @@ fn safe_output_path(name: &str, default_ext: &str) -> Result<PathBuf, String> {
     if file.contains("..") {
         return Err("output filename must not contain '..'".to_string());
     }
-    let dir = PathBuf::from("outputs/viczx_sheet");
+    let dir = PathBuf::from("outputs/byebut_sheet");
     std::fs::create_dir_all(&dir).map_err(|e| format!("failed to create {}: {e}", dir.display()))?;
     let mut path = dir.join(file);
     if path.extension().is_none() && !default_ext.is_empty() {

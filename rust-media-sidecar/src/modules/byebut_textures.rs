@@ -1,4 +1,4 @@
-//! viczx-sculpt Procedural Textures — Sintetizador de texturas PBR sin IA, sin GPU
+//! byebut-sculpt Procedural Textures — Sintetizador de texturas PBR sin IA, sin GPU
 //!
 //! Genera texturas (color, rugosidad, metálico, normal) desde parámetros.
 //! 30+ presets: madera (roble, pino, nogal, caoba, bambú), metal (acero, aluminio, cobre, latón, titanio, cromo),
@@ -166,7 +166,7 @@ pub struct TextureSynthesisRequest {
 #[derive(Debug, Serialize)]
 pub struct TextureSynthesisResponse {
     pub preset: String,
-    pub viczx_script: String,
+    pub byebut_script: String,
     pub base_color: (f32, f32, f32),
     pub roughness: f32,
     pub metallic: f32,
@@ -178,7 +178,7 @@ pub struct TextureSynthesisResponse {
 pub struct TextureSynthesizer;
 
 impl TextureSynthesizer {
-    /// Genera script viczx-sculpt con texturas PBR
+    /// Genera script byebut-sculpt con texturas PBR
     pub fn synthesize(req: &TextureSynthesisRequest) -> Result<TextureSynthesisResponse, String> {
         let preset = TexturePreset::from_string(&req.preset)
             .ok_or_else(|| format!("Unknown preset: {}", req.preset))?;
@@ -219,7 +219,7 @@ impl TextureSynthesizer {
 
         Ok(TextureSynthesisResponse {
             preset: req.preset.clone(),
-            viczx_script: script,
+            byebut_script: script,
             base_color,
             roughness,
             metallic,
@@ -584,9 +584,9 @@ mod tests {
         let resp = TextureSynthesizer::synthesize(&req);
         assert!(resp.is_ok());
         let r = resp.unwrap();
-        assert!(r.viczx_script.contains("paint"));
-        assert!(r.viczx_script.contains("normal_map"));
-        assert!(r.viczx_script.contains("displacement_map"));
+        assert!(r.byebut_script.contains("paint"));
+        assert!(r.byebut_script.contains("normal_map"));
+        assert!(r.byebut_script.contains("displacement_map"));
     }
 
     #[test]

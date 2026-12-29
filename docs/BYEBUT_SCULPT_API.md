@@ -1,23 +1,23 @@
-# viczx-sculpt Motor de Generación 3D — Documentación de API
+# byebut-sculpt Motor de Generación 3D — Documentación de API
 
 ## Visión General
 
-**viczx-sculpt** es un motor de generación 3D completamente procedural integrado en `rust-media-sidecar` que permite generar assets 3D complejos desde parámetros estructurados, sin IA, sin GPU, optimizado para ejecución en CPU.
+**byebut-sculpt** es un motor de generación 3D completamente procedural integrado en `rust-media-sidecar` que permite generar assets 3D complejos desde parámetros estructurados, sin IA, sin GPU, optimizado para ejecución en CPU.
 
 Comprende **4 módulos Rust** + **1 compositor de escenas** implementados end-to-end:
 
-1. **viczx-templates** — Motor de templates paramétricos (50+ formas)
-2. **viczx-textures** — Sintetizador de texturas procedurales PBR (30+ presets)
-3. **viczx-scene** — Compositor de escenas multi-parte
-4. **viczx-cad** — Motor CAD paramétrico con export STEP
-5. **viczx-fem** — Análisis estructural FEM estático (port de `sculta-fem` upstream)
-6. **viczx-sheet** — Chapas: cálculo de doblez, flat-pattern DXF, fold STEP (port de `sculta-sheet` upstream)
+1. **byebut-templates** — Motor de templates paramétricos (50+ formas)
+2. **byebut-textures** — Sintetizador de texturas procedurales PBR (30+ presets)
+3. **byebut-scene** — Compositor de escenas multi-parte
+4. **byebut-cad** — Motor CAD paramétrico con export STEP
+5. **byebut-fem** — Análisis estructural FEM estático (port de `sculta-fem` upstream)
+6. **byebut-sheet** — Chapas: cálculo de doblez, flat-pattern DXF, fold STEP (port de `sculta-sheet` upstream)
 
 ---
 
 ## 1. API de Templates Paramétricos
 
-**Endpoint**: `POST /api/v1/media/viczx-templates`
+**Endpoint**: `POST /api/v1/media/byebut-templates`
 
 ### Request
 
@@ -49,7 +49,7 @@ Comprende **4 módulos Rust** + **1 compositor de escenas** implementados end-to
 ```json
 {
   "template_type": "chair",
-  "viczx_script": "shape = box(...) | mat(...) | ...",
+  "byebut_script": "shape = box(...) | mat(...) | ...",
   "dimensions": { "width": 50.0, ... },
   "material": "wood",
   "vertex_estimate": 500,
@@ -62,7 +62,7 @@ Comprende **4 módulos Rust** + **1 compositor de escenas** implementados end-to
 #### Silla de Madera 50cm Ancho
 
 ```bash
-curl -X POST http://127.0.0.1:8083/api/v1/media/viczx-templates \
+curl -X POST http://127.0.0.1:8083/api/v1/media/byebut-templates \
   -H "Content-Type: application/json" \
   -d '{
     "template_type": "chair",
@@ -78,7 +78,7 @@ curl -X POST http://127.0.0.1:8083/api/v1/media/viczx-templates \
 #### Mesa de Metal Grande
 
 ```bash
-curl -X POST http://127.0.0.1:8083/api/v1/media/viczx-templates \
+curl -X POST http://127.0.0.1:8083/api/v1/media/byebut-templates \
   -d '{
     "template_type": "table",
     "dimensions": {
@@ -111,7 +111,7 @@ curl -X POST http://127.0.0.1:8083/api/v1/media/viczx-templates \
 
 ## 2. API de Texturas Procedurales
 
-**Endpoint**: `POST /api/v1/media/viczx-textures`
+**Endpoint**: `POST /api/v1/media/byebut-textures`
 
 ### Request
 
@@ -144,7 +144,7 @@ curl -X POST http://127.0.0.1:8083/api/v1/media/viczx-templates \
 ```json
 {
   "preset": "marble",
-  "viczx_script": "paint(\"marble\", colors=[(0.9,0.9,0.9),(0.7,0.7,0.75)], scale=0.1) | normal_map(...) | displacement_map(...)",
+  "byebut_script": "paint(\"marble\", colors=[(0.9,0.9,0.9),(0.7,0.7,0.75)], scale=0.1) | normal_map(...) | displacement_map(...)",
   "base_color": [0.9, 0.9, 0.9],
   "roughness": 0.2,
   "metallic": 0.0,
@@ -158,7 +158,7 @@ curl -X POST http://127.0.0.1:8083/api/v1/media/viczx-templates \
 #### Textura de Mármol
 
 ```bash
-curl -X POST http://127.0.0.1:8083/api/v1/media/viczx-textures \
+curl -X POST http://127.0.0.1:8083/api/v1/media/byebut-textures \
   -H "Content-Type: application/json" \
   -d '{
     "preset": "marble",
@@ -171,7 +171,7 @@ curl -X POST http://127.0.0.1:8083/api/v1/media/viczx-textures \
 #### Textura de Metal Cromado
 
 ```bash
-curl -X POST http://127.0.0.1:8083/api/v1/media/viczx-textures \
+curl -X POST http://127.0.0.1:8083/api/v1/media/byebut-textures \
   -d '{
     "preset": "chrome",
     "generate_normal_map": false,
@@ -192,7 +192,7 @@ curl -X POST http://127.0.0.1:8083/api/v1/media/viczx-textures \
 
 ## 3. API de Compositor de Escenas
 
-**Endpoint**: `POST /api/v1/media/viczx-scene`
+**Endpoint**: `POST /api/v1/media/byebut-scene`
 
 ### Request
 
@@ -244,7 +244,7 @@ curl -X POST http://127.0.0.1:8083/api/v1/media/viczx-textures \
     },
     "total_instances": 1
   },
-  "viczx_script": "scene = {}; ...",
+  "byebut_script": "scene = {}; ...",
   "total_parts": 2,
   "total_instances": 1,
   "bounds": [[-2.0, -2.5, -1.5], [2.0, 2.5, 1.5]]
@@ -263,7 +263,7 @@ curl -X POST http://127.0.0.1:8083/api/v1/media/viczx-textures \
 #### Sala Simple
 
 ```bash
-curl -X POST http://127.0.0.1:8083/api/v1/media/viczx-scene \
+curl -X POST http://127.0.0.1:8083/api/v1/media/byebut-scene \
   -H "Content-Type: application/json" \
   -d '{
     "description": "sala con mesa",
@@ -287,7 +287,7 @@ curl -X POST http://127.0.0.1:8083/api/v1/media/viczx-scene \
 #### Círculo de Objetos (8 objetos)
 
 ```bash
-curl -X POST http://127.0.0.1:8083/api/v1/media/viczx-scene \
+curl -X POST http://127.0.0.1:8083/api/v1/media/byebut-scene \
   -d '{
     "description": "círculo de decoraciones",
     "primitives": [
@@ -306,7 +306,7 @@ curl -X POST http://127.0.0.1:8083/api/v1/media/viczx-scene \
 
 ## 4. API de CAD Paramétrico
 
-**Endpoint**: `POST /api/v1/media/viczx-cad`
+**Endpoint**: `POST /api/v1/media/byebut-cad`
 
 ### Request
 
@@ -332,7 +332,7 @@ curl -X POST http://127.0.0.1:8083/api/v1/media/viczx-scene \
 {
   "part_name": "gear_part",
   "part_type": "gear",
-  "viczx_script": "// Gear: 20 teeth, module 2\npitch_diameter = 40; ...",
+  "byebut_script": "// Gear: 20 teeth, module 2\npitch_diameter = 40; ...",
   "vertex_count": 400,
   "face_count": 800,
   "output_format": "step",
@@ -403,7 +403,7 @@ curl -X POST http://127.0.0.1:8083/api/v1/media/viczx-scene \
 #### Engranaje 20 Dientes, Módulo 2mm
 
 ```bash
-curl -X POST http://127.0.0.1:8083/api/v1/media/viczx-cad \
+curl -X POST http://127.0.0.1:8083/api/v1/media/byebut-cad \
   -H "Content-Type: application/json" \
   -d '{
     "part_type": "gear",
@@ -422,7 +422,7 @@ curl -X POST http://127.0.0.1:8083/api/v1/media/viczx-cad \
 #### Caño 50mm OD, 2mm Espesor Pared
 
 ```bash
-curl -X POST http://127.0.0.1:8083/api/v1/media/viczx-cad \
+curl -X POST http://127.0.0.1:8083/api/v1/media/byebut-cad \
   -d '{
     "part_type": "pipe",
     "parameters": {
@@ -526,7 +526,7 @@ Chequea que todos los parámetros requeridos estén presentes en `parameters`.
 
 ---
 
-## 11. viczx-fem — Análisis estructural (FEM estático)
+## 11. byebut-fem — Análisis estructural (FEM estático)
 
 Port del crate upstream `sculta-fem` (v0.6.0) como path-dependency directa — sin binarios.
 Elementos hexaédricos H8 + solver PCG matrix-free. Devuelve tensión von Mises, deflexión
@@ -536,8 +536,8 @@ máxima y factor de seguridad contra yield del material.
 
 | Método | Ruta | Descripción |
 |--------|------|-------------|
-| POST | `/viczx-fem/materials` | Lista materiales isótropas built-in (E, ν, yield, densidad) |
-| POST | `/viczx-fem/check` | Corre el solver sobre un mesh en disco |
+| POST | `/byebut-fem/materials` | Lista materiales isótropas built-in (E, ν, yield, densidad) |
+| POST | `/byebut-fem/check` | Corre el solver sobre un mesh en disco |
 
 **Request `check`**: `{ "path": "...", "material": "aluminum_6061", "fixed": "min_x", "load_face": "max_x", "force_n": [0,0,-100], "max_grid_cells": 32, "target_safety_factor": 2.0, "displacement_limit_mm": null }`
 
@@ -547,14 +547,14 @@ máxima y factor de seguridad contra yield del material.
 - `max_grid_cells`: celdas del lado más largo, 4–48 (default 32).
 
 ```bash
-curl -X POST http://127.0.0.1:8083/api/v1/media/viczx-fem/check \
+curl -X POST http://127.0.0.1:8083/api/v1/media/byebut-fem/check \
   -H "Content-Type: application/json" \
-  -d '{"path":"outputs/viczx_sculpt/bracket.glb","material":"aluminum_6061","fixed":"min_x","load_face":"max_z","force_n":[0,0,-250]}'
+  -d '{"path":"outputs/byebut_sculpt/bracket.glb","material":"aluminum_6061","fixed":"min_x","load_face":"max_z","force_n":[0,0,-250]}'
 ```
 
 ---
 
-## 12. viczx-sheet — Chapas metálicas
+## 12. byebut-sheet — Chapas metálicas
 
 Port del crate upstream `sculta-sheet` (v0.6.0). Cálculo de bend allowance (BA),
 outside setback (OSSB), bend deduction (BD), flat-pattern DXF R12 por capas
@@ -564,17 +564,17 @@ outside setback (OSSB), bend deduction (BD), flat-pattern DXF R12 por capas
 
 | Método | Ruta | Descripción |
 |--------|------|-------------|
-| POST | `/viczx-sheet/materials` | Materiales de chapa built-in (K-factor default) |
-| POST | `/viczx-sheet/bend` | `{thickness, inside_radius, angle_deg?, k_factor?}` → BA/OSSB/BD |
-| POST | `/viczx-sheet/unfold` | `{part: SheetPart, out?: "nombre.dxf"}` → flat pattern + DXF |
-| POST | `/viczx-sheet/fold` | `{part: SheetPart, out?: "nombre.step"}` → sólido watertight + export |
+| POST | `/byebut-sheet/materials` | Materiales de chapa built-in (K-factor default) |
+| POST | `/byebut-sheet/bend` | `{thickness, inside_radius, angle_deg?, k_factor?}` → BA/OSSB/BD |
+| POST | `/byebut-sheet/unfold` | `{part: SheetPart, out?: "nombre.dxf"}` → flat pattern + DXF |
+| POST | `/byebut-sheet/fold` | `{part: SheetPart, out?: "nombre.step"}` → sólido watertight + export |
 
 **`SheetPart`** (unidades mm): `{name, width, depth, thickness, bend_radius, material?, k_factor?, flanges: [{edge, length, angle_deg?, bend_radius?}], holes: [{x, y, diameter}]}`. `edge` ∈ `north|south|east|west`.
 
-Los `out` se escriben en `outputs/viczx_sheet/` (path traversal bloqueado).
+Los `out` se escriben en `outputs/byebut_sheet/` (path traversal bloqueado).
 
 ```bash
-curl -X POST http://127.0.0.1:8083/api/v1/media/viczx-sheet/bend \
+curl -X POST http://127.0.0.1:8083/api/v1/media/byebut-sheet/bend \
   -H "Content-Type: application/json" \
   -d '{"thickness":1.5,"inside_radius":2.0,"angle_deg":90}'
 ```
@@ -584,11 +584,11 @@ curl -X POST http://127.0.0.1:8083/api/v1/media/viczx-sheet/bend \
 ## Changelog
 
 **2026-12-29 (v1.1)**
-- ✅ viczx-fem: análisis FEM estático expuesto vía media-sidecar
-- ✅ viczx-sheet: bend/unfold DXF/fold STEP expuesto vía media-sidecar
+- ✅ byebut-fem: análisis FEM estático expuesto vía media-sidecar
+- ✅ byebut-sheet: bend/unfold DXF/fold STEP expuesto vía media-sidecar
 
 **2026-12-27 (v1.0)**
-- ✅ Implementación end-to-end de 4 módulos viczx
+- ✅ Implementación end-to-end de 4 módulos byebut
 - ✅ 50+ templates paramétricos
 - ✅ 30+ presets de texturas PBR
 - ✅ Compositor de escenas multi-parte
@@ -600,6 +600,6 @@ curl -X POST http://127.0.0.1:8083/api/v1/media/viczx-sheet/bend \
 
 ## Contacto y Soporte
 
-Archivo: `rust-media-sidecar/src/modules/viczx_*.rs`
-Tests: `rust-media-sidecar/tests/viczx_integration_tests.rs`
-Documentación: `docs/VICZX_SCULPT_API.md`
+Archivo: `rust-media-sidecar/src/modules/byebut_*.rs`
+Tests: `rust-media-sidecar/tests/byebut_integration_tests.rs`
+Documentación: `docs/BYEBUT_SCULPT_API.md`

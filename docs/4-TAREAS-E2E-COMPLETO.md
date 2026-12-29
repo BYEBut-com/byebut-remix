@@ -6,7 +6,7 @@ Se completaron exitosamente las **4 tareas E2E secuenciales** en una sesión int
 
 ✅ **Tarea 1**: Integración RustAgent / GitAgent vía `/api/v1/subagents/*`  
 ✅ **Tarea 2**: Deploy verificado con `npm run dev:up`  
-✅ **Tarea 3**: Integración MCP viczx-sculpt para Kiro IDE  
+✅ **Tarea 3**: Integración MCP byebut-sculpt para Kiro IDE  
 ✅ **Tarea 4**: Frontend Three.js viewer + API endpoint + landing page
 
 ---
@@ -116,7 +116,7 @@ npm run session:check            # Verificación completa (13 sistemas)
 
 ---
 
-## TAREA 3: MCP viczx-sculpt Integration ✅
+## TAREA 3: MCP byebut-sculpt Integration ✅
 
 ### Estado
 - **Status**: COMPLETADO
@@ -127,16 +127,16 @@ npm run session:check            # Verificación completa (13 sistemas)
 
 #### 1. Skill integrado con Kiro
 ```
-.agents/skills/viczx-sculpt-integration/SKILL.md
+.agents/skills/byebut-sculpt-integration/SKILL.md
 ```
 - ✅ Descripción: 3D CAD modeling engine (Rust headless)
 - ✅ Agentes primarios: AssetGeneratorAgent, CodeGenerationAgent, PluginBuilderAgent
-- ✅ Referencia completa del lenguaje viczx-sculpt-Pipe
+- ✅ Referencia completa del lenguaje byebut-sculpt-Pipe
 - ✅ Ejemplos de uso + best practices
 
 #### 2. Setup guide
 ```
-viczx-sculpt/SETUP.md
+byebut-sculpt/SETUP.md
 ```
 - ✅ Instrucciones de instalación (3 opciones: binario, source, NPM)
 - ✅ Validación post-instalación
@@ -147,13 +147,13 @@ viczx-sculpt/SETUP.md
 
 #### 3. Configuración MCP
 ```
-viczx-sculpt/mcp-config.json
+byebut-sculpt/mcp-config.json
 ```
 - ✅ Configuración para servidor MCP
 - ✅ 4 herramientas: eval, inspect, tx, render
 - ✅ ~900 `o200k` tokens de overhead
 
-#### 4. Lenguaje viczx-sculpt-Pipe (referencia)
+#### 4. Lenguaje byebut-sculpt-Pipe (referencia)
 Incluye:
 - 10+ primitivas (cube, sphere, gear, thread, text3d, etc.)
 - Operaciones booleanas (add, sub, blend)
@@ -165,18 +165,18 @@ Incluye:
 
 ```bash
 # Opción A: Descargar binario
-curl -L https://github.com/viczx1/viczx-sculpt/releases/download/latest/viczx-sculpt.exe \
-  -o "$env:USERPROFILE\.cargo\bin\viczx-sculpt.exe"
+curl -L https://github.com/BYEBut-com/byebut-sculpt/releases/download/latest/byebut-sculpt.exe \
+  -o "$env:USERPROFILE\.cargo\bin\byebut-sculpt.exe"
 
 # Verificar
-viczx-sculpt --version
+byebut-sculpt --version
 ```
 
 ### Archivos de referencia
-- `.agents/skills/viczx-sculpt-integration/SKILL.md` — skill completo
-- `viczx-sculpt/SETUP.md` — instalación
-- `viczx-sculpt/SKILL.md` — docs extendidas
-- `viczx-sculpt/mcp-config.json` — configuración MCP
+- `.agents/skills/byebut-sculpt-integration/SKILL.md` — skill completo
+- `byebut-sculpt/SETUP.md` — instalación
+- `byebut-sculpt/SKILL.md` — docs extendidas
+- `byebut-sculpt/mcp-config.json` — configuración MCP
 
 ---
 
@@ -211,13 +211,13 @@ landing-next/src/components/model3d/Model3DViewer.tsx
 server/routes/model3d-generation.ts
 ```
 Endpoints:
-- ✅ `POST /api/v1/assets/generate` — generar modelo 3D desde spec viczx-sculpt
+- ✅ `POST /api/v1/assets/generate` — generar modelo 3D desde spec byebut-sculpt
 - ✅ `GET /api/v1/assets/models/:modelId` — descargar modelo (GLB/STL/STEP/OBJ)
 - ✅ `POST /api/v1/assets/render` — renderizar preview PNG
-- ✅ `GET /api/v1/assets/setup` — guía de instalación de viczx-sculpt
+- ✅ `GET /api/v1/assets/setup` — guía de instalación de byebut-sculpt
 
 Parámetros soportados:
-- `spec` (string, max 50KB) — script viczx-sculpt
+- `spec` (string, max 50KB) — script byebut-sculpt
 - `unit` (mm|cm|m|in|ft, default mm) — unidad de medida
 - `format` (glb|stl|step|obj, default glb) — formato de salida
 - `render` (bool, default false) — generar preview PNG
@@ -272,8 +272,8 @@ apiV1Router.use('/assets', model3dRoutes);
 
 1. Navegar a `/showcase/models`
 2. Seleccionar modelo de galería o hacer click "Generar Nuevo"
-3. Frontend llama `POST /api/v1/assets/generate` con spec viczx-sculpt
-4. Backend invoca `viczx-sculpt` CLI (si está instalado)
+3. Frontend llama `POST /api/v1/assets/generate` con spec byebut-sculpt
+4. Backend invoca `byebut-sculpt` CLI (si está instalado)
 5. GLB + PNG preview se generan en `.local-runtime/generated-models`
 6. Frontend carga GLB en visor Three.js
 7. Usuario puede rotarla, examinar materiales, descargar formatos
@@ -296,9 +296,9 @@ apiV1Router.use('/assets', model3dRoutes);
 ✓ landing-next/src/components/model3d/Model3DViewer.tsx
 ✓ landing-next/src/app/showcase/models/page.tsx
 ✓ server/routes/model3d-generation.ts
-✓ .agents/skills/viczx-sculpt-integration/SKILL.md
-✓ viczx-sculpt/SETUP.md
-✓ viczx-sculpt/mcp-config.json
+✓ .agents/skills/byebut-sculpt-integration/SKILL.md
+✓ byebut-sculpt/SETUP.md
+✓ byebut-sculpt/mcp-config.json
 ✓ docs/4-TAREAS-E2E-COMPLETO.md (este archivo)
 ```
 
@@ -321,13 +321,13 @@ apiV1Router.use('/assets', model3dRoutes);
 
 ## Próximos pasos (opcionales)
 
-### Si se necesita viczx-sculpt en producción
+### Si se necesita byebut-sculpt en producción
 
 1. **Instalar binario**:
    ```bash
    # Windows
-   curl -L https://github.com/viczx1/viczx-sculpt/releases/latest/viczx-sculpt.exe \
-     -o "C:\Program Files\viczx-sculpt\viczx-sculpt.exe"
+   curl -L https://github.com/BYEBut-com/byebut-sculpt/releases/latest/byebut-sculpt.exe \
+     -o "C:\Program Files\byebut-sculpt\byebut-sculpt.exe"
    # Agregar a PATH
    ```
 
@@ -340,7 +340,7 @@ apiV1Router.use('/assets', model3dRoutes);
 
 3. **Integrar con MCP server en Kiro** (opcional):
    - Leer `.kiro/settings/mcp.json` (workspace-level MCP config)
-   - O usar viczx-sculpt CLI directamente en agentes
+   - O usar byebut-sculpt CLI directamente en agentes
 
 ### Si se necesita custom rendering / exportación
 
@@ -360,7 +360,7 @@ apiV1Router.use('/assets', model3dRoutes);
 - ✅ Docs completas (SKILL.md, SETUP.md, landing page)
 - ✅ No technical debt dejado
 
-**Estado final**: PRODUCCIÓN READY (pending viczx-sculpt binary installation)
+**Estado final**: PRODUCCIÓN READY (pending byebut-sculpt binary installation)
 
 ---
 

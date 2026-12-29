@@ -1,7 +1,7 @@
 /**
  * Model3DViewer Component
  *
- * React Three Fiber viewer para renderizar modelos 3D generados por viczx-sculpt.
+ * React Three Fiber viewer para renderizar modelos 3D generados por byebut-sculpt.
  * Soporta carga de GLB, GLTF, y STL (mediante conversión a GLB).
  *
  * Features:

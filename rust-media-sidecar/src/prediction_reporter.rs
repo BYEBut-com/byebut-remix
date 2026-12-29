@@ -1,6 +1,6 @@
 //! Prediction Reporter — reporta outcomes de generación al Prediction Engine.
 //!
-//! Envía métricas de viczx-sculpt y neural generation a:
+//! Envía métricas de byebut-sculpt y neural generation a:
 //! POST http://127.0.0.1:8087/api/v1/prediction/media-generation/outcome
 
 use serde::{Deserialize, Serialize};
@@ -77,7 +77,7 @@ pub async fn report_generation_outcome(outcome: MediaGenerationOutcomeRequest) {
     });
 }
 
-/// Helper para calcular complexity score desde request de viczx-sculpt.
+/// Helper para calcular complexity score desde request de byebut-sculpt.
 pub fn calculate_complexity_score(
     vertex_estimate: u32,
     face_estimate: u32,

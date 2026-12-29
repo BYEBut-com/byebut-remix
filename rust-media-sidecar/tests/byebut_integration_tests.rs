@@ -1,18 +1,18 @@
-//! Integration tests para viczx-sculpt: templates, texturas, escenas, CAD
+//! Integration tests para byebut-sculpt: templates, texturas, escenas, CAD
 
 #[cfg(test)]
 mod tests {
-    use rust_media_sidecar::modules::viczx_templates::{
+    use rust_media_sidecar::modules::byebut_templates::{
         Dimensions, Material, TemplateGenerator, TemplateRequest, SimplePromptParser,
     };
-    use rust_media_sidecar::modules::viczx_textures::{TextureSynthesisRequest, TextureSynthesizer};
-    use rust_media_sidecar::modules::viczx_scene::{
+    use rust_media_sidecar::modules::byebut_textures::{TextureSynthesisRequest, TextureSynthesizer};
+    use rust_media_sidecar::modules::byebut_scene::{
         PlacementPattern, SceneCompositionRequest, SceneCompositor, ScenePrimitive,
     };
-    use rust_media_sidecar::modules::viczx_cad::{CADGenerationRequest, CADEngine};
+    use rust_media_sidecar::modules::byebut_cad::{CADGenerationRequest, CADEngine};
 
     #[test]
-    fn test_viczx_template_chair() {
+    fn test_byebut_template_chair() {
         let req = TemplateRequest {
             template_type: "chair".to_string(),
             dimensions: Some(Dimensions {
@@ -30,14 +30,14 @@ mod tests {
         
         let r = resp.unwrap();
         assert_eq!(r.template_type, "chair");
-        assert!(r.viczx_script.contains("mat"));
+        assert!(r.byebut_script.contains("mat"));
         assert!(r.vertex_estimate > 0);
         assert!(r.face_estimate > 0);
         println!("✓ Chair template: {} verts, {} faces", r.vertex_estimate, r.face_estimate);
     }
 
     #[test]
-    fn test_viczx_template_table() {
+    fn test_byebut_template_table() {
         let req = TemplateRequest {
             template_type: "table".to_string(),
             dimensions: Some(Dimensions {
@@ -54,11 +54,11 @@ mod tests {
         assert!(resp.is_ok());
         let r = resp.unwrap();
         assert_eq!(r.template_type, "table");
-        assert!(r.viczx_script.contains("metal"));
+        assert!(r.byebut_script.contains("metal"));
     }
 
     #[test]
-    fn test_viczx_template_sphere() {
+    fn test_byebut_template_sphere() {
         let req = TemplateRequest {
             template_type: "sphere".to_string(),
             dimensions: Some(Dimensions {
@@ -91,7 +91,7 @@ mod tests {
     }
 
     #[test]
-    fn test_viczx_texture_marble() {
+    fn test_byebut_texture_marble() {
         let req = TextureSynthesisRequest {
             preset: "marble".to_string(),
             layers: None,
@@ -104,14 +104,14 @@ mod tests {
         assert!(resp.is_ok(), "Marble texture synthesis failed");
         
         let r = resp.unwrap();
-        assert!(r.viczx_script.contains("paint"));
-        assert!(r.viczx_script.contains("normal_map"));
-        assert!(r.viczx_script.contains("displacement_map"));
+        assert!(r.byebut_script.contains("paint"));
+        assert!(r.byebut_script.contains("normal_map"));
+        assert!(r.byebut_script.contains("displacement_map"));
         println!("✓ Marble texture: roughness={}, metallic={}", r.roughness, r.metallic);
     }
 
     #[test]
-    fn test_viczx_texture_steel() {
+    fn test_byebut_texture_steel() {
         let req = TextureSynthesisRequest {
             preset: "steel".to_string(),
             layers: None,
@@ -127,7 +127,7 @@ mod tests {
     }
 
     #[test]
-    fn test_viczx_texture_oak() {
+    fn test_byebut_texture_oak() {
         let req = TextureSynthesisRequest {
             preset: "oak".to_string(),
             layers: None,
@@ -143,7 +143,7 @@ mod tests {
     }
 
     #[test]
-    fn test_viczx_scene_simple_room() {
+    fn test_byebut_scene_simple_room() {
         let req = SceneCompositionRequest {
             description: "sala con mesa".to_string(),
             primitives: vec![
@@ -168,12 +168,12 @@ mod tests {
         
         let r = resp.unwrap();
         assert_eq!(r.total_parts, 2);
-        assert!(r.viczx_script.contains("scene"));
+        assert!(r.byebut_script.contains("scene"));
         println!("✓ Scene: {} parts, {} instances", r.total_parts, r.total_instances);
     }
 
     #[test]
-    fn test_viczx_scene_with_grid_placement() {
+    fn test_byebut_scene_with_grid_placement() {
         let req = SceneCompositionRequest {
             description: "habitación con sillas".to_string(),
             primitives: vec![
@@ -197,7 +197,7 @@ mod tests {
     }
 
     #[test]
-    fn test_viczx_scene_with_circular_placement() {
+    fn test_byebut_scene_with_circular_placement() {
         let req = SceneCompositionRequest {
             description: "círculo de objetos".to_string(),
             primitives: vec![
@@ -222,7 +222,7 @@ mod tests {
     }
 
     #[test]
-    fn test_viczx_cad_gear() {
+    fn test_byebut_cad_gear() {
         let mut params = serde_json::json!({});
         params["teeth"] = 20.into();
         params["module"] = 2.0.into();
@@ -243,14 +243,14 @@ mod tests {
         
         let r = resp.unwrap();
         assert_eq!(r.part_type, "gear");
-        assert!(r.viczx_script.contains("gear"));
+        assert!(r.byebut_script.contains("gear"));
         assert!(r.vertex_count > 0);
         assert!(r.face_count > 0);
         println!("✓ Gear CAD: {} verts, {} faces", r.vertex_count, r.face_count);
     }
 
     #[test]
-    fn test_viczx_cad_pipe() {
+    fn test_byebut_cad_pipe() {
         let mut params = serde_json::json!({});
         params["outer_diameter"] = 50.0.into();
         params["length"] = 100.0.into();
@@ -268,11 +268,11 @@ mod tests {
         let resp = CADEngine::generate_part(&req);
         assert!(resp.is_ok());
         let r = resp.unwrap();
-        assert!(r.viczx_script.contains("pipe"));
+        assert!(r.byebut_script.contains("pipe"));
     }
 
     #[test]
-    fn test_viczx_cad_support() {
+    fn test_byebut_cad_support() {
         let mut params = serde_json::json!({});
         params["width"] = 100.0.into();
         params["height"] = 80.0.into();
@@ -295,7 +295,7 @@ mod tests {
     }
 
     #[test]
-    fn test_viczx_cad_bearing() {
+    fn test_byebut_cad_bearing() {
         let mut params = serde_json::json!({});
         params["inner_diameter"] = 20.0.into();
         params["outer_diameter"] = 47.0.into();
@@ -313,7 +313,7 @@ mod tests {
         let resp = CADEngine::generate_part(&req);
         assert!(resp.is_ok());
         let r = resp.unwrap();
-        assert!(r.viczx_script.contains("bearing"));
+        assert!(r.byebut_script.contains("bearing"));
     }
 
     #[test]

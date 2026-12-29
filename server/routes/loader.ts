@@ -589,7 +589,7 @@ export function loadRoutes(app: Express) {
   apiV1Router.use('/speculative', extractJWT(), authenticateUser(), speculativeRoutes);
   // Knowledge Synthesizer (Hybrid RAG + IAEA nuclear knowledge)
   apiV1Router.use('/knowledge', knowledgeSynthesizerRoutes);
-  // 3D Model Generation — viczx-sculpt integration for CAD/3D mesh generation
+  // 3D Model Generation — byebut-sculpt integration for CAD/3D mesh generation
   apiV1Router.use('/assets', model3dRoutes);
   // Asset Tracker - Sistema unificado de tracking de activos con gamificación
   apiV1Router.use('/assets', extractJWT(), authenticateUser(), assetTrackerRoutes);

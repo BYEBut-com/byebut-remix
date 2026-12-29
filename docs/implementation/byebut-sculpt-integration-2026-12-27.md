@@ -1,12 +1,12 @@
-# viczx-sculpt Integration — CPU-only 3D Generation Engine
+# byebut-sculpt Integration — CPU-only 3D Generation Engine
 
 **Fecha**: 2026-12-27
 **Estado**: ✅ IMPLEMENTADO
-**Engine**: viczx-sculpt (Rust, 4 MB, no GPU, MCP server)
+**Engine**: byebut-sculpt (Rust, 4 MB, no GPU, MCP server)
 **Integración**: rust-media-sidecar
-**Endpoint**: `POST /api/v1/media/viczx-sculpt`
+**Endpoint**: `POST /api/v1/media/byebut-sculpt`
 
-## Qué es viczx-sculpt
+## Qué es byebut-sculpt
 
 Engine 3D text-to-mesh open-source escrito en Rust, ~4 MB, **no GPU**, para AI agents.
 
@@ -28,33 +28,33 @@ Engine 3D text-to-mesh open-source escrito en Rust, ~4 MB, **no GPU**, para AI a
 ### 1. Binarios clonados y compilados
 
 ```bash
-git clone https://github.com/viczx1/viczx-sculpt.git
-cd viczx-sculpt
+git clone https://github.com/BYEBut-com/byebut-sculpt.git
+cd byebut-sculpt
 cargo build --release
 ```
 
 **Binarios generados**:
-- `viczx-sculpt/target/release/viczx-sculpt.exe` (5.4 MB)
-- `viczx-sculpt/target/release/viczx-sculpt-mcp.exe` (5.3 MB)
+- `byebut-sculpt/target/release/byebut-sculpt.exe` (5.4 MB)
+- `byebut-sculpt/target/release/byebut-sculpt-mcp.exe` (5.3 MB)
 
 **Copiados a**:
-- `rust-media-sidecar/bin/viczx-sculpt.exe`
-- `rust-media-sidecar/bin/viczx-sculpt-mcp.exe`
+- `rust-media-sidecar/bin/byebut-sculpt.exe`
+- `rust-media-sidecar/bin/byebut-sculpt-mcp.exe`
 
 ### 2. Módulo Rust creado
 
-**Archivo**: `rust-media-sidecar/src/modules/viczx_sculpt.rs`
+**Archivo**: `rust-media-sidecar/src/modules/byebut_sculpt.rs`
 
 **Funciones**:
-- `generate_3d_asset_viczx(req: &ViczxSculptRequest, output_dir: &str) -> Result<ViczxSculptResponse, String>`
-- `build_viczx_script(req: &ViczxSculptRequest) -> String` — genera script viczx-sculpt-Pipe desde prompt
+- `generate_3d_asset_byebut(req: &ByeButSculptRequest, output_dir: &str) -> Result<ByeButSculptResponse, String>`
+- `build_byebut_script(req: &ByeButSculptRequest) -> String` — genera script byebut-sculpt-Pipe desde prompt
 - `parse_output_counts(output: &str) -> (Option<usize>, Option<usize>)` — extrae vertex/face count
 - `sanitize_filename(prompt: &str) -> String` — sanitiza prompt para nombre de archivo
 
 **Request/Response**:
 ```rust
 #[derive(Debug, Deserialize)]
-pub struct ViczxSculptRequest {
+pub struct ByeButSculptRequest {
     pub prompt: String,
     pub format: String, // "glb" | "obj" | "stl" | "3mf" | "step" | "dxf"
     pub resolution: String, // "low" | "medium" | "high"
@@ -64,7 +64,7 @@ pub struct ViczxSculptRequest {
 }
 
 #[derive(Debug, Serialize)]
-pub struct ViczxSculptResponse {
+pub struct ByeButSculptResponse {
     pub success: bool,
     pub format: String,
     pub vertex_count: Option<usize>,
@@ -81,18 +81,18 @@ pub struct ViczxSculptResponse {
 
 **Archivo**: `rust-media-sidecar/src/main.rs`
 
-**Endpoint**: `POST /api/v1/media/viczx-sculpt`
+**Endpoint**: `POST /api/v1/media/byebut-sculpt`
 
-**Función**: `viczx_sculpt_endpoint(req: web::Json<ViczxSculptRequest>) -> HttpResponse`
+**Función**: `byebut_sculpt_endpoint(req: web::Json<ByeButSculptRequest>) -> HttpResponse`
 
-**Salida**: `outputs/viczx_sculpt/{filename}.{format}` + `{filename}_preview.png`
+**Salida**: `outputs/byebut_sculpt/{filename}.{format}` + `{filename}_preview.png`
 
 ### 4. Exporte del módulo
 
 **Archivo**: `rust-media-sidecar/src/modules/mod.rs`
 
 ```rust
-pub mod viczx_sculpt; // 3D generation CPU-only (viczx-sculpt Rust engine)
+pub mod byebut_sculpt; // 3D generation CPU-only (byebut-sculpt Rust engine)
 ```
 
 ## Uso
@@ -100,7 +100,7 @@ pub mod viczx_sculpt; // 3D generation CPU-only (viczx-sculpt Rust engine)
 ### Ejemplo de request
 
 ```bash
-curl -X POST http://127.0.0.1:8083/api/v1/media/viczx-sculpt \
+curl -X POST http://127.0.0.1:8083/api/v1/media/byebut-sculpt \
   -H "Content-Type: application/json" \
   -d '{
     "prompt": "a smooth sphere made of glass",
@@ -120,11 +120,11 @@ curl -X POST http://127.0.0.1:8083/api/v1/media/viczx-sculpt \
   "format": "glb",
   "vertex_count": 7938,
   "face_count": 7936,
-  "output_path": "outputs/viczx_sculpt/a_smooth_sphere_made_of_glass.glb",
-  "preview_path": "outputs/viczx_sculpt/a_smooth_sphere_made_of_glass_preview.png",
+  "output_path": "outputs/byebut_sculpt/a_smooth_sphere_made_of_glass.glb",
+  "preview_path": "outputs/byebut_sculpt/a_smooth_sphere_made_of_glass_preview.png",
   "error": null,
   "latency_ms": 372,
-  "engine": "viczx-sculpt-rust-cpu"
+  "engine": "byebut-sculpt-rust-cpu"
 }
 ```
 
@@ -134,7 +134,7 @@ curl -X POST http://127.0.0.1:8083/api/v1/media/viczx-sculpt \
 
 ## Scripts generados automáticamente
 
-El wrapper traduce prompts básicos a scripts viczx-sculpt-Pipe:
+El wrapper traduce prompts básicos a scripts byebut-sculpt-Pipe:
 
 **Box**: `shape = box(1.0, 1.0, 1.0) | mat("plastic")`
 **Sphere**: `shape = sphere(0.5) | mat("glass")`
@@ -162,11 +162,11 @@ Modifiers por keywords:
 2. **Documentación RAG**: Destilar conocimiento a battery
 3. **Frontend integration**: Conectar desde landing/app
 4. **Game dev sidecar**: Integrar con `rust-game-dev-sidecar` para assets de juegos
-5. **Meshy comparison**: Evaluar viczx-sculpt vs Meshy para casos de uso específicos
+5. **Meshy comparison**: Evaluar byebut-sculpt vs Meshy para casos de uso específicos
 
 ## Referencias
 
-- GitHub: https://github.com/viczx1/viczx-sculpt
+- GitHub: https://github.com/BYEBut-com/byebut-sculpt
 - License: GPL-3.0-or-later
 - Fork de: Sculta (wrong-nebula)
 - CPU performance: ~15 ms cold-start eval + GLB export (85× más rápido que headless Blender)

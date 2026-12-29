@@ -44,13 +44,13 @@ use modules::style_transfer::{StyleTransferRequest, apply_style_transfer};
 use modules::super_resolution::{SuperResolutionRequest, apply_super_resolution};
 use modules::templates::{TemplateRequest, generate_template};
 use modules::three_d_gen::{ThreeDGenRequest, generate_3d_asset};
-use modules::viczx_sculpt::{ViczxSculptRequest, generate_3d_asset_viczx};
-use modules::viczx_templates::{TemplateRequest as ViczxTemplateRequest, TemplateGenerator};
-use modules::viczx_textures::{TextureSynthesisRequest, TextureSynthesizer};
-use modules::viczx_scene::{SceneCompositionRequest, SceneCompositor};
-use modules::viczx_cad::{CADGenerationRequest, CADEngine};
-use modules::viczx_fem::{fem_check, fem_materials, FemCheckRequest};
-use modules::viczx_sheet::{
+use modules::byebut_sculpt::{ByeButSculptRequest, generate_3d_asset_byebut};
+use modules::byebut_templates::{TemplateRequest as ByeButTemplateRequest, TemplateGenerator};
+use modules::byebut_textures::{TextureSynthesisRequest, TextureSynthesizer};
+use modules::byebut_scene::{SceneCompositionRequest, SceneCompositor};
+use modules::byebut_cad::{CADGenerationRequest, CADEngine};
+use modules::byebut_fem::{fem_check, fem_materials, FemCheckRequest};
+use modules::byebut_sheet::{
     sheet_bend, sheet_fold, sheet_materials, sheet_unfold, SheetBendRequest, SheetPartRequest,
 };
 use modules::tts::{TTSRequest, synthesize_speech};
@@ -629,14 +629,14 @@ async fn three_d_gen_endpoint(req: web::Json<ThreeDGenRequest>) -> HttpResponse 
     }
 }
 
-async fn viczx_sculpt_endpoint(req: web::Json<ViczxSculptRequest>) -> HttpResponse {
+async fn byebut_sculpt_endpoint(req: web::Json<ByeButSculptRequest>) -> HttpResponse {
     let start_time = std::time::Instant::now();
-    let output_dir = "outputs/viczx_sculpt";
+    let output_dir = "outputs/byebut_sculpt";
     std::fs::create_dir_all(output_dir).unwrap_or_else(|_| ());
 
     let prediction_id = uuid::Uuid::new_v4();
 
-    match generate_3d_asset_viczx(&req, output_dir) {
+    match generate_3d_asset_byebut(&req, output_dir) {
         Ok(response) => {
             let generation_time_ms = start_time.elapsed().as_millis() as f64;
             
@@ -668,7 +668,7 @@ async fn viczx_sculpt_endpoint(req: web::Json<ViczxSculptRequest>) -> HttpRespon
                 let outcome = MediaGenerationOutcomeRequest {
                     prediction_id,
                     input: MediaGenerationInput {
-                        generator_type: "viczx_sculpt".to_string(),
+                        generator_type: "byebut_sculpt".to_string(),
                         complexity_score: complexity,
                         has_cad_precision: false,
                         has_organic_curves: false,
@@ -703,7 +703,7 @@ async fn viczx_sculpt_endpoint(req: web::Json<ViczxSculptRequest>) -> HttpRespon
                 let outcome = MediaGenerationOutcomeRequest {
                     prediction_id,
                     input: MediaGenerationInput {
-                        generator_type: "viczx_sculpt".to_string(),
+                        generator_type: "byebut_sculpt".to_string(),
                         complexity_score: 0.0,
                         has_cad_precision: false,
                         has_organic_curves: false,
@@ -725,7 +725,7 @@ async fn viczx_sculpt_endpoint(req: web::Json<ViczxSculptRequest>) -> HttpRespon
             });
             
             HttpResponse::BadRequest().json(serde_json::json!({
-                "error": "VICZX_SCULPT_FAILED",
+                "error": "BYEBUT_SCULPT_FAILED",
                 "message": e
             }))
         }
@@ -1502,9 +1502,9 @@ async fn dpg_bsre_pipeline(req: web::Json<DPGBSRERequest>) -> HttpResponse {
     }
 }
 
-// === viczx-sculpt Handlers ===
+// === byebut-sculpt Handlers ===
 
-async fn viczx_templates_endpoint(req: web::Json<ViczxTemplateRequest>) -> HttpResponse {
+async fn byebut_templates_endpoint(req: web::Json<ByeButTemplateRequest>) -> HttpResponse {
     match TemplateGenerator::generate(&req) {
         Ok(response) => {
             tracing::info!("Generated {} template: {} verts, {} faces",
@@ -1518,7 +1518,7 @@ async fn viczx_templates_endpoint(req: web::Json<ViczxTemplateRequest>) -> HttpR
     }
 }
 
-async fn viczx_textures_endpoint(req: web::Json<TextureSynthesisRequest>) -> HttpResponse {
+async fn byebut_textures_endpoint(req: web::Json<TextureSynthesisRequest>) -> HttpResponse {
     match TextureSynthesizer::synthesize(&req) {
         Ok(response) => {
             tracing::info!("Synthesized texture: {}", req.preset);
@@ -1531,7 +1531,7 @@ async fn viczx_textures_endpoint(req: web::Json<TextureSynthesisRequest>) -> Htt
     }
 }
 
-async fn viczx_scene_endpoint(req: web::Json<SceneCompositionRequest>) -> HttpResponse {
+async fn byebut_scene_endpoint(req: web::Json<SceneCompositionRequest>) -> HttpResponse {
     match SceneCompositor::compose(&req) {
         Ok(response) => {
             tracing::info!("Composed scene with {} parts, {} total instances",
@@ -1545,7 +1545,7 @@ async fn viczx_scene_endpoint(req: web::Json<SceneCompositionRequest>) -> HttpRe
     }
 }
 
-async fn viczx_cad_endpoint(req: web::Json<CADGenerationRequest>) -> HttpResponse {
+async fn byebut_cad_endpoint(req: web::Json<CADGenerationRequest>) -> HttpResponse {
     match CADEngine::generate_part(&req) {
         Ok(response) => {
             tracing::info!("Generated CAD part: {}, format: {}",
@@ -1559,13 +1559,13 @@ async fn viczx_cad_endpoint(req: web::Json<CADGenerationRequest>) -> HttpRespons
     }
 }
 
-// === viczx-sculpt FEM + Sheet Metal handlers ===
+// === byebut-sculpt FEM + Sheet Metal handlers ===
 
-async fn viczx_fem_materials_endpoint() -> HttpResponse {
+async fn byebut_fem_materials_endpoint() -> HttpResponse {
     HttpResponse::Ok().json(fem_materials())
 }
 
-async fn viczx_fem_check_endpoint(req: web::Json<FemCheckRequest>) -> HttpResponse {
+async fn byebut_fem_check_endpoint(req: web::Json<FemCheckRequest>) -> HttpResponse {
     match fem_check(&req) {
         Ok(report) => {
             tracing::info!("FEM check: {} on {}", req.options.material, req.path);
@@ -1578,11 +1578,11 @@ async fn viczx_fem_check_endpoint(req: web::Json<FemCheckRequest>) -> HttpRespon
     }
 }
 
-async fn viczx_sheet_materials_endpoint() -> HttpResponse {
+async fn byebut_sheet_materials_endpoint() -> HttpResponse {
     HttpResponse::Ok().json(sheet_materials())
 }
 
-async fn viczx_sheet_bend_endpoint(req: web::Json<SheetBendRequest>) -> HttpResponse {
+async fn byebut_sheet_bend_endpoint(req: web::Json<SheetBendRequest>) -> HttpResponse {
     match sheet_bend(&req) {
         Ok(calc) => {
             tracing::info!("Sheet bend: t={} r={} angle={}", req.thickness, req.inside_radius, req.angle_deg);
@@ -1595,7 +1595,7 @@ async fn viczx_sheet_bend_endpoint(req: web::Json<SheetBendRequest>) -> HttpResp
     }
 }
 
-async fn viczx_sheet_unfold_endpoint(req: web::Json<SheetPartRequest>) -> HttpResponse {
+async fn byebut_sheet_unfold_endpoint(req: web::Json<SheetPartRequest>) -> HttpResponse {
     match sheet_unfold(&req) {
         Ok(result) => {
             tracing::info!("Sheet unfold: {}", req.part.name);
@@ -1608,7 +1608,7 @@ async fn viczx_sheet_unfold_endpoint(req: web::Json<SheetPartRequest>) -> HttpRe
     }
 }
 
-async fn viczx_sheet_fold_endpoint(req: web::Json<SheetPartRequest>) -> HttpResponse {
+async fn byebut_sheet_fold_endpoint(req: web::Json<SheetPartRequest>) -> HttpResponse {
     match sheet_fold(&req) {
         Ok(result) => {
             tracing::info!("Sheet fold: {}", req.part.name);
@@ -1748,17 +1748,17 @@ async fn main() -> std::io::Result<()> {
                     .route("/stock/ingest", web::post().to(stock_library_endpoint))
                     .route("/templates", web::post().to(templates_endpoint))
                     .route("/3d-generate", web::post().to(three_d_gen_endpoint))
-                    .route("/viczx-sculpt", web::post().to(viczx_sculpt_endpoint))
-                    .route("/viczx-templates", web::post().to(viczx_templates_endpoint))
-                    .route("/viczx-textures", web::post().to(viczx_textures_endpoint))
-                    .route("/viczx-scene", web::post().to(viczx_scene_endpoint))
-                    .route("/viczx-cad", web::post().to(viczx_cad_endpoint))
-                    .route("/viczx-fem/materials", web::post().to(viczx_fem_materials_endpoint))
-                    .route("/viczx-fem/check", web::post().to(viczx_fem_check_endpoint))
-                    .route("/viczx-sheet/materials", web::post().to(viczx_sheet_materials_endpoint))
-                    .route("/viczx-sheet/bend", web::post().to(viczx_sheet_bend_endpoint))
-                    .route("/viczx-sheet/unfold", web::post().to(viczx_sheet_unfold_endpoint))
-                    .route("/viczx-sheet/fold", web::post().to(viczx_sheet_fold_endpoint))
+                    .route("/byebut-sculpt", web::post().to(byebut_sculpt_endpoint))
+                    .route("/byebut-templates", web::post().to(byebut_templates_endpoint))
+                    .route("/byebut-textures", web::post().to(byebut_textures_endpoint))
+                    .route("/byebut-scene", web::post().to(byebut_scene_endpoint))
+                    .route("/byebut-cad", web::post().to(byebut_cad_endpoint))
+                    .route("/byebut-fem/materials", web::post().to(byebut_fem_materials_endpoint))
+                    .route("/byebut-fem/check", web::post().to(byebut_fem_check_endpoint))
+                    .route("/byebut-sheet/materials", web::post().to(byebut_sheet_materials_endpoint))
+                    .route("/byebut-sheet/bend", web::post().to(byebut_sheet_bend_endpoint))
+                    .route("/byebut-sheet/unfold", web::post().to(byebut_sheet_unfold_endpoint))
+                    .route("/byebut-sheet/fold", web::post().to(byebut_sheet_fold_endpoint))
                     .route("/character-swap", web::post().to(character_swap_endpoint))
                     .route("/font-generate", web::post().to(font_gen_endpoint))
                     .route("/ic-light", web::post().to(ic_light_endpoint))

@@ -1,12 +1,12 @@
-//! viczx-sculpt FEM — análisis estructural estático (port de sculta-fem v0.6.0)
+//! byebut-sculpt FEM — análisis estructural estático (port de sculta-fem v0.6.0)
 //!
-//! Wrapper sobre el crate `viczx-sculpt-fem`: elementos H8 + solver PCG
+//! Wrapper sobre el crate `byebut-sculpt-fem`: elementos H8 + solver PCG
 //! matrix-free. Devuelve tensiones von Mises, deflexión y factor de seguridad.
 
 use serde::Deserialize;
 use std::path::Path;
-use viczx_sculpt_core::import::import_mesh_bytes;
-use viczx_sculpt_fem::{list_materials, solve_static_fem, FemOptions};
+use byebut_sculpt_core::import::import_mesh_bytes;
+use byebut_sculpt_fem::{list_materials, solve_static_fem, FemOptions};
 
 const ALLOWED_MESH_EXTS: &[&str] = &["stl", "glb", "obj", "3mf"];
 
@@ -20,12 +20,12 @@ pub struct FemCheckRequest {
     pub options: FemOptions,
 }
 
-/// POST /viczx-fem/materials — materiales isótropas built-in.
+/// POST /byebut-fem/materials — materiales isótropas built-in.
 pub fn fem_materials() -> serde_json::Value {
     serde_json::to_value(list_materials()).unwrap_or(serde_json::Value::Null)
 }
 
-/// POST /viczx-fem/check — corre el solver estático sobre un mesh en disco.
+/// POST /byebut-fem/check — corre el solver estático sobre un mesh en disco.
 pub fn fem_check(req: &FemCheckRequest) -> Result<serde_json::Value, String> {
     let path = Path::new(&req.path);
     let ext = path

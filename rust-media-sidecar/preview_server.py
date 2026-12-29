@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
-"""Laboratorio 3D interactivo — sirve outputs/viczx_sculpt y proxea al motor.
+"""Laboratorio 3D interactivo — sirve outputs/byebut_sculpt y proxea al motor.
 
-- Archivos estáticos: todo el directorio outputs/viczx_sculpt (GLB, PNG, .vzs).
+- Archivos estáticos: todo el directorio outputs/byebut_sculpt (GLB, PNG, .vzs).
 - POST /api/eval   {code, unit?, strict?}          -> JSON report del engine
 - POST /api/gen    {code, unit?, fmt: glb|png}     -> bytes del modelo/preview
 - POST /api/save   ?name=foo                        -> guarda GLB/PNG en disco
                     body: bytes crudos + header X-Kind: glb|png
 
-Upstream del motor: VICZX_ENGINE_URL (default http://127.0.0.1:8099).
+Upstream del motor: BYEBUT_ENGINE_URL (default http://127.0.0.1:8099).
 """
 
 import http.server
@@ -20,8 +20,8 @@ import urllib.error
 from urllib.parse import urlparse, parse_qs
 
 PORT = int(os.environ.get("PORT", "8888"))
-DIRECTORY = os.path.join(os.path.dirname(os.path.abspath(__file__)), "outputs", "viczx_sculpt")
-ENGINE = os.environ.get("VICZX_ENGINE_URL", "http://127.0.0.1:8099").rstrip("/")
+DIRECTORY = os.path.join(os.path.dirname(os.path.abspath(__file__)), "outputs", "byebut_sculpt")
+ENGINE = os.environ.get("BYEBUT_ENGINE_URL", "http://127.0.0.1:8099").rstrip("/")
 MAX_SAVE_BYTES = 64 * 1024 * 1024
 SAFE_NAME = re.compile(r"^[A-Za-z0-9_.-]{1,80}$")
 
@@ -83,7 +83,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
         self.wfile.write(data)
 
     def _list_models(self):
-        """Lista archivos .glb en outputs/viczx_sculpt para la UI de recursos."""
+        """Lista archivos .glb en outputs/byebut_sculpt para la UI de recursos."""
         models = []
         try:
             for fname in os.listdir(DIRECTORY):

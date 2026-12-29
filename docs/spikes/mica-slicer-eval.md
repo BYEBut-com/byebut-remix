@@ -7,12 +7,12 @@
 ## Resultado del Clone
 
 ```bash
-cd viczx-sculpt
+cd byebut-sculpt
 git clone --depth 1 https://github.com/steenfeldt/mica-slicer.git spikes/mica-slicer-eval
 ```
 
 - Tamaño: ~1059 archivos, workspace Rust multi-crate
-- Licencia: **AGPL-3.0-only** (más restrictiva que GPL-3.0 de viczx-sculpt)
+- Licencia: **AGPL-3.0-only** (más restrictiva que GPL-3.0 de byebut-sculpt)
 - Estado: Alpha (pre-release), testeado contra PrusaSlicer/OrcaSlicer
 
 ---
@@ -60,17 +60,17 @@ No soporta aún:
 
 | Proyecto | Licencia |
 |----------|----------|
-| viczx-sculpt | GPL-3.0 |
+| byebut-sculpt | GPL-3.0 |
 | mica-slicer | AGPL-3.0-only |
 
-**Implicación**: AGPL-3.0 requiere que cualquier software que deriva (linkea, modifica, o incorpora código de mica-slicer) también sea AGPL-3.0. Sin embargo, **invocar mica-slicer como subprocess CLI** no constituye derivado, por lo que viczx-sculpt puede seguir siendo GPL-3.0.
+**Implicación**: AGPL-3.0 requiere que cualquier software que deriva (linkea, modifica, o incorpora código de mica-slicer) también sea AGPL-3.0. Sin embargo, **invocar mica-slicer como subprocess CLI** no constituye derivado, por lo que byebut-sculpt puede seguir siendo GPL-3.0.
 
 ---
 
 ## Opciones de Integración
 
 ### Opción A: Subprocess CLI (Recomendada)
-- ByeBut/viczx-sculpt invoca `mica slice model.stl` como proceso separado
+- ByeBut/byebut-sculpt invoca `mica slice model.stl` como proceso separado
 - Captura stdout G-code o escribe a archivo temporal
 - Ventajas:
   - Sin contagio de licencia AGPL
@@ -81,11 +81,11 @@ No soporta aún:
   - Dependencia externa (binario `mica` debe estar instalado o bundleado)
 
 ### Opción B: Crate Dependency (No recomendada)
-- Agregar `mica-core` como dependency en `viczx-sculpt-server`
+- Agregar `mica-core` como dependency en `byebut-sculpt-server`
 - Ventajas:
   - Integración tight, sin overhead de proceso
 - Desventajas:
-  - **Contagio de licencia AGPL** → viczx-sculpt tendría que relicenciarse a AGPL-3.0
+  - **Contagio de licencia AGPL** → byebut-sculpt tendría que relicenciarse a AGPL-3.0
   - Complejidad de integración (workspace vs workspace, resolver conflicts)
   - mica-slicer es workspace de 11 crates, no una lib simple
 
@@ -105,18 +105,18 @@ No soporta aún:
 2. CLI `mica slice` acepta STL/3MF y args `--printer`, `--print`, `--filament`
 3. Integración en ByeBut:
    - Endpoint `/v1/print/slice` → recibe GLB/3MF base64 o URL
-   - Convierte a STL (viczx-sculpt ya exporta STL)
+   - Convierte a STL (byebut-sculpt ya exporta STL)
    - Ejecuta `mica slice model.stl --printer X --print Y --filament Z`
    - Devuelve G-code stdout o archivo
-4. Licencia: subprocess no contagia AGPL, viczx-sculpt sigue GPL-3.0
+4. Licencia: subprocess no contagia AGPL, byebut-sculpt sigue GPL-3.0
 
-**Próximo paso (T1.2)**: Implementar endpoint `/v1/print/slice` en `viczx-sculpt-server` con wrapper subprocess a `mica`.
+**Próximo paso (T1.2)**: Implementar endpoint `/v1/print/slice` en `byebut-sculpt-server` con wrapper subprocess a `mica`.
 
 ---
 
 ## Depende de
 
-- Binario `mica` instalado en PATH o bundleado en viczx-sculpt release
+- Binario `mica` instalado en PATH o bundleado en byebut-sculpt release
 - Perfiles de impresora (OrcaSlicer/Prusa) disponibles (mica los descarga on-demand)
 - Impresora física de prueba para validar G-code generado
 

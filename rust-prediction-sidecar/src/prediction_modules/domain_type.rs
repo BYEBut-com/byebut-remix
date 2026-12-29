@@ -101,7 +101,7 @@ pub enum DomainType {
     // Dominio de generación de media (3D, imagen, video)
     /// Métricas de generación de assets 3D/2D: tiempo de generación, calidad
     /// de mesh (vertex/face count), tamaño de archivo, costo computacional.
-    /// Se alimenta vía rust-media-sidecar outcomes (viczx-sculpt, neural gen).
+    /// Se alimenta vía rust-media-sidecar outcomes (byebut-sculpt, neural gen).
     MediaGeneration,
 }
 
@@ -116,7 +116,7 @@ impl DomainType {
             DomainType::Improvement => &["ImprovementDiscoveryAgent"],
             DomainType::Strategy => &["PlanningAgent"],
             DomainType::Valuation => &["GroundTruthAgent"],
-            DomainType::MediaGeneration => &["MediaForgeAgent", "ViczxAgent"],
+            DomainType::MediaGeneration => &["MediaForgeAgent", "ByeButAgent"],
             _ => &[],
         }
     }
@@ -129,7 +129,7 @@ impl DomainType {
             DomainType::Improvement => &["improvement", "improvements", "innovation_scan"],
             DomainType::Strategy => &["strategy", "planning", "roadmap"],
             DomainType::Valuation => &["ground_truth", "valuation"],
-            DomainType::MediaGeneration => &["3d_generation", "image_generation", "video_generation", "viczx_sculpt"],
+            DomainType::MediaGeneration => &["3d_generation", "image_generation", "video_generation", "byebut_sculpt"],
             _ => &[],
         }
     }

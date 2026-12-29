@@ -1,7 +1,7 @@
 //! API endpoint para reportar outcomes de generación de media (3D/2D/video).
 //!
 //! POST /api/v1/prediction/media-generation/outcome
-//! Recibe métricas de rust-media-sidecar (viczx-sculpt, neural gen) y las
+//! Recibe métricas de rust-media-sidecar (byebut-sculpt, neural gen) y las
 //! alimenta al learning engine para predicciones futuras.
 
 use actix_web::{web, HttpResponse, Responder};
@@ -99,7 +99,7 @@ pub async fn post_media_generation_outcome(
 /// Heurística inicial para estimar tiempo de generación (el engine mejorará esto).
 fn estimate_generation_time(input: &MediaGenerationInput) -> f64 {
     let base_time = match input.generator_type.as_str() {
-        "viczx_sculpt" => 50.0,  // CPU procedural: ~50ms base
+        "byebut_sculpt" => 50.0,  // CPU procedural: ~50ms base
         "neural_image" => 2000.0, // GPU image: ~2s
         "neural_video" => 15000.0, // GPU video: ~15s
         _ => 100.0,
@@ -121,8 +121,8 @@ fn estimate_generation_time(input: &MediaGenerationInput) -> f64 {
 fn estimate_quality(input: &MediaGenerationInput) -> f64 {
     let mut score = 70.0; // base optimista
     
-    // viczx-sculpt tiene calidad más predecible
-    if input.generator_type == "viczx_sculpt" {
+    // byebut-sculpt tiene calidad más predecible
+    if input.generator_type == "byebut_sculpt" {
         score += 10.0;
     }
     
@@ -158,9 +158,9 @@ mod tests {
     use super::*;
 
     #[test]
-    fn test_estimate_generation_time_viczx() {
+    fn test_estimate_generation_time_byebut() {
         let input = MediaGenerationInput {
-            generator_type: "viczx_sculpt".to_string(),
+            generator_type: "byebut_sculpt".to_string(),
             complexity_score: 500.0,
             has_cad_precision: false,
             has_organic_curves: false,
@@ -192,7 +192,7 @@ mod tests {
     #[test]
     fn test_estimate_quality() {
         let input = MediaGenerationInput {
-            generator_type: "viczx_sculpt".to_string(),
+            generator_type: "byebut_sculpt".to_string(),
             complexity_score: 600.0,
             has_cad_precision: true,
             has_organic_curves: false,
@@ -202,6 +202,6 @@ mod tests {
         };
         
         let quality = estimate_quality(&input);
-        assert!(quality >= 80.0); // viczx + CAD = alta calidad
+        assert!(quality >= 80.0); // byebut + CAD = alta calidad
     }
 }

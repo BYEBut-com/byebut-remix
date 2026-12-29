@@ -27,7 +27,7 @@ once_cell = "1.19"
 rodio = { version = "0.23", features = ["recording", "wav_output"] }
 hound = "3.5"
 
-# viczx-sculpt add-ons (opt-in crates del fork, path deps directas — sin binarios)
-viczx-sculpt-core = { path = "../viczx-sculpt/crates/viczx-sculpt-core" }
-viczx-sculpt-fem = { path = "../viczx-sculpt/crates/viczx-sculpt-fem" }
-viczx-sculpt-sheet = { path = "../viczx-sculpt/crates/viczx-sculpt-sheet" }
+# byebut-sculpt add-ons (opt-in crates del fork, path deps directas — sin binarios)
+byebut-sculpt-core = { path = "../byebut-sculpt/crates/byebut-sculpt-core" }
+byebut-sculpt-fem = { path = "../byebut-sculpt/crates/byebut-sculpt-fem" }
+byebut-sculpt-sheet = { path = "../byebut-sculpt/crates/byebut-sculpt-sheet" }

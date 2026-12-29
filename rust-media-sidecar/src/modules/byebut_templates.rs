@@ -1,6 +1,6 @@
-//! viczx-sculpt Templates — Motor de templates paramétricos para 50+ formas 3D
+//! byebut-sculpt Templates — Motor de templates paramétricos para 50+ formas 3D
 //!
-//! Genera scripts viczx-sculpt-Pipe desde parámetros estructurados (no prompts naturales).
+//! Genera scripts byebut-sculpt-Pipe desde parámetros estructurados (no prompts naturales).
 //! Soporta: silla, mesa, tetera, lámpara, estante, cama, sofá, puerta, ventana, escalera,
 //! columna, arco, engranaje, caño, tanque, caja, cilindro, botella, taza, plato, bowl,
 //! cuchillo, tenedor, cuchara, libro, lápiz, teléfono, laptop, cámara, reloj, anillo, collar,
@@ -36,7 +36,7 @@ pub enum Material {
 }
 
 impl Material {
-    fn to_viczx_string(&self) -> String {
+    fn to_byebut_string(&self) -> String {
         match self {
             Material::Wood => "wood".to_string(),
             Material::Metal => "metal".to_string(),
@@ -75,7 +75,7 @@ pub struct TemplateRequest {
 #[derive(Debug, Serialize)]
 pub struct TemplateResponse {
     pub template_type: String,
-    pub viczx_script: String,
+    pub byebut_script: String,
     pub dimensions: Dimensions,
     pub material: String,
     pub vertex_estimate: usize,
@@ -201,12 +201,12 @@ fn extract_number_before(text: &str, keyword_pos: usize) -> Option<f32> {
 pub struct TemplateGenerator;
 
 impl TemplateGenerator {
-    /// Genera script viczx-sculpt para un template dado
+    /// Genera script byebut-sculpt para un template dado
     pub fn generate(req: &TemplateRequest) -> Result<TemplateResponse, String> {
         let dims = req.dimensions.clone().unwrap_or_default();
         let material = parse_material(&req.material.clone().unwrap_or_else(|| "plastic".to_string()));
         
-        let viczx_script = match req.template_type.as_str() {
+        let byebut_script = match req.template_type.as_str() {
             "chair" => Self::chair_script(&dims, &material),
             "table" => Self::table_script(&dims, &material),
             "lamp" => Self::lamp_script(&dims, &material),
@@ -261,9 +261,9 @@ impl TemplateGenerator {
 
         Ok(TemplateResponse {
             template_type: req.template_type.clone(),
-            viczx_script,
+            byebut_script,
             dimensions: dims,
-            material: material.to_viczx_string(),
+            material: material.to_byebut_string(),
             vertex_estimate: vertex_est,
             face_estimate: face_est,
         })
@@ -278,7 +278,7 @@ impl TemplateGenerator {
             legs = [box(0.1, 0.1, {}) for x in [0.2, 0.7] for y in [0.2, 0.7]] | mat(\"{}\");\
             back = box({}, 0.1, 0.5) | translate(0, {}, 0.4) | mat(\"{}\");\
             chair = union([seat, back, *legs]) | bevel(0.02) | smooth(1)",
-            w, d, mat.to_viczx_string(), h * 0.9, mat.to_viczx_string(), w * 1.1, d, mat.to_viczx_string()
+            w, d, mat.to_byebut_string(), h * 0.9, mat.to_byebut_string(), w * 1.1, d, mat.to_byebut_string()
         )
     }
 
@@ -290,7 +290,7 @@ impl TemplateGenerator {
             "top = box({}, {}, 0.05) | mat(\"{}\");\
             legs = [box(0.1, 0.1, {}) for x in [0.1, 0.8] for y in [0.1, 0.7]] | mat(\"{}\");\
             table = union([top, *legs]) | bevel(0.01) | smooth(1)",
-            w, d, mat.to_viczx_string(), h * 0.95, mat.to_viczx_string()
+            w, d, mat.to_byebut_string(), h * 0.95, mat.to_byebut_string()
         )
     }
 
@@ -302,7 +302,7 @@ impl TemplateGenerator {
             base = cylinder({}, 0.1) | mat(\"{}\");\
             shade = cone({}, 0.3) | translate(0, 0, {}) | mat(\"{}\");\
             lamp = union([pole, base, shade]) | smooth(1)",
-            r * 0.1, h * 0.8, mat.to_viczx_string(), r * 0.4, mat.to_viczx_string(), r, h * 0.7, mat.to_viczx_string()
+            r * 0.1, h * 0.8, mat.to_byebut_string(), r * 0.4, mat.to_byebut_string(), r, h * 0.7, mat.to_byebut_string()
         )
     }
 
@@ -313,7 +313,7 @@ impl TemplateGenerator {
             "boards = [box({}, 0.2, 0.05) | translate(0, 0, {}*i) for i in range(5)] | mat(\"{}\");\
             frame = box(0.1, 0.2, {}) | translate({}, 0, {}) | mat(\"{}\");\
             shelf = union([*boards, frame]) | bevel(0.01)",
-            w, h / 5.0, mat.to_viczx_string(), h, w / 2.0, h / 2.0, mat.to_viczx_string()
+            w, h / 5.0, mat.to_byebut_string(), h, w / 2.0, h / 2.0, mat.to_byebut_string()
         )
     }
 
@@ -326,7 +326,7 @@ impl TemplateGenerator {
             frame = box({}, {}, 0.1) | mat(\"{}\");\
             legs = [box(0.1, 0.1, {}) for x in [0.2, 0.8] for y in [0.2, 0.8]] | mat(\"{}\");\
             bed = union([mattress, frame, *legs]) | smooth(1)",
-            w, d, h, mat.to_viczx_string(), w * 1.1, d * 1.1, mat.to_viczx_string(), h * 0.5, mat.to_viczx_string()
+            w, d, h, mat.to_byebut_string(), w * 1.1, d * 1.1, mat.to_byebut_string(), h * 0.5, mat.to_byebut_string()
         )
     }
 
@@ -339,28 +339,28 @@ impl TemplateGenerator {
             back = box({}, 0.2, {}) | translate(0, {}, {}) | mat(\"{}\");\
             arms = [box(0.3, {}, {}) for x in [-{}/2.5, {}/2.5]] | mat(\"{}\");\
             sofa = union([seat, back, *arms]) | smooth(1)",
-            w, d, h * 0.4, mat.to_viczx_string(),
-            w * 1.1, h * 0.8, d / 2.0, h * 0.6, mat.to_viczx_string(),
-            d, h * 0.6, w, w, mat.to_viczx_string()
+            w, d, h * 0.4, mat.to_byebut_string(),
+            w * 1.1, h * 0.8, d / 2.0, h * 0.6, mat.to_byebut_string(),
+            d, h * 0.6, w, w, mat.to_byebut_string()
         )
     }
 
     fn sphere_script(dims: &Dimensions, mat: &Material) -> String {
         let r = dims.radius.unwrap_or(30.0) / 100.0;
-        format!("shape = sphere({}) | mat(\"{}\")", r, mat.to_viczx_string())
+        format!("shape = sphere({}) | mat(\"{}\")", r, mat.to_byebut_string())
     }
 
     fn box_script(dims: &Dimensions, mat: &Material) -> String {
         let w = dims.width.unwrap_or(50.0) / 100.0;
         let d = dims.depth.unwrap_or(50.0) / 100.0;
         let h = dims.height.unwrap_or(50.0) / 100.0;
-        format!("shape = box({}, {}, {}) | mat(\"{}\")", w, d, h, mat.to_viczx_string())
+        format!("shape = box({}, {}, {}) | mat(\"{}\")", w, d, h, mat.to_byebut_string())
     }
 
     fn cylinder_script(dims: &Dimensions, mat: &Material) -> String {
         let r = dims.radius.unwrap_or(20.0) / 100.0;
         let h = dims.height.unwrap_or(100.0) / 100.0;
-        format!("shape = cylinder({}, {}) | mat(\"{}\")", r, h, mat.to_viczx_string())
+        format!("shape = cylinder({}, {}) | mat(\"{}\")", r, h, mat.to_byebut_string())
     }
 
     fn bottle_script(dims: &Dimensions, mat: &Material) -> String {
@@ -371,9 +371,9 @@ impl TemplateGenerator {
             neck = cylinder({}, {}) | translate(0, 0, {}) | mat(\"{}\");\
             cap = sphere({}) | translate(0, 0, {}) | mat(\"{}\");\
             bottle = union([body, neck, cap]) | smooth(1)",
-            r, h * 0.8, mat.to_viczx_string(),
-            r * 0.5, h * 0.15, h * 0.75, mat.to_viczx_string(),
-            r * 0.3, h * 0.95, mat.to_viczx_string()
+            r, h * 0.8, mat.to_byebut_string(),
+            r * 0.5, h * 0.15, h * 0.75, mat.to_byebut_string(),
+            r * 0.3, h * 0.95, mat.to_byebut_string()
         )
     }
 
@@ -384,14 +384,14 @@ impl TemplateGenerator {
             "body = cylinder({}, {}) | mat(\"{}\");\
             handle = torus({}, 0.05) | translate({}, 0, {}) | mat(\"{}\");\
             cup = union([body, handle]) | smooth(1)",
-            r, h, mat.to_viczx_string(),
-            r * 1.3, r * 1.5, h / 2.0, mat.to_viczx_string()
+            r, h, mat.to_byebut_string(),
+            r * 1.3, r * 1.5, h / 2.0, mat.to_byebut_string()
         )
     }
 
     fn plate_script(dims: &Dimensions, mat: &Material) -> String {
         let r = dims.radius.unwrap_or(15.0) / 100.0;
-        format!("plate = cylinder({}, 0.02) | mat(\"{}\")", r, mat.to_viczx_string())
+        format!("plate = cylinder({}, 0.02) | mat(\"{}\")", r, mat.to_byebut_string())
     }
 
     fn gear_script(dims: &Dimensions, mat: &Material) -> String {
@@ -399,7 +399,7 @@ impl TemplateGenerator {
         let r = dims.radius.unwrap_or(30.0) / 100.0;
         format!(
             "gear = cylinder({}, 0.1) | gear(teeth={}, module=2) | mat(\"{}\")",
-            r, teeth, mat.to_viczx_string()
+            r, teeth, mat.to_byebut_string()
         )
     }
 
@@ -410,7 +410,7 @@ impl TemplateGenerator {
             "panel = box({}, 0.05, {}) | mat(\"{}\");\
             frame = box({}, 0.1, {}) | mat(\"{}\");\
             door = union([panel, frame]) | bevel(0.01)",
-            w, h, mat.to_viczx_string(), w * 1.05, h * 1.05, mat.to_viczx_string()
+            w, h, mat.to_byebut_string(), w * 1.05, h * 1.05, mat.to_byebut_string()
         )
     }
 
@@ -421,7 +421,7 @@ impl TemplateGenerator {
             "pane = box({}, 0.01, {}) | mat(\"{}\");\
             frame = box({}, 0.1, {}) | mat(\"wood\");\
             window = union([pane, frame])",
-            w, h, mat.to_viczx_string(), w * 1.1, h * 1.1
+            w, h, mat.to_byebut_string(), w * 1.1, h * 1.1
         )
     }
 
@@ -431,14 +431,14 @@ impl TemplateGenerator {
         format!(
             "steps = [box({}, 0.3, 0.2) | translate(0, i*0.3, i*{}) for i in range(10)] | mat(\"{}\");\
             stairs = union([*steps]) | bevel(0.02)",
-            w, h / 10.0, mat.to_viczx_string()
+            w, h / 10.0, mat.to_byebut_string()
         )
     }
 
     fn column_script(dims: &Dimensions, mat: &Material) -> String {
         let r = dims.radius.unwrap_or(30.0) / 100.0;
         let h = dims.height.unwrap_or(300.0) / 100.0;
-        format!("column = cylinder({}, {}) | mat(\"{}\") | smooth(1)", r, h, mat.to_viczx_string())
+        format!("column = cylinder({}, {}) | mat(\"{}\") | smooth(1)", r, h, mat.to_byebut_string())
     }
 
     fn arch_script(dims: &Dimensions, mat: &Material) -> String {
@@ -446,7 +446,7 @@ impl TemplateGenerator {
         format!(
             "outer = torus({}, 0.2) | mat(\"{}\");\
             arch = outer | bevel(0.05)",
-            r, mat.to_viczx_string()
+            r, mat.to_byebut_string()
         )
     }
 
@@ -458,7 +458,7 @@ impl TemplateGenerator {
             "outer = cylinder({}, {}) | mat(\"{}\");\
             inner = cylinder({}, {});\
             pipe = difference([outer, inner])",
-            r, l, mat.to_viczx_string(), r - thickness, l
+            r, l, mat.to_byebut_string(), r - thickness, l
         )
     }
 
@@ -470,7 +470,7 @@ impl TemplateGenerator {
             "body = box({}, {}, {}) | mat(\"{}\");\
             top = box({}, {}, 0.05) | translate(0, 0, {}) | mat(\"{}\");\
             tank = union([body, top]) | bevel(0.02)",
-            w, d, h, mat.to_viczx_string(), w * 1.05, d * 1.05, h, mat.to_viczx_string()
+            w, d, h, mat.to_byebut_string(), w * 1.05, d * 1.05, h, mat.to_byebut_string()
         )
     }
 
@@ -482,10 +482,10 @@ impl TemplateGenerator {
             handle = torus({}, 0.05) | translate(-{}, 0, 0) | rotate(90) | mat(\"{}\");\
             lid = cone({}, 0.05) | translate(0, 0, {}) | mat(\"{}\");\
             kettle = union([body, spout, handle, lid]) | smooth(1)",
-            r, mat.to_viczx_string(),
-            r * 0.5, r * 1.3, mat.to_viczx_string(),
-            r * 0.8, r * 1.3, mat.to_viczx_string(),
-            r * 0.6, r, mat.to_viczx_string()
+            r, mat.to_byebut_string(),
+            r * 0.5, r * 1.3, mat.to_byebut_string(),
+            r * 0.8, r * 1.3, mat.to_byebut_string(),
+            r * 0.6, r, mat.to_byebut_string()
         )
     }
 
@@ -545,7 +545,7 @@ impl TemplateGenerator {
             "base = box({}, {}, 0.02) | mat(\"{}\");\
             screen = box({}, {}, 0.01) | translate(0, 0, 0.1) | mat(\"glass\");\
             laptop = union([base, screen])",
-            w, d, mat.to_viczx_string(), w * 0.95, d * 0.9
+            w, d, mat.to_byebut_string(), w * 0.95, d * 0.9
         )
     }
 
@@ -555,7 +555,7 @@ impl TemplateGenerator {
             "body = box(0.15, 0.1, 0.1) | mat(\"{}\");\
             lens = sphere({}) | translate(0.05, 0, 0.05) | mat(\"glass\");\
             camera = union([body, lens]) | bevel(0.01)",
-            mat.to_viczx_string(), r
+            mat.to_byebut_string(), r
         )
     }
 
@@ -571,7 +571,7 @@ impl TemplateGenerator {
 
     fn ring_script(dims: &Dimensions, mat: &Material) -> String {
         let r = dims.radius.unwrap_or(1.0) / 100.0;
-        format!("ring = torus({}, 0.003) | mat(\"{}\")", r, mat.to_viczx_string())
+        format!("ring = torus({}, 0.003) | mat(\"{}\")", r, mat.to_byebut_string())
     }
 
     fn necklace_script(dims: &Dimensions, mat: &Material) -> String {
@@ -579,13 +579,13 @@ impl TemplateGenerator {
         format!(
             "beads = [sphere({}) | translate({}*i, 0, 0) for i in range(20)] | mat(\"{}\");\
             necklace = union([*beads])",
-            r, 0.03, mat.to_viczx_string()
+            r, 0.03, mat.to_byebut_string()
         )
     }
 
     fn bracelet_script(dims: &Dimensions, mat: &Material) -> String {
         let r = dims.radius.unwrap_or(2.0) / 100.0;
-        format!("bracelet = torus({}, 0.004) | mat(\"{}\")", r, mat.to_viczx_string())
+        format!("bracelet = torus({}, 0.004) | mat(\"{}\")", r, mat.to_byebut_string())
     }
 
     fn crown_script(dims: &Dimensions, mat: &Material) -> String {
@@ -593,7 +593,7 @@ impl TemplateGenerator {
             "base = cylinder(0.05, 0.02) | mat(\"{}\");\
             spikes = [cone(0.02, 0.1) | translate({}*i, 0, 0.02) for i in range(8)] | mat(\"{}\");\
             crown = union([base, *spikes])",
-            mat.to_viczx_string(), 0.04, "gold"
+            mat.to_byebut_string(), 0.04, "gold"
         )
     }
 
@@ -615,7 +615,7 @@ impl TemplateGenerator {
             "face = box({}, 0.1, {}) | mat(\"{}\");\
             rim = box({}, 0.1, {}) | mat(\"metal\");\
             shield = union([face, rim]) | bevel(0.05)",
-            w, h, mat.to_viczx_string(), w * 1.1, h * 1.1
+            w, h, mat.to_byebut_string(), w * 1.1, h * 1.1
         )
     }
 
@@ -626,7 +626,7 @@ impl TemplateGenerator {
             visor = box({}, 0.1, {}) | translate(0, {}, 0) | mat(\"{}\");\
             neck = cylinder({}, 0.1) | translate(0, 0, -{}) | mat(\"{}\");\
             helmet = union([dome, visor, neck])",
-            r, mat.to_viczx_string(), r * 1.5, r * 0.6, r, "metal", r * 0.8, r, mat.to_viczx_string()
+            r, mat.to_byebut_string(), r * 1.5, r * 0.6, r, "metal", r * 0.8, r, mat.to_byebut_string()
         )
     }
 
@@ -649,7 +649,7 @@ impl TemplateGenerator {
             "body = box({}, {}, {}) | mat(\"{}\");\
             wheels = [cylinder(0.3, 0.2) | translate({}, {}, -0.4) for x in [0.3, 0.7] for y in [0.2, 0.8]] | mat(\"rubber\");\
             vehicle = union([body, *wheels])",
-            w, d, h, mat.to_viczx_string(), w, d
+            w, d, h, mat.to_byebut_string(), w, d
         )
     }
 
@@ -660,7 +660,7 @@ impl TemplateGenerator {
             wings = box(1.5, 0.1, 0.2) | translate(0, 0, 0.1) | mat(\"{}\");\
             tail = box(0.3, 0.1, 0.4) | translate(0, 0, {}) | mat(\"{}\");\
             airplane = union([fuselage, wings, tail])",
-            l, mat.to_viczx_string(), mat.to_viczx_string(), l * 0.7, mat.to_viczx_string()
+            l, mat.to_byebut_string(), mat.to_byebut_string(), l * 0.7, mat.to_byebut_string()
         )
     }
 
@@ -672,7 +672,7 @@ impl TemplateGenerator {
             cabin = box({}, {}, 0.3) | translate(0, 0, 0.3) | mat(\"{}\");\
             mast = cylinder(0.05, 1.0) | translate(0, 0, 0.6) | mat(\"wood\");\
             boat = union([hull, cabin, mast])",
-            w, l, mat.to_viczx_string(), w * 0.6, l * 0.3, mat.to_viczx_string()
+            w, l, mat.to_byebut_string(), w * 0.6, l * 0.3, mat.to_byebut_string()
         )
     }
 
@@ -684,7 +684,7 @@ impl TemplateGenerator {
             "base = box({}, {}, {}) | mat(\"{}\");\
             roof = cone({}, 0.3) | translate(0, 0, {}) | mat(\"brick\");\
             building = union([base, roof])",
-            w, d, h, mat.to_viczx_string(), w * 0.6, h
+            w, d, h, mat.to_byebut_string(), w * 0.6, h
         )
     }
 
@@ -697,7 +697,7 @@ impl TemplateGenerator {
             floor = box({}, {}, 0.05) | translate(0, 0, -{}) | mat(\"wood\");\
             ceiling = box({}, {}, 0.05) | translate(0, 0, {}) | mat(\"{}\");\
             room = union([walls, floor, ceiling])",
-            w, d, h, "drywall", w, d, h / 2.0, w, d, h / 2.0, mat.to_viczx_string()
+            w, d, h, "drywall", w, d, h / 2.0, w, d, h / 2.0, mat.to_byebut_string()
         )
     }
 
@@ -717,7 +717,7 @@ impl TemplateGenerator {
             neck = cylinder(0.05, 0.6) | mat(\"wood\");\
             strings = [box(0.001, 0.001, 0.4) | translate({}*i, 0, 0.4) for i in range(6)];\
             instrument = union([body, neck, *strings])",
-            mat.to_viczx_string(), 0.03
+            mat.to_byebut_string(), 0.03
         )
     }
 
@@ -740,7 +740,7 @@ impl TemplateGenerator {
             "torso = box({}, 0.1, {}) | mat(\"{}\");\
             sleeves = [box(0.5, 0.1, {}) | translate({}, 0, 0) for x in [-{}, {}]] | mat(\"{}\");\
             clothing = union([torso, *sleeves])",
-            w, h, mat.to_viczx_string(), h, w / 2.0, w / 2.0, w / 2.0, mat.to_viczx_string()
+            w, h, mat.to_byebut_string(), h, w / 2.0, w / 2.0, w / 2.0, mat.to_byebut_string()
         )
     }
 
@@ -749,7 +749,7 @@ impl TemplateGenerator {
             "primary = sphere(0.1) | mat(\"{}\");\
             accent = sphere(0.05) | translate(0.15, 0, 0) | mat(\"gold\");\
             accessory = union([primary, accent]) | smooth(1)",
-            mat.to_viczx_string()
+            mat.to_byebut_string()
         )
     }
 }
@@ -828,6 +828,6 @@ mod tests {
         assert!(resp.is_ok());
         let r = resp.unwrap();
         assert_eq!(r.template_type, "chair");
-        assert!(r.viczx_script.contains("mat"));
+        assert!(r.byebut_script.contains("mat"));
     }
 }

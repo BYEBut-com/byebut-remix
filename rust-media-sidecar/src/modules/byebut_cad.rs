@@ -1,4 +1,4 @@
-//! viczx-sculpt Parametric CAD — Motor CAD paramétrico para piezas de precisión
+//! byebut-sculpt Parametric CAD — Motor CAD paramétrico para piezas de precisión
 //!
 //! Genera piezas CAD paramétricas (engranajes, caños, soportes, gabinetes) con dimensiones exactas.
 //! Export STEP (B-Rep exacto) para SolidWorks/AutoCAD/Fusion 360.
@@ -142,7 +142,7 @@ pub struct CADGenerationRequest {
 pub struct CADGenerationResponse {
     pub part_name: String,
     pub part_type: String,
-    pub viczx_script: String,
+    pub byebut_script: String,
     pub vertex_count: usize,
     pub face_count: usize,
     pub output_format: String,
@@ -156,7 +156,7 @@ pub struct CADEngine;
 impl CADEngine {
     /// Genera parte CAD desde parámetros
     pub fn generate_part(req: &CADGenerationRequest) -> Result<CADGenerationResponse, String> {
-        let viczx_script = match req.part_type.as_str() {
+        let byebut_script = match req.part_type.as_str() {
             "gear" => Self::generate_gear_script(req)?,
             "pipe" => Self::generate_pipe_script(req)?,
             "support" => Self::generate_support_script(req)?,
@@ -174,7 +174,7 @@ impl CADEngine {
         Ok(CADGenerationResponse {
             part_name: format!("{}_part", req.part_type),
             part_type: req.part_type.clone(),
-            viczx_script,
+            byebut_script,
             vertex_count: vert_est,
             face_count: face_est,
             output_format: req.output_format.clone(),
@@ -496,7 +496,7 @@ mod tests {
         let resp = CADEngine::generate_part(&req);
         assert!(resp.is_ok());
         let r = resp.unwrap();
-        assert!(r.viczx_script.contains("gear"));
+        assert!(r.byebut_script.contains("gear"));
     }
 
     #[test]

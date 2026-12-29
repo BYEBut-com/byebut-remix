@@ -1,7 +1,7 @@
 /**
  * 3D Model Showcase Page
  *
- * Demonstra la integración entre viczx-sculpt (generador 3D) y
+ * Demonstra la integración entre byebut-sculpt (generador 3D) y
  * React Three Fiber viewer (visualización web).
  */
 
@@ -32,7 +32,7 @@ export default function ModelsShowcasePage() {
       id: 'gear-20t',
       title: 'Engranaje de 20 dientes',
       description:
-        'Engranaje métrico module=2 generado por viczx-sculpt (en vivo vía /api/v1/assets/generate)',
+        'Engranaje métrico module=2 generado por byebut-sculpt (en vivo vía /api/v1/assets/generate)',
       glbUrl: '/api/v1/assets/models/002f6755b2c1.glb',
       pngPreviewUrl: '/api/v1/assets/models/002f6755b2c1-preview.png',
       spec: 'units("mm")\ng = gear(20, module=2, h=8, bore=8)',
@@ -64,7 +64,7 @@ part = base | add(arm) | cut(hole)`,
     {
       id: 'cube-20mm',
       title: 'Cubo 20mm',
-      description: 'Primitiva base generada por viczx-sculpt',
+      description: 'Primitiva base generada por byebut-sculpt',
       glbUrl: '/api/v1/assets/models/b037da3c6189.glb',
       pngPreviewUrl: '/api/v1/assets/models/b037da3c6189-preview.png',
       spec: 'units("mm")\ncube = box(20, 20, 20)',
@@ -131,7 +131,7 @@ part = base | add(arm) | cut(hole)`,
             3D Model Showcase
           </h1>
           <p style={{ color: '#666', margin: '0 0 24px 0' }}>
-            Modelos generados por viczx-sculpt, visualizados con React Three Fiber
+            Modelos generados por byebut-sculpt, visualizados con React Three Fiber
           </p>
 
           <Button

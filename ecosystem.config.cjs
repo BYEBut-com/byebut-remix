@@ -105,7 +105,7 @@ module.exports = {
         ...cleanProxyEnv,
         PORT: '3102',
         FRONTEND_URL: 'http://localhost:3100',
-        // El server ejecuta `viczx-sculpt` (binario del motor 3D) por PATH para
+        // El server ejecuta `byebut-sculpt` (binario del motor 3D) por PATH para
         // /api/v1/assets/generate — exponer el dir de binarios del sidecar.
         PATH: [path.join(ROOT, 'rust-media-sidecar', 'bin'), process.env.PATH]
           .filter(Boolean)

@@ -1,7 +1,7 @@
 /**
  * 3D Model Generation Route
  *
- * POST /api/v1/assets/generate — Generar modelos 3D mediante viczx-sculpt
+ * POST /api/v1/assets/generate — Generar modelos 3D mediante byebut-sculpt
  * GET  /api/v1/assets/models/:modelId — Obtener modelo GLB/STL/STEP
  * POST /api/v1/assets/render — Renderizar preview PNG
  */
@@ -30,11 +30,11 @@ const MODELS_DIR = path.join(process.cwd(), '.local-runtime', 'generated-models'
 })();
 
 /**
- * Validar que viczx-sculpt esté disponible
+ * Validar que byebut-sculpt esté disponible
  */
-async function checkViczxSculptAvailable(): Promise<boolean> {
+async function checkByeButSculptAvailable(): Promise<boolean> {
   try {
-    await execAsync('viczx-sculpt --version');
+    await execAsync('byebut-sculpt --version');
     return true;
   } catch {
     return false;
@@ -42,7 +42,7 @@ async function checkViczxSculptAvailable(): Promise<boolean> {
 }
 
 /**
- * Ejecutar viczx-sculpt para generar modelo
+ * Ejecutar byebut-sculpt para generar modelo
  */
 async function generateModel(
   spec: string,
@@ -55,15 +55,15 @@ async function generateModel(
   const outputPath = path.join(MODELS_DIR, `${modelId}.${format}`);
 
   try {
-    // Escribir script viczx-sculpt
+    // Escribir script byebut-sculpt
     await fs.writeFile(tempScriptPath, spec, 'utf8');
 
-    // Ejecutar viczx-sculpt
-    const cmd = `viczx-sculpt eval --unit ${unit} --out "${outputPath}" --strict --critique < "${tempScriptPath}"`;
+    // Ejecutar byebut-sculpt
+    const cmd = `byebut-sculpt eval --unit ${unit} --out "${outputPath}" --strict --critique < "${tempScriptPath}"`;
     const { stdout, stderr } = await execAsync(cmd, { timeout: 30000 });
 
     if (stderr && stderr.includes('error')) {
-      throw new Error(`viczx-sculpt error: ${stderr}`);
+      throw new Error(`byebut-sculpt error: ${stderr}`);
     }
 
     const renderTime = Date.now() - startTime;
@@ -96,7 +96,7 @@ async function generatePreview(
   try {
     await fs.writeFile(tempScriptPath, spec, 'utf8');
 
-    const cmd = `viczx-sculpt eval --unit ${unit} --render "${previewPath}" --view ${view} --scene --strict < "${tempScriptPath}"`;
+    const cmd = `byebut-sculpt eval --unit ${unit} --render "${previewPath}" --view ${view} --scene --strict < "${tempScriptPath}"`;
     await execAsync(cmd, { timeout: 30000 });
 
     await fs.unlink(tempScriptPath).catch(() => {});
@@ -111,16 +111,16 @@ async function generatePreview(
 
 /**
  * POST /api/v1/assets/generate
- * Generate a 3D model from viczx-sculpt specification
+ * Generate a 3D model from byebut-sculpt specification
  */
 router.post('/generate', async (req, res) => {
   try {
-    // Verificar que viczx-sculpt esté disponible
-    const available = await checkViczxSculptAvailable();
+    // Verificar que byebut-sculpt esté disponible
+    const available = await checkByeButSculptAvailable();
     if (!available) {
       return res.status(503).json({
         success: false,
-        error: 'viczx-sculpt is not installed or not in PATH',
+        error: 'byebut-sculpt is not installed or not in PATH',
         installation_guide: '/api/v1/assets/setup',
       });
     }
@@ -286,9 +286,9 @@ router.get('/models/:modelId', async (req, res) => {
  */
 router.post('/render', async (req, res) => {
   try {
-    const available = await checkViczxSculptAvailable();
+    const available = await checkByeButSculptAvailable();
     if (!available) {
-      return res.status(503).json({ error: 'viczx-sculpt not available' });
+      return res.status(503).json({ error: 'byebut-sculpt not available' });
     }
 
     const { spec, unit = 'mm', view = 'iso' } = req.body;
@@ -312,33 +312,33 @@ router.post('/render', async (req, res) => {
 
 /**
  * GET /api/v1/assets/setup
- * Setup guide for viczx-sculpt
+ * Setup guide for byebut-sculpt
  */
 router.get('/setup', (req, res) => {
   res.json({
-    message: 'viczx-sculpt installation guide',
+    message: 'byebut-sculpt installation guide',
     options: [
       {
         name: 'Option A: Download binary (Windows)',
-        url: 'https://github.com/viczx1/viczx-sculpt/releases',
+        url: 'https://github.com/BYEBut-com/byebut-sculpt/releases',
         steps: [
           'Download latest release',
           'Extract to PATH or ~/.cargo/bin/',
-          'Verify: viczx-sculpt --version',
+          'Verify: byebut-sculpt --version',
         ],
       },
       {
         name: 'Option B: Compile from source',
         command:
-          'git clone https://github.com/viczx1/viczx-sculpt.git && cd viczx-sculpt && cargo build --release',
-        binary: 'target/release/viczx-sculpt',
+          'git clone https://github.com/BYEBut-com/byebut-sculpt.git && cd byebut-sculpt && cargo build --release',
+        binary: 'target/release/byebut-sculpt',
       },
       {
         name: 'Option C: NPM package (MCP server)',
-        command: 'npm install -g @viczx1/sculpt-mcp',
+        command: 'npm install -g @byebut/sculpt-mcp',
       },
     ],
-    documentation: 'viczx-sculpt/SETUP.md',
+    documentation: 'byebut-sculpt/SETUP.md',
   });
 });
 
