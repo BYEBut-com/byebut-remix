@@ -1,32 +1,32 @@
 {
-  "generated_at": "2026-12-29T15:06:10.857984Z",
-  "patterns_count": 17,
+  "generated_at": "2026-12-29T15:11:51.071163Z",
+  "patterns_count": 18,
   "patterns": [
     {
       "type": "high_cpu",
       "process": "System Idle Process",
-      "avg_cpu": 439.5137559808612,
+      "avg_cpu": 438.13412604042804,
       "max_cpu": 549.3,
-      "suggestion": "System Idle Process consume mucho CPU (439.5% promedio). Considerar optimizar o limitar."
+      "suggestion": "System Idle Process consume mucho CPU (438.1% promedio). Considerar optimizar o limitar."
     },
     {
       "type": "high_cpu",
       "process": "rust-prediction-sidecar.exe",
-      "avg_cpu": 41.262482946794,
+      "avg_cpu": 41.301492537313436,
       "max_cpu": 117.8,
       "suggestion": "rust-prediction-sidecar.exe consume mucho CPU (41.3% promedio). Considerar optimizar o limitar."
     },
     {
       "type": "high_cpu",
       "process": "vmmem",
-      "avg_cpu": 21.415547703180213,
+      "avg_cpu": 21.4403981264637,
       "max_cpu": 41.1,
       "suggestion": "vmmem consume mucho CPU (21.4% promedio). Considerar optimizar o limitar."
     },
     {
       "type": "high_cpu",
       "process": "System",
-      "avg_cpu": 28.749791666666667,
+      "avg_cpu": 28.71746361746362,
       "max_cpu": 81.4,
       "suggestion": "System consume mucho CPU (28.7% promedio). Considerar optimizar o limitar."
     },
@@ -82,16 +82,23 @@
     {
       "type": "high_cpu",
       "process": "GGnet.exe",
-      "avg_cpu": 51.009803921568626,
+      "avg_cpu": 49.75892857142857,
       "max_cpu": 85.1,
-      "suggestion": "GGnet.exe consume mucho CPU (51.0% promedio). Considerar optimizar o limitar."
+      "suggestion": "GGnet.exe consume mucho CPU (49.8% promedio). Considerar optimizar o limitar."
     },
     {
       "type": "high_cpu",
       "process": "GGNet.exe",
-      "avg_cpu": 14.990625,
+      "avg_cpu": 14.933333333333334,
       "max_cpu": 19.9,
-      "suggestion": "GGNet.exe consume mucho CPU (15.0% promedio). Considerar optimizar o limitar."
+      "suggestion": "GGNet.exe consume mucho CPU (14.9% promedio). Considerar optimizar o limitar."
+    },
+    {
+      "type": "high_cpu",
+      "process": "AggregatorHost.exe",
+      "avg_cpu": 21.0,
+      "max_cpu": 21.0,
+      "suggestion": "AggregatorHost.exe consume mucho CPU (21.0% promedio). Considerar optimizar o limitar."
     },
     {
       "type": "high_ram",
@@ -103,9 +110,9 @@
     {
       "type": "high_ram",
       "process": "vmmem",
-      "avg_ram": 6.554603751836098,
+      "avg_ram": 6.547990870189057,
       "max_ram": 8.781282913766153,
-      "suggestion": "vmmem consume mucha RAM (6.6% promedio). Considerar cerrar o reducir."
+      "suggestion": "vmmem consume mucha RAM (6.5% promedio). Considerar cerrar o reducir."
     },
     {
       "type": "high_ram",
@@ -117,10 +124,10 @@
     {
       "type": "high_ram",
       "process": "GGnet.exe",
-      "avg_ram": 6.811202595031573,
+      "avg_ram": 6.741459747165347,
       "max_ram": 7.940976331100838,
-      "suggestion": "GGnet.exe consume mucha RAM (6.8% promedio). Considerar cerrar o reducir."
+      "suggestion": "GGnet.exe consume mucha RAM (6.7% promedio). Considerar cerrar o reducir."
     }
   ],
-  "summary": "=== Insights del sistema ===\n\u26a0 System Idle Process: CPU alta (439.5% promedio)\n\u26a0 rust-prediction-sidecar.exe: CPU alta (41.3% promedio)\n\u26a0 vmmem: CPU alta (21.4% promedio)\n\u26a0 System: CPU alta (28.7% promedio)\n\u26a0 Kiro.exe: CPU alta (11.6% promedio)\n\u26a0 chrome.exe: CPU alta (15.5% promedio)\n\u26a0 rust-dev-core-gateway.exe: CPU alta (65.0% promedio)\n\u26a0 llama-server.exe: CPU alta (26.9% promedio)\n\u26a0 rustc.exe: CPU alta (24.7% promedio)\n\u26a0 byebut-sidecar.exe: CPU alta (34.7% promedio)\n\u26a0 CompatTelRunner.exe: CPU alta (90.3% promedio)\n\u26a0 GGnet.exe: CPU alta (51.0% promedio)\n\u26a0 GGNet.exe: CPU alta (15.0% promedio)\n\u26a0 llama-server.exe: RAM alta (6.8% promedio)\n\u26a0 vmmem: RAM alta (6.6% promedio)\n\u26a0 rustc.exe: RAM alta (16.5% promedio)\n\u26a0 GGnet.exe: RAM alta (6.8% promedio)"
+  "summary": "=== Insights del sistema ===\n\u26a0 System Idle Process: CPU alta (438.1% promedio)\n\u26a0 rust-prediction-sidecar.exe: CPU alta (41.3% promedio)\n\u26a0 vmmem: CPU alta (21.4% promedio)\n\u26a0 System: CPU alta (28.7% promedio)\n\u26a0 Kiro.exe: CPU alta (11.6% promedio)\n\u26a0 chrome.exe: CPU alta (15.5% promedio)\n\u26a0 rust-dev-core-gateway.exe: CPU alta (65.0% promedio)\n\u26a0 llama-server.exe: CPU alta (26.9% promedio)\n\u26a0 rustc.exe: CPU alta (24.7% promedio)\n\u26a0 byebut-sidecar.exe: CPU alta (34.7% promedio)\n\u26a0 CompatTelRunner.exe: CPU alta (90.3% promedio)\n\u26a0 GGnet.exe: CPU alta (49.8% promedio)\n\u26a0 GGNet.exe: CPU alta (14.9% promedio)\n\u26a0 AggregatorHost.exe: CPU alta (21.0% promedio)\n\u26a0 llama-server.exe: RAM alta (6.8% promedio)\n\u26a0 vmmem: RAM alta (6.5% promedio)\n\u26a0 rustc.exe: RAM alta (16.5% promedio)\n\u26a0 GGnet.exe: RAM alta (6.7% promedio)"
 }
