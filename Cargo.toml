@@ -21,6 +21,10 @@ members = [
 ]
 # Legacy monoliths and uncompilable crates are excluded
 exclude = [
+    # viczx-sculpt es un workspace Rust independiente (fork de Sculta) —
+    # rust-media-sidecar lo consume via path deps; sin exclude, cargo
+    # intenta heredar workspace.package del root y falla.
+    "viczx-sculpt",
 ]
 
 resolver = "2"

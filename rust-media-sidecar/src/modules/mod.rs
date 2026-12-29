@@ -28,4 +28,6 @@ pub mod viczx_templates; // viczx-sculpt parametric templates (50+ shapes, proce
 pub mod viczx_textures; // viczx-sculpt procedural textures (30+ PBR presets, CPU-only)
 pub mod viczx_scene; // viczx-sculpt scene composition (multi-part 3D scenes)
 pub mod viczx_cad; // viczx-sculpt parametric CAD (gears, pipes, supports, export STEP)
+pub mod viczx_fem; // viczx-sculpt FEM (static stress/deflection analysis, port de sculta-fem)
+pub mod viczx_sheet; // viczx-sculpt sheet metal (bend calc, unfold DXF, fold STEP, port de sculta-sheet)
 pub mod tts; // TTS (BSRE audio synthesis)

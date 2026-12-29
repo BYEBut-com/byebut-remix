@@ -49,6 +49,10 @@ use modules::viczx_templates::{TemplateRequest as ViczxTemplateRequest, Template
 use modules::viczx_textures::{TextureSynthesisRequest, TextureSynthesizer};
 use modules::viczx_scene::{SceneCompositionRequest, SceneCompositor};
 use modules::viczx_cad::{CADGenerationRequest, CADEngine};
+use modules::viczx_fem::{fem_check, fem_materials, FemCheckRequest};
+use modules::viczx_sheet::{
+    sheet_bend, sheet_fold, sheet_materials, sheet_unfold, SheetBendRequest, SheetPartRequest,
+};
 use modules::tts::{TTSRequest, synthesize_speech};
 use audio_recorder::AudioRecorder;
 
@@ -1555,6 +1559,68 @@ async fn viczx_cad_endpoint(req: web::Json<CADGenerationRequest>) -> HttpRespons
     }
 }
 
+// === viczx-sculpt FEM + Sheet Metal handlers ===
+
+async fn viczx_fem_materials_endpoint() -> HttpResponse {
+    HttpResponse::Ok().json(fem_materials())
+}
+
+async fn viczx_fem_check_endpoint(req: web::Json<FemCheckRequest>) -> HttpResponse {
+    match fem_check(&req) {
+        Ok(report) => {
+            tracing::info!("FEM check: {} on {}", req.options.material, req.path);
+            HttpResponse::Ok().json(report)
+        }
+        Err(e) => HttpResponse::BadRequest().json(serde_json::json!({
+            "error": "FEM_CHECK_FAILED",
+            "message": e
+        })),
+    }
+}
+
+async fn viczx_sheet_materials_endpoint() -> HttpResponse {
+    HttpResponse::Ok().json(sheet_materials())
+}
+
+async fn viczx_sheet_bend_endpoint(req: web::Json<SheetBendRequest>) -> HttpResponse {
+    match sheet_bend(&req) {
+        Ok(calc) => {
+            tracing::info!("Sheet bend: t={} r={} angle={}", req.thickness, req.inside_radius, req.angle_deg);
+            HttpResponse::Ok().json(calc)
+        }
+        Err(e) => HttpResponse::BadRequest().json(serde_json::json!({
+            "error": "SHEET_BEND_FAILED",
+            "message": e
+        })),
+    }
+}
+
+async fn viczx_sheet_unfold_endpoint(req: web::Json<SheetPartRequest>) -> HttpResponse {
+    match sheet_unfold(&req) {
+        Ok(result) => {
+            tracing::info!("Sheet unfold: {}", req.part.name);
+            HttpResponse::Ok().json(result)
+        }
+        Err(e) => HttpResponse::BadRequest().json(serde_json::json!({
+            "error": "SHEET_UNFOLD_FAILED",
+            "message": e
+        })),
+    }
+}
+
+async fn viczx_sheet_fold_endpoint(req: web::Json<SheetPartRequest>) -> HttpResponse {
+    match sheet_fold(&req) {
+        Ok(result) => {
+            tracing::info!("Sheet fold: {}", req.part.name);
+            HttpResponse::Ok().json(result)
+        }
+        Err(e) => HttpResponse::BadRequest().json(serde_json::json!({
+            "error": "SHEET_FOLD_FAILED",
+            "message": e
+        })),
+    }
+}
+
 // === Main ===
 
 #[actix_web::main]
@@ -1687,6 +1753,12 @@ async fn main() -> std::io::Result<()> {
                     .route("/viczx-textures", web::post().to(viczx_textures_endpoint))
                     .route("/viczx-scene", web::post().to(viczx_scene_endpoint))
                     .route("/viczx-cad", web::post().to(viczx_cad_endpoint))
+                    .route("/viczx-fem/materials", web::post().to(viczx_fem_materials_endpoint))
+                    .route("/viczx-fem/check", web::post().to(viczx_fem_check_endpoint))
+                    .route("/viczx-sheet/materials", web::post().to(viczx_sheet_materials_endpoint))
+                    .route("/viczx-sheet/bend", web::post().to(viczx_sheet_bend_endpoint))
+                    .route("/viczx-sheet/unfold", web::post().to(viczx_sheet_unfold_endpoint))
+                    .route("/viczx-sheet/fold", web::post().to(viczx_sheet_fold_endpoint))
                     .route("/character-swap", web::post().to(character_swap_endpoint))
                     .route("/font-generate", web::post().to(font_gen_endpoint))
                     .route("/ic-light", web::post().to(ic_light_endpoint))
