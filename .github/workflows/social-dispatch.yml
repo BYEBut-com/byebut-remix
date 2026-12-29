@@ -1,0 +1,59 @@
+name: Social Dispatch (Telegram / Discord)
+
+# Workflow manual/seguro para distribución gratuita con UTM.
+# No publica nada hasta que configures los secrets en GitHub:
+#   TELEGRAM_BOT_TOKEN, TELEGRAM_CHANNEL_ID, DISCORD_WEBHOOK_URL, SUBSTACK_RSS_FEED_URL
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'dry-run o send'
+        required: true
+        default: 'dry-run'
+        type: choice
+        options:
+          - dry-run
+          - send
+      title:
+        description: 'Título del anuncio (dejar vacío para usar SUBSTACK_RSS_FEED_URL)'
+        required: false
+        type: string
+      url:
+        description: 'URL o path (ej: /factcheck)'
+        required: false
+        type: string
+      campaign:
+        description: 'Nombre de campaña UTM'
+        required: false
+        default: 'social_dispatch'
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  dispatch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Run social-dispatch
+        env:
+          BYEBUT_PUBLIC_URL: https://byebut.com
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHANNEL_ID: ${{ secrets.TELEGRAM_CHANNEL_ID }}
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          SUBSTACK_RSS_FEED_URL: ${{ secrets.SUBSTACK_RSS_FEED_URL }}
+        run: |
+          ARGS="--campaign ${{ github.event.inputs.campaign }}"
+          if [ -n "${{ github.event.inputs.title }}" ] && [ -n "${{ github.event.inputs.url }}" ]; then
+            ARGS="$ARGS --title \"${{ github.event.inputs.title }}\" --url \"${{ github.event.inputs.url }}\""
+          fi
+          if [ "${{ github.event.inputs.mode }}" = "send" ]; then
+            ARGS="$ARGS --send"
+          else
+            ARGS="$ARGS --dry-run"
+          fi
+          eval node scripts/growth/social-dispatch.mjs $ARGS
