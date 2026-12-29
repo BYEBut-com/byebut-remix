@@ -9782,6 +9782,7 @@ dependencies = [
  "dotenvy",
  "hound",
  "image 0.24.9",
+ "once_cell",
  "rand 0.8.8",
  "reqwest 0.12.28",
  "rodio",
