@@ -48,6 +48,7 @@ import childDevicesRoutes from './childDevices.js';
 import performanceRoutes from './performance.js';
 import schedulesRoutes from './schedules.js';
 import oauthRoutes from './oauth.js';
+import model3dRoutes from './model3d-generation.js';
 import validationRoutes from './validation.js';
 import reportsRoutes from './reports.js';
 import esgUnifiedRoutes from './esg_unified.js';
@@ -588,6 +589,8 @@ export function loadRoutes(app: Express) {
   apiV1Router.use('/speculative', extractJWT(), authenticateUser(), speculativeRoutes);
   // Knowledge Synthesizer (Hybrid RAG + IAEA nuclear knowledge)
   apiV1Router.use('/knowledge', knowledgeSynthesizerRoutes);
+  // 3D Model Generation — viczx-sculpt integration for CAD/3D mesh generation
+  apiV1Router.use('/assets', model3dRoutes);
   // Asset Tracker - Sistema unificado de tracking de activos con gamificación
   apiV1Router.use('/assets', extractJWT(), authenticateUser(), assetTrackerRoutes);
   apiV1Router.use('/video/image', imageGenerationRoutes); // No auth global: tiene propio verifyAuth con dev bypass

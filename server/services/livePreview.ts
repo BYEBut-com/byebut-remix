@@ -13,6 +13,7 @@ import { promises as fs } from 'fs';
 import path from 'path';
 import { logger } from './logger.js';
 import { pool } from './dbPool.js';
+import { assertAllowedCommand, buildSandboxedEnv, resolveSandboxPath } from './sandboxGuard.js';
 
 export interface PreviewServer {
   app_id: string;
@@ -71,13 +72,14 @@ export class LivePreviewManager {
     // Allocate port
     const previewPort = port || this.getNextPort();
 
-    // Create temporary workspace
-    const workspacePath = path.join(process.cwd(), '.preview-workspaces', app_id);
+    // Create temporary workspace (bounded against path traversal)
+    const previewRoot = path.join(process.cwd(), '.preview-workspaces');
+    const workspacePath = resolveSandboxPath(previewRoot, app_id);
     await fs.mkdir(workspacePath, { recursive: true });
 
-    // Write files to workspace
+    // Write files to workspace (each path confined to workspacePath)
     for (const [filepath, content] of Object.entries(files)) {
-      const fullPath = path.join(workspacePath, filepath);
+      const fullPath = resolveSandboxPath(workspacePath, filepath);
       const dir = path.dirname(fullPath);
       await fs.mkdir(dir, { recursive: true });
       await fs.writeFile(fullPath, content as string, 'utf8');
@@ -90,9 +92,11 @@ export class LivePreviewManager {
       await this.runCommand('npm', ['install'], workspacePath);
     }
 
-    // Start Next.js dev server
-    const nextProcess = spawn('npm', ['run', 'dev', '--', '-p', previewPort.toString()], {
+    // Start Next.js dev server with minimal sanitized env
+    const cmd = assertAllowedCommand('npm');
+    const nextProcess = spawn(cmd, ['run', 'dev', '--', '-p', previewPort.toString()], {
       cwd: workspacePath,
+      env: buildSandboxedEnv(process.env, ['PORT']),
       stdio: 'pipe',
       shell: true,
       windowsHide: true,
