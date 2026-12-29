@@ -10,6 +10,8 @@ Comprende **4 módulos Rust** + **1 compositor de escenas** implementados end-to
 2. **viczx-textures** — Sintetizador de texturas procedurales PBR (30+ presets)
 3. **viczx-scene** — Compositor de escenas multi-parte
 4. **viczx-cad** — Motor CAD paramétrico con export STEP
+5. **viczx-fem** — Análisis estructural FEM estático (port de `sculta-fem` upstream)
+6. **viczx-sheet** — Chapas: cálculo de doblez, flat-pattern DXF, fold STEP (port de `sculta-sheet` upstream)
 
 ---
 
@@ -524,7 +526,66 @@ Chequea que todos los parámetros requeridos estén presentes en `parameters`.
 
 ---
 
+## 11. viczx-fem — Análisis estructural (FEM estático)
+
+Port del crate upstream `sculta-fem` (v0.6.0) como path-dependency directa — sin binarios.
+Elementos hexaédricos H8 + solver PCG matrix-free. Devuelve tensión von Mises, deflexión
+máxima y factor de seguridad contra yield del material.
+
+**Endpoints** (scope `/api/v1/media`):
+
+| Método | Ruta | Descripción |
+|--------|------|-------------|
+| POST | `/viczx-fem/materials` | Lista materiales isótropas built-in (E, ν, yield, densidad) |
+| POST | `/viczx-fem/check` | Corre el solver sobre un mesh en disco |
+
+**Request `check`**: `{ "path": "...", "material": "aluminum_6061", "fixed": "min_x", "load_face": "max_x", "force_n": [0,0,-100], "max_grid_cells": 32, "target_safety_factor": 2.0, "displacement_limit_mm": null }`
+
+- `path`: `.stl`/`.glb`/`.obj`/`.3mf`, relativo al cwd del sidecar o absoluto.
+- `fixed`/`load_face`: caras del bounding box (`min_x|max_x|min_y|max_y|min_z|max_z`, también `-x`, `top`, etc.).
+- `force_n`: fuerza total en Newtones `[Fx, Fy, Fz]`.
+- `max_grid_cells`: celdas del lado más largo, 4–48 (default 32).
+
+```bash
+curl -X POST http://127.0.0.1:8083/api/v1/media/viczx-fem/check \
+  -H "Content-Type: application/json" \
+  -d '{"path":"outputs/viczx_sculpt/bracket.glb","material":"aluminum_6061","fixed":"min_x","load_face":"max_z","force_n":[0,0,-250]}'
+```
+
+---
+
+## 12. viczx-sheet — Chapas metálicas
+
+Port del crate upstream `sculta-sheet` (v0.6.0). Cálculo de bend allowance (BA),
+outside setback (OSSB), bend deduction (BD), flat-pattern DXF R12 por capas
+(`CUT`/`HOLE`/`BEND_UP`/`BEND_DOWN`) y sólido analítico watertight.
+
+**Endpoints** (scope `/api/v1/media`):
+
+| Método | Ruta | Descripción |
+|--------|------|-------------|
+| POST | `/viczx-sheet/materials` | Materiales de chapa built-in (K-factor default) |
+| POST | `/viczx-sheet/bend` | `{thickness, inside_radius, angle_deg?, k_factor?}` → BA/OSSB/BD |
+| POST | `/viczx-sheet/unfold` | `{part: SheetPart, out?: "nombre.dxf"}` → flat pattern + DXF |
+| POST | `/viczx-sheet/fold` | `{part: SheetPart, out?: "nombre.step"}` → sólido watertight + export |
+
+**`SheetPart`** (unidades mm): `{name, width, depth, thickness, bend_radius, material?, k_factor?, flanges: [{edge, length, angle_deg?, bend_radius?}], holes: [{x, y, diameter}]}`. `edge` ∈ `north|south|east|west`.
+
+Los `out` se escriben en `outputs/viczx_sheet/` (path traversal bloqueado).
+
+```bash
+curl -X POST http://127.0.0.1:8083/api/v1/media/viczx-sheet/bend \
+  -H "Content-Type: application/json" \
+  -d '{"thickness":1.5,"inside_radius":2.0,"angle_deg":90}'
+```
+
+---
+
 ## Changelog
+
+**2026-12-29 (v1.1)**
+- ✅ viczx-fem: análisis FEM estático expuesto vía media-sidecar
+- ✅ viczx-sheet: bend/unfold DXF/fold STEP expuesto vía media-sidecar
 
 **2026-12-27 (v1.0)**
 - ✅ Implementación end-to-end de 4 módulos viczx

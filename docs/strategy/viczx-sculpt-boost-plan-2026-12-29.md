@@ -1,7 +1,7 @@
 # Motor 3D (viczx-sculpt) — Plan de potenciación
 
 **Fecha**: 2026-12-29 (UYT)
-**Estado**: ✅ PLAN + TOP-1 IMPLEMENTADO (viczx-sculpt-fem + viczx-sculpt-sheet portados)
+**Estado**: ✅ PLAN + TOP-1 + PASO 2 IMPLEMENTADOS (fem/sheet portados y expuestos vía media-sidecar)
 **Alcance pedido**: las 4 capas — integración ByeBut, addon 3D printing, core del motor, addon Unreal Engine.
 **Método**: oráculo/predictor (:8087) → scraping GitHub/crates.io/arXiv (research service) → PlanningAgent (:8084, plan_id `cbc82812-53bc-484c-8dd7-fe94b9e403db`) → verificación contra disco.
 
@@ -30,7 +30,7 @@
 | # | Item | Capa | Esfuerzo | Valor |
 |---|------|------|----------|-------|
 | 1 | **Sync selectivo con upstream Sculta**: evaluar cherry-pick de perf passes (BVH4 SIMD, Passes 1-46) y fixes MCP/CLI/export de v0.4.6→v0.6.0. Merge completo NO recomendado (590 commits entrelazados + divergencia propia del fork). | Core | Alto | Alto — upstream triplicó actividad; hay que pisar el drift antes de que crezca. |
-| 2 | **Exponer fem/sheet al producto**: endpoint en rust-media-sidecar (`POST /api/v1/media/viczx-fem`, `/viczx-sheet`) + tools MCP del engine. Hoy son bins sueltos. | Integración ByeBut | Bajo | Alto — cierra el loop hacia el usuario final. |
+| 2 | ✅ **Exponer fem/sheet al producto**: endpoints en rust-media-sidecar como path-deps directas (sin binarios): `POST /api/v1/media/viczx-fem/{materials,check}` + `POST /api/v1/media/viczx-sheet/{materials,bend,unfold,fold}`. Módulos `viczx_fem.rs`/`viczx_sheet.rs`, outputs DXF/STEP en `outputs/viczx_sheet/`. Pendiente: tools MCP del engine (los crates ya tienen modo `mcp` stdio propio). | Integración ByeBut | Bajo | ✅ hecho 2026-12-29 |
 | 3 | **Parser NL → templates** (la pieza que falta de la integración): regex/rules sobre `viczx_templates.rs` para prompts tipo "silla de madera 60cm". | Integración ByeBut | Medio | Alto — es lo que falta para el flujo prompt→GLB sin LLM. |
 | 4 | **Print Tier 2**: nesting 2D de placas + dovetails auto-split + PIP hinges (`contribute/viczx-sculpt-print.md`). | 3D printing | Alto | Medio-Alto — Milestone #2 upstream. |
 | 5 | **B-rep real vía crates ecosistema**: spike de `haecceity`/`ogeom-*`/`meshbrep` para import STEP→mesh o mejora del `viczx-sculpt-cad`. Alternativa a reescribir el kernel. | Core | Medio | Medio — research antes de comprometer. |
