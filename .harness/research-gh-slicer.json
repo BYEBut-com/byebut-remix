@@ -1,0 +1,73 @@
+{
+  "cache_hit": false,
+  "corroboration": {
+    "category_coverage": { "academic": 1 },
+    "providers_consulted": 3,
+    "shared_identifiers": [],
+    "sources_with_data": 1
+  },
+  "depth": "fast",
+  "findings": [
+    "arxiv_papers_found: 5",
+    "arxiv_paper: \"Neural Slicer for Multi-Axis 3D Printing\" (2024-04-23) — We introduce a novel neural network-based computational pipeline as a representation-agnostic slicer for multi-axis 3D printing. This advanced slicer can work on models with diverse representations and intricate topology [http://arxiv.org/abs/2404.15061v2]",
+    "arxiv_paper: \"Quantum Printing and Erasure: Structured-Light Manipulation of Skyrmions\" (2026-12-23) — Light-matter interaction imprints optical spin (SAM) and orbital angular momentum (OAM) onto the magnetic order, nucleating skyrmions even in the absence of chiral interactions. This process exemplifies quantum printing, [http://arxiv.org/abs/2612.38747v1]",
+    "arxiv_paper: \"Modeling of non-planar slicer for improved surface quality in material extrusion 3D printing\" (2024-11-11) — This paper introduces an algorithm to generate a 3D extruder path, combining classic planar and non-planar layers to enhance the surface quality and accuracy of complex 3D printed parts. Material extrusion 3D printing, d [http://arxiv.org/abs/2411.07225v1]",
+    "arxiv_paper: \"Slicer Networks\" (2024-01-18) — In medical imaging, scans often reveal objects with varied contrasts but consistent internal intensities or textures. This characteristic enables the use of low-frequency approximations for tasks such as segmentation and [http://arxiv.org/abs/2401.09833v1]",
+    "arxiv_paper: \"Functionally Grading the Slicing Process by Compiling Design Intent into Slicer Projects\" (2026-07-28) — Functional gradients control part behavior by varying structure, material, or process conditions across an object. Yet functionally graded fabrication is usually framed as grading geometry or material distribution rather [http://arxiv.org/abs/2607.25326v1]"
+  ],
+  "plan": ["github_repos", "github_readmes", "arxiv"],
+  "plan_tier": "open",
+  "provider_matrix": [
+    {
+      "category": "dev",
+      "latency_ms": 436,
+      "name": "GitHub Search API",
+      "provider": "github_repos",
+      "results": 0,
+      "status": "empty",
+      "tier": "primary"
+    },
+    {
+      "category": "dev",
+      "latency_ms": 413,
+      "name": "GitHub READMEs",
+      "provider": "github_readmes",
+      "results": 0,
+      "status": "empty",
+      "tier": "primary"
+    },
+    {
+      "category": "academic",
+      "latency_ms": 604,
+      "name": "arXiv API",
+      "provider": "arxiv",
+      "results": 6,
+      "status": "ok",
+      "tier": "primary"
+    }
+  ],
+  "query": "3d printing slicer features DFM nesting",
+  "sources": [
+    {
+      "category": "academic",
+      "data_points": [
+        "arxiv_papers_found: 5",
+        "arxiv_paper: \"Neural Slicer for Multi-Axis 3D Printing\" (2024-04-23) — We introduce a novel neural network-based computational pipeline as a representation-agnostic slicer for multi-axis 3D printing. This advanced slicer can work on models with diverse representations and intricate topology [http://arxiv.org/abs/2404.15061v2]",
+        "arxiv_paper: \"Quantum Printing and Erasure: Structured-Light Manipulation of Skyrmions\" (2026-12-23) — Light-matter interaction imprints optical spin (SAM) and orbital angular momentum (OAM) onto the magnetic order, nucleating skyrmions even in the absence of chiral interactions. This process exemplifies quantum printing, [http://arxiv.org/abs/2612.38747v1]",
+        "arxiv_paper: \"Modeling of non-planar slicer for improved surface quality in material extrusion 3D printing\" (2024-11-11) — This paper introduces an algorithm to generate a 3D extruder path, combining classic planar and non-planar layers to enhance the surface quality and accuracy of complex 3D printed parts. Material extrusion 3D printing, d [http://arxiv.org/abs/2411.07225v1]",
+        "arxiv_paper: \"Slicer Networks\" (2024-01-18) — In medical imaging, scans often reveal objects with varied contrasts but consistent internal intensities or textures. This characteristic enables the use of low-frequency approximations for tasks such as segmentation and [http://arxiv.org/abs/2401.09833v1]",
+        "arxiv_paper: \"Functionally Grading the Slicing Process by Compiling Design Intent into Slicer Projects\" (2026-07-28) — Functional gradients control part behavior by varying structure, material, or process conditions across an object. Yet functionally graded fabrication is usually framed as grading geometry or material distribution rather [http://arxiv.org/abs/2607.25326v1]"
+      ],
+      "is_validated": true,
+      "latency_ms": 604,
+      "name": "arXiv API",
+      "provider": "arxiv",
+      "retrieval_date": "2026-12-29T14:38:48.898143900Z",
+      "tier": "primary",
+      "url": "https://export.arxiv.org/api/query?search_query=all:printing%20slicer%20features%20dfm%20nesting&start=0&max_results=5"
+    }
+  ],
+  "sources_retrieved": 1,
+  "status": "ok",
+  "timestamp": "2026-12-29T14:38:48.902371300+00:00"
+}

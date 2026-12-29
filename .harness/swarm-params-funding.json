@@ -1,0 +1,18 @@
+{
+  "task_type": "code_generation",
+  "instruction": "Crear UNICO archivo: rust-prediction-sidecar/src/api/oracles/finance_binance_funding.rs — oracle finance_binance_funding segun spec docs/specs/2026-12-27-binance-funding-oracle.md (leer spec completa primero, esta en evidence_files). Copiar estructura exacta de finance_binance_breadth.rs (evidence_files): struct FinanceBinanceFunding, impl Oracle trait completo (predict/pending/resolve/scalar_dim/scalar_prediction segun trait), helpers fetch_funding_pct + parseo puros y testeables, tests #[cfg(test)] al final del archivo. Endpoint Binance futures: GET https://fapi.binance.com/fapi/v1/premiumIndex?symbol=BTCUSDT -> lastFundingRate. Scalar = nivel funding_pct = lastFundingRate*100 (NO retorno porcentual). reference_value = funding_pct al momento de predecir; resolve devuelve el valor absoluto actual; scalar_prediction = Some(pending.reference_value) (persistencia). Un solo PredictionSpec key=\"funding_btc\". Env vars BYEBUT_BINANCE_FUNDING_* con defaults sensatos (delay 3600s, timeout 10s). NO tocar ningun otro archivo. NO agregar dependencias (solo reqwest/serde_json/tokio ya usados por el crate). Reportar: archivo escrito, tests agregados, y resultado esperado de cargo test.",
+  "allowed_files": [
+    {
+      "path": "rust-prediction-sidecar/src/api/oracles/finance_binance_funding.rs",
+      "mode": "Create"
+    }
+  ],
+  "evidence_files": [
+    "docs/specs/2026-12-27-binance-funding-oracle.md",
+    "rust-prediction-sidecar/src/api/oracles/finance_binance_breadth.rs"
+  ],
+  "language": "rust",
+  "natural_language": "es",
+  "nervio_intent": "write",
+  "write_paths": ["rust-prediction-sidecar/src/api/oracles/finance_binance_funding.rs"]
+}

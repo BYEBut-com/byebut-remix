@@ -1,0 +1,82 @@
+{
+  "cache_hit": false,
+  "corroboration": {
+    "category_coverage": { "dev": 2 },
+    "providers_consulted": 2,
+    "shared_identifiers": [],
+    "sources_with_data": 2
+  },
+  "depth": "fast",
+  "findings": [
+    "github_repos_found: 154",
+    "github_repo: \"wrong-nebula/sculta\" ★41694 — A 1.2 MB pure-Rust 3D modeling engine for AI agents, an independent alternative to headless Blender: B-rep modeling, CLI, and MCP server",
+    "github_repo: \"jasonsutter87/sketchcraft\" ★375 — SketchCraft: free, open-source SketchUp alternative. Draw an outline. Push/Pull 3D modeler in Rust: desktop app, CLI and MCP server.",
+    "github_repo: \"ShuaixinHuang/sculta-rattle\" ★345 — Sculta is an open-source 3D modeling engine built with Rattle. AI assistants use MCP to design parametric parts, edit models, and check mechanical assemblies for interference.",
+    "github_repo: \"datadrivenconstruction/OpenConstructionDesign\" ★317 — Open-source CAD-BIM editor where you and your AI build the same model with the same 241 tools: desktop, browser, CLI, MCP, IFC in/out, ERP link.",
+    "github_repo: \"chopinregis/CreaBIM\" ★253 — Design-first BIM, modelled like Blender, made for architects. One model for 3D, plans, sections, sheets, schedules, quantities and IFC. Free, open source, offline. By Regis Benoit Brice Nde Tene.",
+    "github_top_repos: 3",
+    "github_readme: \"wrong-nebula/sculta\" (★41694) — # Sculta [![npm version](https://img.shields.io/npm/v/sculta-3d?color=7ae08c&label=npm)](https://www.npmjs.com/package/sculta-3d) [![License: MIT](https://img.shields.io/badge/license-MIT-7ae08c)](LICENSE) **3D modeling for AI agents.** Describe a part in a few lines of text and get a checked 3D model, a preview image and a CAD file. No Blender and no GPU needed. ```bash npx -y sculta-3d eval --out flange.glb --render flange.png <<'EOF' flange = box(4, 2, 0.4) | mat(\"steel\", color=(0.55, 0.68, 0.85), metallic=0.9) | cut(cyl(0.5, 1)) | cut(cyl(0.25, 1), at=[(-1.4,-0.5,0), (-1.4,0.5,0), (1.4,-0.",
+    "github_readme: \"jasonsutter87/sketchcraft\" (★375) — # SketchCraft **Design your home, your furniture and your next project in 3D, for free.** Draw an outline, pull it up into a shape, and keep going. It's quick to learn, it works offline, and it opens your SketchUp files. **Always free. Never freemium. Never paid.** No account, no subscription, no watermark, nothing locked behind an upgrade. Mac, Windows and Linux. [trysketchcraft.com](https://trysketchcraft.com/) ## Download **[Get the latest version](https://github.com/jasonsutter87/sketchcraft/releases/latest)** | Your computer | Download | | --- | --- | | **Mac** (Apple silicon or Intel) | "
+  ],
+  "plan": ["github_repos", "github_readmes"],
+  "plan_tier": "open",
+  "provider_matrix": [
+    {
+      "category": "dev",
+      "latency_ms": 585,
+      "name": "GitHub Search API",
+      "provider": "github_repos",
+      "results": 6,
+      "status": "ok",
+      "tier": "primary"
+    },
+    {
+      "category": "dev",
+      "latency_ms": 1172,
+      "name": "GitHub READMEs",
+      "provider": "github_readmes",
+      "results": 3,
+      "status": "ok",
+      "tier": "primary"
+    }
+  ],
+  "query": "rust cad 3d modeling",
+  "sources": [
+    {
+      "category": "dev",
+      "data_points": [
+        "github_repos_found: 154",
+        "github_repo: \"wrong-nebula/sculta\" ★41694 — A 1.2 MB pure-Rust 3D modeling engine for AI agents, an independent alternative to headless Blender: B-rep modeling, CLI, and MCP server",
+        "github_repo: \"jasonsutter87/sketchcraft\" ★375 — SketchCraft: free, open-source SketchUp alternative. Draw an outline. Push/Pull 3D modeler in Rust: desktop app, CLI and MCP server.",
+        "github_repo: \"ShuaixinHuang/sculta-rattle\" ★345 — Sculta is an open-source 3D modeling engine built with Rattle. AI assistants use MCP to design parametric parts, edit models, and check mechanical assemblies for interference.",
+        "github_repo: \"datadrivenconstruction/OpenConstructionDesign\" ★317 — Open-source CAD-BIM editor where you and your AI build the same model with the same 241 tools: desktop, browser, CLI, MCP, IFC in/out, ERP link.",
+        "github_repo: \"chopinregis/CreaBIM\" ★253 — Design-first BIM, modelled like Blender, made for architects. One model for 3D, plans, sections, sheets, schedules, quantities and IFC. Free, open source, offline. By Regis Benoit Brice Nde Tene."
+      ],
+      "is_validated": true,
+      "latency_ms": 585,
+      "name": "GitHub Search API",
+      "provider": "github_repos",
+      "retrieval_date": "2026-12-29T14:38:46.971974100Z",
+      "tier": "primary",
+      "url": "https://api.github.com/search/repositories?q=rust%20cad%20modeling&sort=stars&order=desc&per_page=5"
+    },
+    {
+      "category": "dev",
+      "data_points": [
+        "github_top_repos: 3",
+        "github_readme: \"wrong-nebula/sculta\" (★41694) — # Sculta [![npm version](https://img.shields.io/npm/v/sculta-3d?color=7ae08c&label=npm)](https://www.npmjs.com/package/sculta-3d) [![License: MIT](https://img.shields.io/badge/license-MIT-7ae08c)](LICENSE) **3D modeling for AI agents.** Describe a part in a few lines of text and get a checked 3D model, a preview image and a CAD file. No Blender and no GPU needed. ```bash npx -y sculta-3d eval --out flange.glb --render flange.png <<'EOF' flange = box(4, 2, 0.4) | mat(\"steel\", color=(0.55, 0.68, 0.85), metallic=0.9) | cut(cyl(0.5, 1)) | cut(cyl(0.25, 1), at=[(-1.4,-0.5,0), (-1.4,0.5,0), (1.4,-0.",
+        "github_readme: \"jasonsutter87/sketchcraft\" (★375) — # SketchCraft **Design your home, your furniture and your next project in 3D, for free.** Draw an outline, pull it up into a shape, and keep going. It's quick to learn, it works offline, and it opens your SketchUp files. **Always free. Never freemium. Never paid.** No account, no subscription, no watermark, nothing locked behind an upgrade. Mac, Windows and Linux. [trysketchcraft.com](https://trysketchcraft.com/) ## Download **[Get the latest version](https://github.com/jasonsutter87/sketchcraft/releases/latest)** | Your computer | Download | | --- | --- | | **Mac** (Apple silicon or Intel) | "
+      ],
+      "is_validated": true,
+      "latency_ms": 1172,
+      "name": "GitHub READMEs",
+      "provider": "github_readmes",
+      "retrieval_date": "2026-12-29T14:38:47.559118400Z",
+      "tier": "primary",
+      "url": "https://api.github.com/search/repositories?q=rust%20cad%20modeling&sort=stars&order=desc&per_page=3"
+    }
+  ],
+  "sources_retrieved": 2,
+  "status": "ok",
+  "timestamp": "2026-12-29T14:38:47.560183900+00:00"
+}

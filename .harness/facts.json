@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-27T15:55:48.739Z",
+  "generated_at": "2026-12-28T07:15:46.838Z",
   "repo": "byebut-remix",
   "routes": {
     "dashboard": [
@@ -95,148 +95,8 @@
     ],
     "ide": ["(raíz)", "[landing-preview]", "[preview]", "[superarita]"]
   },
-  "services": [
-    {
-      "name": "byebut-landing",
-      "port": 3100
-    },
-    {
-      "name": "byebut-api",
-      "port": 3102
-    },
-    {
-      "name": "byebut-sidecar-l1",
-      "port": null
-    },
-    {
-      "name": "byebut-prediction-sidecar",
-      "port": null
-    },
-    {
-      "name": "byebut-media-sidecar",
-      "port": 8083
-    },
-    {
-      "name": "byebut-autonomous-sidecar",
-      "port": null
-    },
-    {
-      "name": "byebut-ws-server",
-      "port": 8085
-    },
-    {
-      "name": "byebut-llm-sidecar",
-      "port": 8092
-    },
-    {
-      "name": "byebut-sidecar-core",
-      "port": 8091
-    },
-    {
-      "name": "byebut-game-dev-sidecar",
-      "port": 8090
-    },
-    {
-      "name": "byebut-dev-gateway",
-      "port": 4040
-    },
-    {
-      "name": "byebut-analytics-engine",
-      "port": 8093
-    },
-    {
-      "name": "byebut-tech-lead",
-      "port": 8094
-    },
-    {
-      "name": "byebut-superarita",
-      "port": 8096
-    },
-    {
-      "name": "byebut-scribe",
-      "port": 8790
-    },
-    {
-      "name": "byebut-agro-sensor-sim",
-      "port": null
-    },
-    {
-      "name": "improvement-auto-apply",
-      "port": null
-    },
-    {
-      "name": "debt-triage",
-      "port": null
-    },
-    {
-      "name": "duo-loop",
-      "port": null
-    },
-    {
-      "name": "debate-dispatch",
-      "port": null
-    },
-    {
-      "name": "debate-gen",
-      "port": null
-    },
-    {
-      "name": "swarm-digest",
-      "port": null
-    },
-    {
-      "name": "swarm-bench",
-      "port": null
-    },
-    {
-      "name": "cohesion-sweep",
-      "port": null
-    },
-    {
-      "name": "kaggle-token-refresh",
-      "port": null
-    },
-    {
-      "name": "knowledge-harvest",
-      "port": null
-    },
-    {
-      "name": "prediction-calibration",
-      "port": null
-    },
-    {
-      "name": "capability-loop",
-      "port": null
-    },
-    {
-      "name": "byebut-improvement-loop",
-      "port": null
-    },
-    {
-      "name": "canonical-sync",
-      "port": null
-    },
-    {
-      "name": "canonical-rotate",
-      "port": null
-    },
-    {
-      "name": "byebut-etl-swarm",
-      "port": null
-    },
-    {
-      "name": "byebut-env-signals",
-      "port": null
-    },
-    {
-      "name": "byebut-deploy",
-      "port": 4041
-    },
-    {
-      "name": "byebut-cloudflared",
-      "port": null
-    }
-  ],
+  "services": [],
+  "services_error": "Unexpected token '}'",
   "agents": [
     "AccessibilityTestAgent",
     "ArgosAgent",
@@ -429,8 +289,10 @@
     "BYEBUT_BG_LIVE",
     "BYEBUT_BG_LIVE_SERVICES",
     "BYEBUT_BILLING_CURRENCY",
+    "BYEBUT_BINANCE_FUNDING_BASE",
     "BYEBUT_BINNING_MIN_SAMPLES",
     "BYEBUT_BINNING_MODE",
+    "BYEBUT_BINNING_STRETCH",
     "BYEBUT_BIO_FEEDER",
     "BYEBUT_BIO_SAMPLE_INTERVAL_SECS",
     "BYEBUT_CALIBRATION_BUCKETS",

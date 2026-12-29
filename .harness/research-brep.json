@@ -1,0 +1,64 @@
+{
+  "cache_hit": false,
+  "corroboration": {
+    "category_coverage": { "dev": 1 },
+    "providers_consulted": 2,
+    "shared_identifiers": [],
+    "sources_with_data": 1
+  },
+  "depth": "fast",
+  "findings": [
+    "crates_found: 5",
+    "crate: \"oxideav-step\" v0.0.8 (16264 downloads, 16264 recientes) — Pure-Rust STEP (ISO 10303-21 / AP242 / AP214 / AP203) B-rep CAD reader — tessellates to an oxideav-mesh3d Scene3D, reusi",
+    "crate: \"meshbrep\" v0.4.0 (15196 downloads, 15196 recientes) — Rebuild an exact B-rep (planes, cylinders, cones, spheres, tori, B-spline surfaces) from a triangle mesh tagged with the",
+    "crate: \"brepkit-io\" v4.12.18 (12713 downloads, 8018 recientes) — Multi-format B-Rep data exchange for brepkit (STEP, IGES, STL, 3MF, OBJ, PLY, glTF)",
+    "crate: \"ogeom-core\" v0.27.0 (9200 downloads, 8749 recientes) — Arenas, entity identity, errors, tolerances and geometric predicates for ogeom",
+    "crate: \"ogeom-math\" v0.27.0 (8991 downloads, 8555 recientes) — Geometric primitives, transforms and B-spline basis machinery"
+  ],
+  "plan": ["crates_io", "github_repos"],
+  "plan_tier": "open",
+  "provider_matrix": [
+    {
+      "category": "dev",
+      "latency_ms": 678,
+      "name": "crates.io",
+      "provider": "crates_io",
+      "results": 6,
+      "status": "ok",
+      "tier": "primary"
+    },
+    {
+      "category": "dev",
+      "latency_ms": 188,
+      "name": "GitHub Search API",
+      "provider": "github_repos",
+      "results": 0,
+      "status": "failed",
+      "tier": "primary"
+    }
+  ],
+  "query": "brep step cad kernel rust",
+  "sources": [
+    {
+      "category": "dev",
+      "data_points": [
+        "crates_found: 5",
+        "crate: \"oxideav-step\" v0.0.8 (16264 downloads, 16264 recientes) — Pure-Rust STEP (ISO 10303-21 / AP242 / AP214 / AP203) B-rep CAD reader — tessellates to an oxideav-mesh3d Scene3D, reusi",
+        "crate: \"meshbrep\" v0.4.0 (15196 downloads, 15196 recientes) — Rebuild an exact B-rep (planes, cylinders, cones, spheres, tori, B-spline surfaces) from a triangle mesh tagged with the",
+        "crate: \"brepkit-io\" v4.12.18 (12713 downloads, 8018 recientes) — Multi-format B-Rep data exchange for brepkit (STEP, IGES, STL, 3MF, OBJ, PLY, glTF)",
+        "crate: \"ogeom-core\" v0.27.0 (9200 downloads, 8749 recientes) — Arenas, entity identity, errors, tolerances and geometric predicates for ogeom",
+        "crate: \"ogeom-math\" v0.27.0 (8991 downloads, 8555 recientes) — Geometric primitives, transforms and B-spline basis machinery"
+      ],
+      "is_validated": true,
+      "latency_ms": 678,
+      "name": "crates.io",
+      "provider": "crates_io",
+      "retrieval_date": "2026-12-29T14:39:18.624188700Z",
+      "tier": "primary",
+      "url": "https://crates.io/api/v1/crates?q=brep%20step%20cad%20kernel%20rust&per_page=5&sort=downloads"
+    }
+  ],
+  "sources_retrieved": 1,
+  "status": "ok",
+  "timestamp": "2026-12-29T14:39:18.625549500+00:00"
+}

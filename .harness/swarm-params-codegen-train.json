@@ -1,0 +1,13 @@
+{
+  "task_type": "code_generation",
+  "instruction": "Crear script Node ESM de diagnóstico: scripts/oracles/binance-breadth-probe.mjs. Debe: (1) hacer GET a https://api.binance.com/api/v3/ticker/24hr con fetch global (timeout 30s via AbortController), (2) filtrar tickers cuyo symbol termine en USDT excluyendo tokens apalancados (contiene UPUSDT, DOWNUSDT, BULLUSDT o BEARUSDT), (3) ordenar por quoteVolume descendente y tomar top N (default 100, flag --top-n), (4) breadth = porcentaje de esos N con priceChangePercent > 0, (5) imprimir por stdout un JSON {breadth, top_n, universe_size, up_count, down_count, flat_count, top_symbols:[{symbol, priceChangePercent} primeros 10], timestamp} — con flag --pretty para formato legible, (6) manejar errores HTTP/red con exit code 1 y mensaje claro en stderr, (7) parsear priceChangePercent y quoteVolume que vienen como strings. Sin dependencias externas. Comentarios de cabecera en español explicando qué mide (amplitud de mercado spot cripto Binance, espejo del oracle finance_binance_breadth del rust-prediction-sidecar). Usar import { parseArgs } from 'node:util' para flags. Español rioplatense en comentarios.",
+  "allowed_files": [{ "path": "scripts/oracles/binance-breadth-probe.mjs", "mode": "Create" }],
+  "evidence_files": [
+    "docs/specs/2026-12-27-binance-breadth-oracle.md",
+    "rust-prediction-sidecar/src/api/oracles/finance_binance_breadth.rs"
+  ],
+  "language": "javascript",
+  "natural_language": "es",
+  "nervio_intent": "write",
+  "write_paths": ["scripts/oracles/binance-breadth-probe.mjs"]
+}

@@ -1,0 +1,47 @@
+{
+  "cache_hit": false,
+  "corroboration": {
+    "category_coverage": {},
+    "providers_consulted": 3,
+    "shared_identifiers": [],
+    "sources_with_data": 0
+  },
+  "depth": "fast",
+  "findings": [],
+  "plan": ["github_repos", "github_readmes", "crates_io"],
+  "plan_tier": "open",
+  "provider_matrix": [
+    {
+      "category": "dev",
+      "latency_ms": 500,
+      "name": "GitHub Search API",
+      "provider": "github_repos",
+      "results": 0,
+      "status": "empty",
+      "tier": "primary"
+    },
+    {
+      "category": "dev",
+      "latency_ms": 428,
+      "name": "GitHub READMEs",
+      "provider": "github_readmes",
+      "results": 0,
+      "status": "empty",
+      "tier": "primary"
+    },
+    {
+      "category": "dev",
+      "latency_ms": 721,
+      "name": "crates.io",
+      "provider": "crates_io",
+      "results": 0,
+      "status": "empty",
+      "tier": "primary"
+    }
+  ],
+  "query": "openusd unreal engine collision hulls LOD lightmap UV",
+  "sources": [],
+  "sources_retrieved": 0,
+  "status": "ok",
+  "timestamp": "2026-12-29T14:42:30.779491500+00:00"
+}

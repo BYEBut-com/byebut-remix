@@ -1,0 +1,107 @@
+{
+  "cache_hit": false,
+  "corroboration": {
+    "category_coverage": { "dev": 3 },
+    "providers_consulted": 3,
+    "shared_identifiers": [],
+    "sources_with_data": 3
+  },
+  "depth": "fast",
+  "findings": [
+    "github_repos_found: 4",
+    "github_repo: \"abstractica-org/JavaCSG\" ★4 — Java Constructive Solid Geometry. Using OpenSCAD as CSG-engine though JavaOpenSCAD.",
+    "github_repo: \"draarivpatel-ui/voxelsynth\" ★1 — Offline voxel and SDF constructive solid geometry CAD and sculpture studio with watertight STL, OBJ, OpenSCAD, and exhibition plate export",
+    "github_repo: \"EDMURO92/OpenSCAD-Parametric-Portfolio\" ★0 — This portfolio showcases parametric CAD models developed using OpenSCAD. The projects demonstrate modular design, use of Constructive Solid Geometry (CSG), and script-based modeling techniques.  Each model is built using reusable parameters and structured logic to allow scalability, adaptability, and efficient design iteration.",
+    "github_repo: \"OpenSCAD-CAD-Core/.github\" ★0 — OpenSCAD is an open-source, script-based 3D CAD modeler for Windows. Creates 3D solid CAD objects using Constructive Solid Geometry (CSG) and 2D outline extrusions with precise parametric code and 3D print mesh exporting.",
+    "github_top_repos: 3",
+    "github_readme: \"abstractica-org/JavaCSG\" (★4) — # JavaCSG JavaCSG is a Java library for modelling 3D-printable parts by constructive solid geometry: 2D and 3D primitives, union, difference, intersection, hull, extrusions, transforms, text, and STL/3MF output, with immutable values throughout. It is the base of the building systems (SmartCubes, the click system) and of the 3D-printed railway's parts. Geometry is computed by [Manifold](https://github.com/elalish/manifold), bundled in the jar, so there is nothing to install; OpenSCAD is available as an optional second backend. This repository belongs to the CSG family in abstractica-org, coord",
+    "github_readme: \"draarivpatel-ui/voxelsynth\" (★1) — # VoxelSynth **Shape. Inspect. Manufacture.** A local CAD studio that turns an editable voxel lattice into useful parts and mathematical sculptures, then checks the geometry before it leaves your browser. [Open the studio](https://aariv.xyz/voxelsynth/) | [Watch the demo video](https://youtu.be/RIDOEoOnkcU) | [Submission story](DEVPOST_SUBMISSION.md) Pick a desk organizer, card vault, cable comb, board fixture or blended SDF sensor dock. Edit it with constructive solid geometry, slice it along any axis, audit its printability, test the surface topology and export STL, OBJ, PLY, OpenSCAD or Mag",
+    "crates_found: 2",
+    "crate: \"csgrs\" v0.20.1 (49935 downloads, 6927 recientes) — Constructive solid geometry (CSG) on meshes using BSP trees in Rust",
+    "crate: \"threers-physics\" v0.1.8 (79 downloads, 68 recientes) — Rigid-body physics for threers — gravity, collisions, joints, scene queries (raycast/shapecast) and inverse kinematics. "
+  ],
+  "plan": ["github_repos", "github_readmes", "crates_io"],
+  "plan_tier": "open",
+  "provider_matrix": [
+    {
+      "category": "dev",
+      "latency_ms": 683,
+      "name": "GitHub Search API",
+      "provider": "github_repos",
+      "results": 5,
+      "status": "ok",
+      "tier": "primary"
+    },
+    {
+      "category": "dev",
+      "latency_ms": 1627,
+      "name": "GitHub READMEs",
+      "provider": "github_readmes",
+      "results": 3,
+      "status": "ok",
+      "tier": "primary"
+    },
+    {
+      "category": "dev",
+      "latency_ms": 669,
+      "name": "crates.io",
+      "provider": "crates_io",
+      "results": 3,
+      "status": "ok",
+      "tier": "primary"
+    }
+  ],
+  "query": "openscad constructive solid geometry csg",
+  "sources": [
+    {
+      "category": "dev",
+      "data_points": [
+        "github_repos_found: 4",
+        "github_repo: \"abstractica-org/JavaCSG\" ★4 — Java Constructive Solid Geometry. Using OpenSCAD as CSG-engine though JavaOpenSCAD.",
+        "github_repo: \"draarivpatel-ui/voxelsynth\" ★1 — Offline voxel and SDF constructive solid geometry CAD and sculpture studio with watertight STL, OBJ, OpenSCAD, and exhibition plate export",
+        "github_repo: \"EDMURO92/OpenSCAD-Parametric-Portfolio\" ★0 — This portfolio showcases parametric CAD models developed using OpenSCAD. The projects demonstrate modular design, use of Constructive Solid Geometry (CSG), and script-based modeling techniques.  Each model is built using reusable parameters and structured logic to allow scalability, adaptability, and efficient design iteration.",
+        "github_repo: \"OpenSCAD-CAD-Core/.github\" ★0 — OpenSCAD is an open-source, script-based 3D CAD modeler for Windows. Creates 3D solid CAD objects using Constructive Solid Geometry (CSG) and 2D outline extrusions with precise parametric code and 3D print mesh exporting."
+      ],
+      "is_validated": true,
+      "latency_ms": 683,
+      "name": "GitHub Search API",
+      "provider": "github_repos",
+      "retrieval_date": "2026-12-29T14:39:01.557348900Z",
+      "tier": "primary",
+      "url": "https://api.github.com/search/repositories?q=openscad%20constructive%20solid%20geometry%20csg&sort=stars&order=desc&per_page=5"
+    },
+    {
+      "category": "dev",
+      "data_points": [
+        "github_top_repos: 3",
+        "github_readme: \"abstractica-org/JavaCSG\" (★4) — # JavaCSG JavaCSG is a Java library for modelling 3D-printable parts by constructive solid geometry: 2D and 3D primitives, union, difference, intersection, hull, extrusions, transforms, text, and STL/3MF output, with immutable values throughout. It is the base of the building systems (SmartCubes, the click system) and of the 3D-printed railway's parts. Geometry is computed by [Manifold](https://github.com/elalish/manifold), bundled in the jar, so there is nothing to install; OpenSCAD is available as an optional second backend. This repository belongs to the CSG family in abstractica-org, coord",
+        "github_readme: \"draarivpatel-ui/voxelsynth\" (★1) — # VoxelSynth **Shape. Inspect. Manufacture.** A local CAD studio that turns an editable voxel lattice into useful parts and mathematical sculptures, then checks the geometry before it leaves your browser. [Open the studio](https://aariv.xyz/voxelsynth/) | [Watch the demo video](https://youtu.be/RIDOEoOnkcU) | [Submission story](DEVPOST_SUBMISSION.md) Pick a desk organizer, card vault, cable comb, board fixture or blended SDF sensor dock. Edit it with constructive solid geometry, slice it along any axis, audit its printability, test the surface topology and export STL, OBJ, PLY, OpenSCAD or Mag"
+      ],
+      "is_validated": true,
+      "latency_ms": 1627,
+      "name": "GitHub READMEs",
+      "provider": "github_readmes",
+      "retrieval_date": "2026-12-29T14:39:02.501362Z",
+      "tier": "primary",
+      "url": "https://api.github.com/search/repositories?q=openscad%20constructive%20solid%20geometry%20csg&sort=stars&order=desc&per_page=3"
+    },
+    {
+      "category": "dev",
+      "data_points": [
+        "crates_found: 2",
+        "crate: \"csgrs\" v0.20.1 (49935 downloads, 6927 recientes) — Constructive solid geometry (CSG) on meshes using BSP trees in Rust",
+        "crate: \"threers-physics\" v0.1.8 (79 downloads, 68 recientes) — Rigid-body physics for threers — gravity, collisions, joints, scene queries (raycast/shapecast) and inverse kinematics. "
+      ],
+      "is_validated": true,
+      "latency_ms": 669,
+      "name": "crates.io",
+      "provider": "crates_io",
+      "retrieval_date": "2026-12-29T14:39:01.544091900Z",
+      "tier": "primary",
+      "url": "https://crates.io/api/v1/crates?q=openscad%20constructive%20solid%20geometry%20csg&per_page=5&sort=downloads"
+    }
+  ],
+  "sources_retrieved": 3,
+  "status": "ok",
+  "timestamp": "2026-12-29T14:39:02.502453+00:00"
+}

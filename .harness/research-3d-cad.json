@@ -1,0 +1,106 @@
+{
+  "cache_hit": false,
+  "corroboration": {
+    "category_coverage": { "academic": 1, "dev": 1 },
+    "providers_consulted": 4,
+    "shared_identifiers": [],
+    "sources_with_data": 2
+  },
+  "depth": "fast",
+  "findings": [
+    "crates_found: 5",
+    "crate: \"ogeom-core\" v0.27.0 (9200 downloads, 8749 recientes) — Arenas, entity identity, errors, tolerances and geometric predicates for ogeom",
+    "crate: \"ogeom-math\" v0.27.0 (8991 downloads, 8555 recientes) — Geometric primitives, transforms and B-spline basis machinery",
+    "crate: \"ogeom-geom\" v0.27.0 (8773 downloads, 8352 recientes) — Parametric curves and surfaces, 2D and 3D, behind adaptor traits",
+    "crate: \"haecceity\" v0.7.6 (8580 downloads, 8580 recientes) — An exact B-rep reader and geometry query library in pure Rust: STEP import, rays, classification, volumes, surface recov",
+    "crate: \"ogeom-topo\" v0.27.0 (8425 downloads, 8026 recientes) — The B-rep data model: shared topology, location chains, orientation, tolerances",
+    "arxiv_papers_found: 5",
+    "arxiv_paper: \"MIRAGE-CAD: Construction-Mediated Multimodal Generation of Executable CAD Programs\" (2026-08-24) — Recovering an executable parametric CAD program from an observed object is fundamentally ambiguous, because the same final geometry can result from different construction procedures. We study this problem from four types [http://arxiv.org/abs/2608.28669v1]",
+    "arxiv_paper: \"CAD-MLLM: Unifying Multimodality-Conditioned CAD Generation With MLLM\" (2024-11-07) — This paper aims to design a unified Computer-Aided Design (CAD) generation system that can easily generate CAD models based on the user's inputs in the form of textual description, images, point clouds, or even a combina [http://arxiv.org/abs/2411.04954v3]",
+    "arxiv_paper: \"Electromagnetic energy calibration of the SoLid detector with horizontal muons\" (2025-07-07) — SoLid is a neutrino experiment at very-short baseline searching for active-to-sterile oscillations of reactor antineutrinos. The detection principle is based on the pairing of two types of solid scintillators: polyvinyl  [http://arxiv.org/abs/2507.05180v4]",
+    "arxiv_paper: \"RustCompCert: A Verified and Verifying Compiler for a Sequential Subset of Rust\" (2026-02-07) — We present our ongoing work on developing an end-to-end verified Rust compiler based on CompCert. It provides two guarantees: one is semantics preservation from Rust to assembly, i.e., the behaviors of source code includ [http://arxiv.org/abs/2602.07455v1]",
+    "arxiv_paper: \"The CCube reconstruction algorithm for the SoLid experiment\" (2024-04-04) — The SoLid experiment is a very-short-baseline experiment aimed at searching for nuclear reactor-produced active to sterile antineutrino oscillations. The detection principle is based on the pairing of two types of solid  [http://arxiv.org/abs/2404.03580v5]"
+  ],
+  "plan": ["github_repos", "github_readmes", "crates_io", "arxiv"],
+  "plan_tier": "open",
+  "provider_matrix": [
+    {
+      "category": "dev",
+      "latency_ms": 415,
+      "name": "GitHub Search API",
+      "provider": "github_repos",
+      "results": 0,
+      "status": "empty",
+      "tier": "primary"
+    },
+    {
+      "category": "dev",
+      "latency_ms": 430,
+      "name": "GitHub READMEs",
+      "provider": "github_readmes",
+      "results": 0,
+      "status": "empty",
+      "tier": "primary"
+    },
+    {
+      "category": "dev",
+      "latency_ms": 727,
+      "name": "crates.io",
+      "provider": "crates_io",
+      "results": 6,
+      "status": "ok",
+      "tier": "primary"
+    },
+    {
+      "category": "academic",
+      "latency_ms": 944,
+      "name": "arXiv API",
+      "provider": "arxiv",
+      "results": 6,
+      "status": "ok",
+      "tier": "primary"
+    }
+  ],
+  "query": "rust CAD kernel constructive solid geometry mesh booleans watertight 3D modeling engine headless",
+  "sources": [
+    {
+      "category": "dev",
+      "data_points": [
+        "crates_found: 5",
+        "crate: \"ogeom-core\" v0.27.0 (9200 downloads, 8749 recientes) — Arenas, entity identity, errors, tolerances and geometric predicates for ogeom",
+        "crate: \"ogeom-math\" v0.27.0 (8991 downloads, 8555 recientes) — Geometric primitives, transforms and B-spline basis machinery",
+        "crate: \"ogeom-geom\" v0.27.0 (8773 downloads, 8352 recientes) — Parametric curves and surfaces, 2D and 3D, behind adaptor traits",
+        "crate: \"haecceity\" v0.7.6 (8580 downloads, 8580 recientes) — An exact B-rep reader and geometry query library in pure Rust: STEP import, rays, classification, volumes, surface recov",
+        "crate: \"ogeom-topo\" v0.27.0 (8425 downloads, 8026 recientes) — The B-rep data model: shared topology, location chains, orientation, tolerances"
+      ],
+      "is_validated": true,
+      "latency_ms": 727,
+      "name": "crates.io",
+      "provider": "crates_io",
+      "retrieval_date": "2026-12-29T14:38:34.646440600Z",
+      "tier": "primary",
+      "url": "https://crates.io/api/v1/crates?q=rust%20cad%20kernel%20constructive%20solid%20geometry%20mesh%20booleans&per_page=5&sort=downloads"
+    },
+    {
+      "category": "academic",
+      "data_points": [
+        "arxiv_papers_found: 5",
+        "arxiv_paper: \"MIRAGE-CAD: Construction-Mediated Multimodal Generation of Executable CAD Programs\" (2026-08-24) — Recovering an executable parametric CAD program from an observed object is fundamentally ambiguous, because the same final geometry can result from different construction procedures. We study this problem from four types [http://arxiv.org/abs/2608.28669v1]",
+        "arxiv_paper: \"CAD-MLLM: Unifying Multimodality-Conditioned CAD Generation With MLLM\" (2024-11-07) — This paper aims to design a unified Computer-Aided Design (CAD) generation system that can easily generate CAD models based on the user's inputs in the form of textual description, images, point clouds, or even a combina [http://arxiv.org/abs/2411.04954v3]",
+        "arxiv_paper: \"Electromagnetic energy calibration of the SoLid detector with horizontal muons\" (2025-07-07) — SoLid is a neutrino experiment at very-short baseline searching for active-to-sterile oscillations of reactor antineutrinos. The detection principle is based on the pairing of two types of solid scintillators: polyvinyl  [http://arxiv.org/abs/2507.05180v4]",
+        "arxiv_paper: \"RustCompCert: A Verified and Verifying Compiler for a Sequential Subset of Rust\" (2026-02-07) — We present our ongoing work on developing an end-to-end verified Rust compiler based on CompCert. It provides two guarantees: one is semantics preservation from Rust to assembly, i.e., the behaviors of source code includ [http://arxiv.org/abs/2602.07455v1]",
+        "arxiv_paper: \"The CCube reconstruction algorithm for the SoLid experiment\" (2024-04-04) — The SoLid experiment is a very-short-baseline experiment aimed at searching for nuclear reactor-produced active to sterile antineutrino oscillations. The detection principle is based on the pairing of two types of solid  [http://arxiv.org/abs/2404.03580v5]"
+      ],
+      "is_validated": true,
+      "latency_ms": 944,
+      "name": "arXiv API",
+      "provider": "arxiv",
+      "retrieval_date": "2026-12-29T14:38:34.863384700Z",
+      "tier": "primary",
+      "url": "https://export.arxiv.org/api/query?search_query=all:rust%20cad%20kernel%20constructive%20solid%20geometry%20mesh%20booleans&start=0&max_results=5"
+    }
+  ],
+  "sources_retrieved": 2,
+  "status": "ok",
+  "timestamp": "2026-12-29T14:38:34.866215500+00:00"
+}

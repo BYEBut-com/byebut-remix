@@ -1,0 +1,120 @@
+{
+  "cache_hit": false,
+  "corroboration": {
+    "category_coverage": { "community": 1, "dev": 2 },
+    "providers_consulted": 4,
+    "shared_identifiers": [],
+    "sources_with_data": 3
+  },
+  "depth": "fast",
+  "findings": [
+    "github_top_repos: 3",
+    "github_readme: \"wrong-nebula/sculta\" (★41694) — # Sculta [![npm version](https://img.shields.io/npm/v/sculta-3d?color=7ae08c&label=npm)](https://www.npmjs.com/package/sculta-3d) [![License: MIT](https://img.shields.io/badge/license-MIT-7ae08c)](LICENSE) **3D modeling for AI agents.** Describe a part in a few lines of text and get a checked 3D model, a preview image and a CAD file. No Blender and no GPU needed. ```bash npx -y sculta-3d eval --out flange.glb --render flange.png <<'EOF' flange = box(4, 2, 0.4) | mat(\"steel\", color=(0.55, 0.68, 0.85), metallic=0.9) | cut(cyl(0.5, 1)) | cut(cyl(0.25, 1), at=[(-1.4,-0.5,0), (-1.4,0.5,0), (1.4,-0.",
+    "github_readme: \"ShuaixinHuang/sculta-rattle\" (★345) — ## 性能对比 · Box benchmarks | **28.1×** | **−14.9%** | **10/10** | | :---: | :---: | :---: | | 盒体生成吞吐量<br>Box throughput | OBJ 批量导出耗时<br>Batch export time | 输出逐字节一致<br>Byte-identical runs | **Sculta Rattle 与原版 Sculta** 在同一台 AMD EPYC 9V74 上使用 rustc 1.85.1 编译，表中耗时取 10 轮中位数。 **Sculta Rattle and original Sculta** were built with rustc 1.85.1 on the same AMD EPYC 9V74 host. Times are medians of ten runs. | 每轮任务 · Workload | Sculta | Sculta Rattle | 结果 · Result | | :--- | ---: | ---: | ---: | | 50 万个盒体 · 500k boxes | 200.33 ms | 7.13 ms | **28.1×** throughput | | 内存格式化 · Format 30k records | 91.38 ms |",
+    "github_repos_found: 16",
+    "github_repo: \"wrong-nebula/sculta\" ★41694 — A 1.2 MB pure-Rust 3D modeling engine for AI agents, an independent alternative to headless Blender: B-rep modeling, CLI, and MCP server",
+    "github_repo: \"ShuaixinHuang/sculta-rattle\" ★345 — Sculta is an open-source 3D modeling engine built with Rattle. AI assistants use MCP to design parametric parts, edit models, and check mechanical assemblies for interference.",
+    "github_repo: \"bharinosha/sculta\" ★332 — sculta is a 1.2 MB pure-Rust 3D modeling engine built for AI agents: scene API, headless rendering path, no heavy dependency chain, MIT licensed.",
+    "github_repo: \"AndreaDev3D/Marmor\" ★92 — Solid modelling for AI agents: a pure-Rust headless 3D engine with CLI, WASM and MCP server. A modified version of Forma (now Sculta).",
+    "github_repo: \"jwawawawwa/Edge-Sculta\" ★3 — EdgeAgentsTools Pure-Rust Headless 3D CAD, Modeling & DFM Engine (Sculta)",
+    "hn_stories_mentioning_topic: 3",
+    "hn_story: \"Scula: 1.2 MB pure-Rust 3D modeling engine, an alternative to headless Blender\" (4 pts)",
+    "hn_story: \"Show HN: 1.2 MB pure-Rust 3D modeling engine\" (3 pts)",
+    "hn_story: \"Pure-Rust 3D modeling engine for AI agents\" (1 pts)"
+  ],
+  "plan": ["github_readmes", "github_repos", "hackernews", "reddit"],
+  "plan_tier": "open",
+  "provider_matrix": [
+    {
+      "category": "dev",
+      "latency_ms": 951,
+      "name": "GitHub READMEs",
+      "provider": "github_readmes",
+      "results": 3,
+      "status": "ok",
+      "tier": "primary"
+    },
+    {
+      "category": "dev",
+      "latency_ms": 561,
+      "name": "GitHub Search API",
+      "provider": "github_repos",
+      "results": 6,
+      "status": "ok",
+      "tier": "primary"
+    },
+    {
+      "category": "community",
+      "latency_ms": 490,
+      "name": "HackerNews Algolia Search",
+      "provider": "hackernews",
+      "results": 4,
+      "status": "ok",
+      "tier": "aggregator"
+    },
+    {
+      "category": "community",
+      "latency_ms": 0,
+      "name": "Reddit Search",
+      "provider": "reddit",
+      "results": 0,
+      "status": "skipped_breaker",
+      "tier": "community"
+    }
+  ],
+  "query": "sculta 3d modeling engine",
+  "sources": [
+    {
+      "category": "dev",
+      "data_points": [
+        "github_top_repos: 3",
+        "github_readme: \"wrong-nebula/sculta\" (★41694) — # Sculta [![npm version](https://img.shields.io/npm/v/sculta-3d?color=7ae08c&label=npm)](https://www.npmjs.com/package/sculta-3d) [![License: MIT](https://img.shields.io/badge/license-MIT-7ae08c)](LICENSE) **3D modeling for AI agents.** Describe a part in a few lines of text and get a checked 3D model, a preview image and a CAD file. No Blender and no GPU needed. ```bash npx -y sculta-3d eval --out flange.glb --render flange.png <<'EOF' flange = box(4, 2, 0.4) | mat(\"steel\", color=(0.55, 0.68, 0.85), metallic=0.9) | cut(cyl(0.5, 1)) | cut(cyl(0.25, 1), at=[(-1.4,-0.5,0), (-1.4,0.5,0), (1.4,-0.",
+        "github_readme: \"ShuaixinHuang/sculta-rattle\" (★345) — ## 性能对比 · Box benchmarks | **28.1×** | **−14.9%** | **10/10** | | :---: | :---: | :---: | | 盒体生成吞吐量<br>Box throughput | OBJ 批量导出耗时<br>Batch export time | 输出逐字节一致<br>Byte-identical runs | **Sculta Rattle 与原版 Sculta** 在同一台 AMD EPYC 9V74 上使用 rustc 1.85.1 编译，表中耗时取 10 轮中位数。 **Sculta Rattle and original Sculta** were built with rustc 1.85.1 on the same AMD EPYC 9V74 host. Times are medians of ten runs. | 每轮任务 · Workload | Sculta | Sculta Rattle | 结果 · Result | | :--- | ---: | ---: | ---: | | 50 万个盒体 · 500k boxes | 200.33 ms | 7.13 ms | **28.1×** throughput | | 内存格式化 · Format 30k records | 91.38 ms |"
+      ],
+      "is_validated": true,
+      "latency_ms": 951,
+      "name": "GitHub READMEs",
+      "provider": "github_readmes",
+      "retrieval_date": "2026-12-29T14:38:59.958034Z",
+      "tier": "primary",
+      "url": "https://api.github.com/search/repositories?q=sculta%20modeling%20engine&sort=stars&order=desc&per_page=3"
+    },
+    {
+      "category": "dev",
+      "data_points": [
+        "github_repos_found: 16",
+        "github_repo: \"wrong-nebula/sculta\" ★41694 — A 1.2 MB pure-Rust 3D modeling engine for AI agents, an independent alternative to headless Blender: B-rep modeling, CLI, and MCP server",
+        "github_repo: \"ShuaixinHuang/sculta-rattle\" ★345 — Sculta is an open-source 3D modeling engine built with Rattle. AI assistants use MCP to design parametric parts, edit models, and check mechanical assemblies for interference.",
+        "github_repo: \"bharinosha/sculta\" ★332 — sculta is a 1.2 MB pure-Rust 3D modeling engine built for AI agents: scene API, headless rendering path, no heavy dependency chain, MIT licensed.",
+        "github_repo: \"AndreaDev3D/Marmor\" ★92 — Solid modelling for AI agents: a pure-Rust headless 3D engine with CLI, WASM and MCP server. A modified version of Forma (now Sculta).",
+        "github_repo: \"jwawawawwa/Edge-Sculta\" ★3 — EdgeAgentsTools Pure-Rust Headless 3D CAD, Modeling & DFM Engine (Sculta)"
+      ],
+      "is_validated": true,
+      "latency_ms": 561,
+      "name": "GitHub Search API",
+      "provider": "github_repos",
+      "retrieval_date": "2026-12-29T14:38:59.568674400Z",
+      "tier": "primary",
+      "url": "https://api.github.com/search/repositories?q=sculta%20modeling%20engine&sort=stars&order=desc&per_page=5"
+    },
+    {
+      "category": "community",
+      "data_points": [
+        "hn_stories_mentioning_topic: 3",
+        "hn_story: \"Scula: 1.2 MB pure-Rust 3D modeling engine, an alternative to headless Blender\" (4 pts)",
+        "hn_story: \"Show HN: 1.2 MB pure-Rust 3D modeling engine\" (3 pts)",
+        "hn_story: \"Pure-Rust 3D modeling engine for AI agents\" (1 pts)"
+      ],
+      "is_validated": true,
+      "latency_ms": 490,
+      "name": "HackerNews Algolia Search",
+      "provider": "hackernews",
+      "retrieval_date": "2026-12-29T14:38:59.497366800Z",
+      "tier": "aggregator",
+      "url": "https://hn.algolia.com/api/v1/search?query=sculta%20modeling%20engine&tags=story&hitsPerPage=5"
+    }
+  ],
+  "sources_retrieved": 3,
+  "status": "ok",
+  "timestamp": "2026-12-29T14:38:59.959133600+00:00"
+}
