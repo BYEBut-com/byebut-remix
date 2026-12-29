@@ -117,7 +117,15 @@ const menuItems: MenuItem[] = [
   },
 ];
 
-function MegaMenu({ items, onNavigate }: { items: SubMenuItem[]; onNavigate: () => void }) {
+function MegaMenu({
+  items,
+  onNavigate,
+  editorial = false,
+}: {
+  items: SubMenuItem[];
+  onNavigate: () => void;
+  editorial?: boolean;
+}) {
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
       {items.map((item) => (
@@ -125,24 +133,48 @@ function MegaMenu({ items, onNavigate }: { items: SubMenuItem[]; onNavigate: () 
           key={item.href + item.label}
           href={item.href}
           onClick={onNavigate}
-          className="flex items-start justify-between gap-3 p-3 rounded-xl hover:bg-zinc-800 transition-colors group"
+          className={`flex items-start justify-between gap-3 p-3 rounded-xl transition-colors group ${
+            editorial ? 'hover:bg-[#EFEBE2]' : 'hover:bg-zinc-800'
+          }`}
         >
           <div className="min-w-0">
-            <div className="text-sm font-semibold text-zinc-100 group-hover:text-emerald-300 transition-colors flex items-center gap-2">
+            <div
+              className={`text-sm font-semibold transition-colors flex items-center gap-2 ${
+                editorial
+                  ? 'text-[#141210] group-hover:text-[#E8451E]'
+                  : 'text-zinc-100 group-hover:text-emerald-300'
+              }`}
+            >
               {item.label}
               {item.tag && (
-                <span className="text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-400/25">
+                <span
+                  className={`text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded border ${
+                    editorial
+                      ? 'bg-[#E8451E]/10 text-[#E8451E] border-[#E8451E]/25'
+                      : 'bg-emerald-500/15 text-emerald-300 border-emerald-400/25'
+                  }`}
+                >
                   {item.tag}
                 </span>
               )}
             </div>
             {item.description && (
-              <div className="text-xs text-zinc-400 mt-0.5 leading-snug">{item.description}</div>
+              <div
+                className={`text-xs mt-0.5 leading-snug ${
+                  editorial ? 'text-[#5C564D]' : 'text-zinc-400'
+                }`}
+              >
+                {item.description}
+              </div>
             )}
           </div>
           <span
             aria-hidden="true"
-            className="text-zinc-600 group-hover:text-emerald-400 group-hover:translate-x-0.5 transition-all text-sm mt-0.5"
+            className={`group-hover:translate-x-0.5 transition-all text-sm mt-0.5 ${
+              editorial
+                ? 'text-[#9C9488] group-hover:text-[#E8451E]'
+                : 'text-zinc-600 group-hover:text-emerald-400'
+            }`}
           >
             →
           </span>
@@ -152,7 +184,8 @@ function MegaMenu({ items, onNavigate }: { items: SubMenuItem[]; onNavigate: () 
   );
 }
 
-export function UnfoldingHeader() {
+export function UnfoldingHeader({ variant = 'dark' }: { variant?: 'dark' | 'editorial' } = {}) {
+  const editorial = variant === 'editorial';
   const router = useRouter();
   const [activeMenu, setActiveMenu] = useState<string | null>(null);
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -259,11 +292,15 @@ export function UnfoldingHeader() {
 
   return (
     <>
-      <header className="fixed top-0 left-0 right-0 layer-site-header bg-[#09090b]/90 border-b border-zinc-800/80">
+      <header
+        className={`fixed top-0 left-0 right-0 layer-site-header border-b backdrop-blur-md transition-colors ${
+          editorial ? 'bg-[#F6F3EC]/90 border-[#DDD6C8]' : 'bg-[#09090b]/90 border-zinc-800/80'
+        }`}
+      >
         <nav ref={navRef} className="max-w-7xl mx-auto px-4 sm:px-6">
           {/* Grid 1fr/auto/1fr → el nav queda centrado de verdad,
               sin depender del ancho de logo y CTAs. */}
-          <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-4 py-3.5">
+          <div className="flex items-center justify-between md:grid md:grid-cols-[1fr_auto_1fr] gap-4 py-3.5">
             {/* Logo */}
             <div className="justify-self-start">
               <Link
@@ -279,8 +316,15 @@ export function UnfoldingHeader() {
                   className="rounded-xl"
                   priority
                 />
-                <span className="text-[15px] font-display font-bold tracking-tight text-zinc-50 leading-none">
-                  byebut<span className="text-emerald-400">.com</span>
+                <span
+                  className={`text-[15px] font-bold tracking-tight leading-none ${
+                    editorial
+                      ? 'font-editorial text-lg text-[#141210]'
+                      : 'font-display text-zinc-50'
+                  }`}
+                >
+                  byebut
+                  <span className={editorial ? 'text-[#E8451E]' : 'text-emerald-400'}>.com</span>
                 </span>
               </Link>
             </div>
@@ -305,10 +349,18 @@ export function UnfoldingHeader() {
                       aria-haspopup="true"
                       aria-controls={`nav-menu-${item.id}`}
                       onClick={() => setActiveMenu(isOpen ? null : item.id)}
-                      className={`px-4 py-2 text-sm font-medium rounded-lg transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 ${
-                        isOpen
-                          ? 'text-emerald-300 bg-emerald-500/10'
-                          : 'text-zinc-300 hover:text-zinc-100 hover:bg-zinc-800/60'
+                      className={`px-4 py-2 text-sm font-medium rounded-lg transition-all focus-visible:outline-none focus-visible:ring-2 ${
+                        editorial
+                          ? `focus-visible:ring-[#E8451E] ${
+                              isOpen
+                                ? 'text-[#E8451E] bg-[#E8451E]/10'
+                                : 'text-[#2B2723] hover:text-[#141210] hover:bg-[#EFEBE2]'
+                            }`
+                          : `focus-visible:ring-emerald-400 ${
+                              isOpen
+                                ? 'text-emerald-300 bg-emerald-500/10'
+                                : 'text-zinc-300 hover:text-zinc-100 hover:bg-zinc-800/60'
+                            }`
                       }`}
                     >
                       {item.label}
@@ -325,9 +377,17 @@ export function UnfoldingHeader() {
                         id={`nav-menu-${item.id}`}
                         role="region"
                         aria-label={`Menú ${item.label}`}
-                        className={`absolute top-full layer-site-dropdown mt-2 w-[min(440px,calc(100vw-2rem))] bg-zinc-900 border border-zinc-800 rounded-xl shadow-[0_24px_60px_rgba(0,0,0,0.6)] p-3 ${align}`}
+                        className={`absolute top-full layer-site-dropdown mt-2 w-[min(440px,calc(100vw-2rem))] border rounded-2xl p-3 ${align} ${
+                          editorial
+                            ? 'bg-[#FAF8F4] border-[#DDD6C8] shadow-[0_24px_60px_-20px_rgba(20,18,16,0.22)]'
+                            : 'bg-zinc-900 border-zinc-800 shadow-[0_24px_60px_rgba(0,0,0,0.6)]'
+                        }`}
                       >
-                        <MegaMenu items={item.submenu} onNavigate={() => setActiveMenu(null)} />
+                        <MegaMenu
+                          items={item.submenu}
+                          editorial={editorial}
+                          onNavigate={() => setActiveMenu(null)}
+                        />
                       </div>
                     )}
                   </div>
@@ -337,7 +397,11 @@ export function UnfoldingHeader() {
               {/* Precios: link directo, alto intent */}
               <Link
                 href="/pricing"
-                className="px-4 py-2 text-sm font-medium text-zinc-300 hover:text-emerald-300 rounded-lg transition-colors"
+                className={`px-4 py-2 text-sm font-medium rounded-lg transition-colors ${
+                  editorial
+                    ? 'text-[#2B2723] hover:text-[#E8451E]'
+                    : 'text-zinc-300 hover:text-emerald-300'
+                }`}
               >
                 Precios
               </Link>
@@ -345,7 +409,7 @@ export function UnfoldingHeader() {
 
             {/* Auth CTAs + menú usuario + hamburger móvil */}
             <div className="flex items-center gap-2 justify-self-end">
-              <ChronosCommandTrigger compact className="hidden sm:inline-flex" />
+              {!editorial && <ChronosCommandTrigger compact className="hidden sm:inline-flex" />}
               {isAuthenticated ? (
                 <div className="relative hidden sm:block" ref={userMenuRef}>
                   <button
@@ -412,14 +476,22 @@ export function UnfoldingHeader() {
                   <button
                     type="button"
                     onClick={() => openAuth('login')}
-                    className="hidden sm:inline-flex shrink-0 whitespace-nowrap px-3.5 py-2 text-sm font-medium text-zinc-300 hover:text-zinc-100 rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
+                    className={`hidden sm:inline-flex shrink-0 whitespace-nowrap px-3.5 py-2 text-sm font-medium rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 ${
+                      editorial
+                        ? 'text-[#2B2723] hover:text-[#141210] hover:bg-[#EFEBE2] focus-visible:ring-[#E8451E]'
+                        : 'text-zinc-300 hover:text-zinc-100 focus-visible:ring-emerald-400'
+                    }`}
                   >
                     Iniciar Sesión
                   </button>
                   <button
                     type="button"
                     onClick={() => openAuth('register')}
-                    className="hidden sm:inline-flex shrink-0 whitespace-nowrap px-4 py-2 text-sm font-semibold text-zinc-950 rounded-lg bg-emerald-500 hover:bg-emerald-400 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300"
+                    className={`hidden sm:inline-flex shrink-0 whitespace-nowrap px-4 py-2 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 ${
+                      editorial
+                        ? 'text-[#FAF8F4] rounded-full bg-[#E8451E] hover:bg-[#CF3A17] focus-visible:ring-[#E8451E]'
+                        : 'text-zinc-950 rounded-lg bg-emerald-500 hover:bg-emerald-400 focus-visible:ring-emerald-300'
+                    }`}
                   >
                     Crear Cuenta
                   </button>
@@ -430,7 +502,11 @@ export function UnfoldingHeader() {
                 aria-label={mobileOpen ? 'Cerrar menú' : 'Abrir menú'}
                 aria-expanded={mobileOpen}
                 onClick={() => setMobileOpen((v) => !v)}
-                className="md:hidden inline-flex items-center justify-center w-10 h-10 rounded-lg text-zinc-300 hover:text-zinc-100 hover:bg-zinc-800 transition-colors"
+                className={`md:hidden inline-flex items-center justify-center w-10 h-10 rounded-lg transition-colors ${
+                  editorial
+                    ? 'text-[#141210] hover:bg-[#EFEBE2]'
+                    : 'text-zinc-300 hover:text-zinc-100 hover:bg-zinc-800'
+                }`}
               >
                 <svg
                   width="20"
@@ -454,11 +530,21 @@ export function UnfoldingHeader() {
           {/* Menú móvil — dentro de navRef para que el click-afuera no lo
               cierre en mousedown antes de que el link navegue. */}
           {mobileOpen && (
-            <div className="md:hidden border-t border-zinc-800 mt-3 rounded-xl bg-zinc-900">
+            <div
+              className={`md:hidden border-t mt-3 rounded-2xl ${
+                editorial
+                  ? 'border-[#DDD6C8] bg-[#FAF8F4] shadow-[0_24px_60px_-20px_rgba(20,18,16,0.22)]'
+                  : 'border-zinc-800 bg-zinc-900'
+              }`}
+            >
               <div className="max-h-[70vh] overflow-y-auto px-4 py-4 space-y-1">
                 {menuItems.map((group) => (
                   <div key={group.id}>
-                    <div className="px-3 pt-3 pb-1 text-[11px] font-bold uppercase tracking-widest text-emerald-400/80">
+                    <div
+                      className={`px-3 pt-3 pb-1 text-[11px] font-bold uppercase tracking-widest ${
+                        editorial ? 'text-[#E8451E]' : 'text-emerald-400/80'
+                      }`}
+                    >
                       {group.label}
                     </div>
                     {group.submenu.map((item) => (
@@ -466,10 +552,18 @@ export function UnfoldingHeader() {
                         key={item.href + item.label}
                         href={item.href}
                         onClick={() => setMobileOpen(false)}
-                        className="flex items-center justify-between px-3 py-2.5 rounded-lg text-sm text-zinc-300 hover:text-zinc-100 hover:bg-zinc-800 transition-colors"
+                        className={`flex items-center justify-between px-3 py-2.5 rounded-lg text-sm transition-colors ${
+                          editorial
+                            ? 'text-[#2B2723] hover:text-[#141210] hover:bg-[#EFEBE2]'
+                            : 'text-zinc-300 hover:text-zinc-100 hover:bg-zinc-800'
+                        }`}
                       >
                         <span>{item.label}</span>
-                        <span className="text-zinc-600 text-xs">→</span>
+                        <span
+                          className={editorial ? 'text-[#9C9488] text-xs' : 'text-zinc-600 text-xs'}
+                        >
+                          →
+                        </span>
                       </Link>
                     ))}
                   </div>
@@ -477,18 +571,36 @@ export function UnfoldingHeader() {
                 <Link
                   href="/pricing"
                   onClick={() => setMobileOpen(false)}
-                  className="flex items-center justify-between px-3 py-2.5 rounded-lg text-sm font-semibold text-emerald-300 hover:bg-zinc-800 transition-colors"
+                  className={`flex items-center justify-between px-3 py-2.5 rounded-lg text-sm font-semibold transition-colors ${
+                    editorial
+                      ? 'text-[#E8451E] hover:bg-[#EFEBE2]'
+                      : 'text-emerald-300 hover:bg-zinc-800'
+                  }`}
                 >
                   <span>Precios</span>
-                  <span className="text-emerald-400/60 text-xs">→</span>
+                  <span
+                    className={
+                      editorial ? 'text-[#E8451E]/60 text-xs' : 'text-emerald-400/60 text-xs'
+                    }
+                  >
+                    →
+                  </span>
                 </Link>
-                <div className="border-t border-zinc-800/60 mt-2 pt-3 grid grid-cols-2 gap-2">
+                <div
+                  className={`border-t mt-2 pt-3 grid grid-cols-2 gap-2 ${
+                    editorial ? 'border-[#DDD6C8]' : 'border-zinc-800/60'
+                  }`}
+                >
                   {isAuthenticated ? (
                     <>
                       <Link
                         href="/dashboard"
                         onClick={() => setMobileOpen(false)}
-                        className="px-3 py-2.5 text-center text-sm font-medium text-zinc-200 rounded-lg bg-zinc-800 hover:bg-zinc-700 transition-colors"
+                        className={`px-3 py-2.5 text-center text-sm font-medium rounded-full transition-colors ${
+                          editorial
+                            ? 'text-[#141210] bg-[#EFEBE2] hover:bg-[#DDD6C8]'
+                            : 'text-zinc-200 rounded-lg bg-zinc-800 hover:bg-zinc-700'
+                        }`}
                       >
                         Mi Dashboard
                       </Link>
@@ -498,7 +610,7 @@ export function UnfoldingHeader() {
                           setMobileOpen(false);
                           handleLogout();
                         }}
-                        className="px-3 py-2.5 text-center text-sm font-medium text-red-400 rounded-lg bg-red-500/10 hover:bg-red-500/15 transition-colors"
+                        className="px-3 py-2.5 text-center text-sm font-medium text-red-500 rounded-full bg-red-500/10 hover:bg-red-500/15 transition-colors"
                       >
                         Cerrar sesión
                       </button>
@@ -511,7 +623,11 @@ export function UnfoldingHeader() {
                           setMobileOpen(false);
                           openAuth('login');
                         }}
-                        className="px-3 py-2.5 text-center text-sm font-medium text-zinc-200 rounded-lg bg-zinc-800 hover:bg-zinc-700 transition-colors"
+                        className={`px-3 py-2.5 text-center text-sm font-medium transition-colors ${
+                          editorial
+                            ? 'text-[#141210] rounded-full border border-[#C8BFB0] bg-transparent hover:bg-[#EFEBE2]'
+                            : 'text-zinc-200 rounded-lg bg-zinc-800 hover:bg-zinc-700'
+                        }`}
                       >
                         Iniciar Sesión
                       </button>
@@ -521,7 +637,11 @@ export function UnfoldingHeader() {
                           setMobileOpen(false);
                           openAuth('register');
                         }}
-                        className="px-3 py-2.5 text-center text-sm font-semibold text-zinc-950 rounded-lg bg-emerald-500 transition-colors"
+                        className={`px-3 py-2.5 text-center text-sm font-semibold transition-colors ${
+                          editorial
+                            ? 'text-[#FAF8F4] rounded-full bg-[#E8451E] hover:bg-[#CF3A17]'
+                            : 'text-zinc-950 rounded-lg bg-emerald-500'
+                        }`}
                       >
                         Crear Cuenta
                       </button>
@@ -533,11 +653,13 @@ export function UnfoldingHeader() {
           )}
         </nav>
 
-        {/* Barra de progreso de scroll — microinteracción distintiva sutil */}
+        {/* Barra de progreso de scroll — GPU scaleX (sin animar width) */}
         <div
           aria-hidden="true"
-          className="absolute bottom-0 left-0 h-[2px] bg-emerald-500 transition-[width] duration-150 ease-out"
-          style={{ width: `${scrollProgress * 100}%` }}
+          className={`absolute bottom-0 left-0 right-0 h-[2px] origin-left transition-transform duration-150 ease-out ${
+            editorial ? 'bg-[#E8451E]' : 'bg-emerald-500'
+          }`}
+          style={{ transform: `scaleX(${scrollProgress})` }}
         />
       </header>
 
@@ -547,7 +669,11 @@ export function UnfoldingHeader() {
           type="button"
           onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
           aria-label="Volver arriba"
-          className="fixed bottom-6 left-6 z-40 flex items-center justify-center w-12 h-12 rounded-full bg-emerald-600 text-zinc-950 shadow-lg transition-all duration-300 hover:bg-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+          className={`fixed bottom-6 left-6 z-40 flex items-center justify-center w-11 h-11 rounded-full shadow-lg transition-colors duration-200 focus:outline-none focus:ring-2 ${
+            editorial
+              ? 'bg-[#0F0E0D] text-[#F6F3EC] border border-[#2A2622] hover:bg-[#E8451E] hover:border-[#E8451E] focus:ring-[#E8451E]'
+              : 'bg-emerald-600 text-zinc-950 hover:bg-emerald-500 focus:ring-emerald-500'
+          }`}
         >
           <ArrowUp className="w-5 h-5" />
         </button>

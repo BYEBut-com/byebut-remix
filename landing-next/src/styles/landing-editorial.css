@@ -1,0 +1,329 @@
+/**
+ * Landing Editorial v2 — Sistema visual "Editorial Viva + Vitrina Cinética"
+ * Inspiración: calidez editorial de Substack + energía de vitrina viva de Envato.
+ *
+ * Scoped 100% bajo `.landing-editorial` para no alterar `/dashboard/*`, `/ide`
+ * ni `FooterPremium.tsx` (que vive sobre el contenedor `.le-band-obsidian`).
+ */
+
+.landing-editorial {
+  /* Papel Alabastro (superficie protagonista) */
+  --le-paper: #f6f3ec;
+  --le-paper-alt: #efebe2;
+  --le-card: #faf8f4;
+  --le-rule: #ddd6c8;
+  --le-rule-strong: #c8bfb0;
+
+  /* Tinta Carbón */
+  --le-ink: #141210;
+  --le-ink-soft: #2b2723;
+  --le-muted: #5c564d;
+
+  /* Banda Obsidiana (showcase cinético + aterrizaje al footer intacto) */
+  --le-obsidian: #0f0e0d;
+  --le-obsidian-elevated: #171513;
+  --le-obsidian-rule: #2a2622;
+  --le-obsidian-text: #f6f3ec;
+  --le-obsidian-muted: #b0a89c;
+
+  /* Acentos disruptivos (cero negro-esmeralda-violeta) */
+  --le-vermilion: #e8451e;
+  --le-vermilion-hover: #cf3a17;
+  --le-vermilion-soft: rgba(232, 69, 30, 0.1);
+  --le-lime: #b8f53c;
+  --le-lime-ink: #0f0e0d;
+
+  /* Tipografías */
+  --le-font-editorial: var(--font-editorial, 'Fraunces'), Georgia, 'Times New Roman', serif;
+  --le-font-sans: var(--font-dm-sans, 'DM Sans'), system-ui, -apple-system, sans-serif;
+  --le-font-mono: var(--font-mono-jb, 'JetBrains Mono'), ui-monospace, monospace;
+
+  /* Física */
+  --le-ease: cubic-bezier(0.22, 1, 0.36, 1);
+
+  background-color: var(--le-paper);
+  color: var(--le-ink);
+  font-family: var(--le-font-sans);
+  overflow-x: clip;
+  color-scheme: light;
+  scrollbar-color: #c8bfb0 #f6f3ec;
+}
+
+/* Superficies alternadas */
+.le-band-paper {
+  background-color: var(--le-paper);
+  color: var(--le-ink);
+}
+
+.le-band-stone {
+  background-color: var(--le-paper-alt);
+  color: var(--le-ink);
+}
+
+.le-band-obsidian {
+  background-color: var(--le-obsidian);
+  color: var(--le-obsidian-text);
+}
+
+/* Textura táctil de papel muy sutil (sin imágenes externas ni lag de scroll) */
+.le-paper-grain {
+  position: relative;
+}
+
+.le-paper-grain::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.028;
+  background-image: radial-gradient(rgba(20, 18, 16, 0.85) 0.65px, transparent 0.65px);
+  background-size: 5px 5px;
+  z-index: 0;
+}
+
+/* Tipografía editorial Fraunces */
+.font-editorial {
+  font-family: var(--le-font-editorial);
+  font-optical-sizing: auto;
+}
+
+/* Hairlines y selección */
+.landing-editorial ::selection {
+  background-color: rgba(232, 69, 30, 0.18);
+  color: var(--le-ink);
+}
+
+.landing-editorial .le-band-obsidian ::selection {
+  background-color: rgba(184, 245, 60, 0.28);
+  color: var(--le-obsidian-text);
+}
+
+/* Botón primario bermellón */
+.le-btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  background-color: var(--le-vermilion);
+  color: #faf8f4;
+  font-weight: 600;
+  border-radius: 9999px;
+  padding: 0.875rem 1.75rem;
+  transition:
+    transform 220ms var(--le-ease),
+    background-color 180ms ease-out,
+    box-shadow 220ms var(--le-ease);
+  box-shadow: 0 10px 24px -10px rgba(232, 69, 30, 0.55);
+}
+
+.le-btn-primary:hover {
+  background-color: var(--le-vermilion-hover);
+  transform: translate3d(0, -2px, 0);
+  box-shadow: 0 16px 30px -12px rgba(232, 69, 30, 0.65);
+}
+
+.le-btn-primary:active {
+  transform: translate3d(0, 0, 0) scale(0.985);
+}
+
+/* Link editorial con subrayado vivo GPU */
+.le-link-underline {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-weight: 600;
+  padding-bottom: 2px;
+}
+
+.le-link-underline::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 1.5px;
+  background-color: currentColor;
+  transform: scaleX(1);
+  transform-origin: left center;
+  transition: opacity 220ms var(--le-ease), height 180ms var(--le-ease);
+  opacity: 0.35;
+}
+
+.le-link-underline:hover::after,
+.le-link-underline:focus-visible::after {
+  opacity: 1;
+}
+
+/* Marquee infinito GPU-only (opt-in con prefers-reduced-motion: no-preference) */
+@keyframes le-marquee-scroll {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.le-marquee-track {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  width: 100%;
+  padding-inline: 1rem 3.5rem;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .le-marquee-track {
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+    width: max-content;
+    padding-inline: 0;
+    will-change: transform;
+    animation: le-marquee-scroll 34s linear infinite;
+  }
+
+  .le-marquee-viewport:hover .le-marquee-track {
+    animation-play-state: paused;
+  }
+}
+
+/* Acordeón nativo <details>/<summary> (marker a la izquierda + animación suave) */
+.le-faq-summary {
+  list-style: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.le-faq-summary::-webkit-details-marker {
+  display: none;
+}
+
+.le-faq-summary::before {
+  content: '+';
+  font-family: var(--le-font-mono);
+  font-size: 1rem;
+  line-height: 1;
+  width: 1.25rem;
+  height: 1.25rem;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--le-vermilion);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .le-faq-summary::before {
+    transition: rotate 220ms var(--le-ease);
+  }
+}
+
+.le-faq-item[open] > .le-faq-summary::before {
+  rotate: 45deg;
+}
+
+.le-faq-item::details-content {
+  interpolate-size: allow-keywords;
+  overflow: clip;
+  contain: layout;
+}
+
+.le-faq-item:not([open])::details-content {
+  block-size: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .le-faq-item::details-content {
+    transition: block-size, content-visibility, display;
+    transition-duration: 280ms;
+    transition-timing-function: var(--le-ease);
+    transition-behavior: allow-discrete;
+  }
+}
+
+/* Entrada editorial suave (GPU-only) */
+@keyframes le-editorial-rise {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 22px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .le-rise {
+    animation: le-editorial-rise 680ms var(--le-ease) both;
+  }
+  .le-delay-1 {
+    animation-delay: 80ms;
+  }
+  .le-delay-2 {
+    animation-delay: 160ms;
+  }
+  .le-delay-3 {
+    animation-delay: 240ms;
+  }
+
+  /* Parallax progresivo GPU con scroll-driven animation cuando el navegador lo soporta */
+  @supports ((animation-timeline: view()) and (animation-range: entry)) {
+    @keyframes le-media-drift {
+      from {
+        transform: translate3d(0, -14px, 0) scale(1.04);
+      }
+      to {
+        transform: translate3d(0, 14px, 0) scale(1.04);
+      }
+    }
+
+    .le-scroll-parallax {
+      animation: le-media-drift linear both;
+      animation-timeline: view(block);
+      animation-range: cover 0% cover 100%;
+    }
+  }
+}
+
+/* Card hover editorial con elevación GPU (opt-in motion) */
+.le-card-lift {
+  transition: border-color 220ms ease-out;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .le-card-lift {
+    transition:
+      transform 340ms var(--le-ease),
+      border-color 220ms ease-out;
+  }
+
+  .le-card-lift:hover {
+    transform: translate3d(0, -4px, 0);
+  }
+
+  .le-img-zoom {
+    transition: transform 620ms var(--le-ease);
+  }
+
+  .group:hover .le-img-zoom {
+    transform: scale(1.045);
+  }
+}
+
+/* Focus ring editorial de alto contraste */
+.landing-editorial a:focus-visible,
+.landing-editorial button:focus-visible,
+.landing-editorial input:focus-visible,
+.landing-editorial summary:focus-visible {
+  outline: 2.5px solid var(--le-vermilion);
+  outline-offset: 2px;
+}
+
+.landing-editorial .le-band-obsidian a:focus-visible,
+.landing-editorial .le-band-obsidian button:focus-visible {
+  outline-color: var(--le-lime);
+}

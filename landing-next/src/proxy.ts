@@ -2,6 +2,12 @@ import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 import { createServerClient, type CookieOptions } from '@supabase/ssr';
 import { createClient } from '@supabase/supabase-js';
+import {
+  classifyAiSurface,
+  detectAiAgent,
+  isAiRelevantPath,
+  recordAiBotHit,
+} from './lib/ai-bot-tracking';
 
 // Subdomain mapping for multi-product architecture
 const SUBDOMAIN_TO_PRODUCT: Record<string, string> = {
@@ -183,9 +189,23 @@ export async function proxy(request: NextRequest) {
     pathname === '/favicon.ico' ||
     pathname === '/manifest.json' ||
     pathname === '/robots.txt' ||
-    pathname === '/sitemap.xml'
+    pathname === '/sitemap.xml' ||
+    pathname === '/llms.txt' ||
+    pathname === '/llms-full.txt'
   ) {
-    return NextResponse.next();
+    const res = NextResponse.next();
+    if (isAiRelevantPath(pathname)) {
+      const userAgent = request.headers.get('user-agent') || '';
+      const aiAgent = detectAiAgent(userAgent);
+      const surface = classifyAiSurface(pathname);
+      if (aiAgent || surface === 'llms') {
+        const agentName = aiAgent?.agent ?? 'unknown';
+        recordAiBotHit({ agent: agentName, pathname, surface });
+        res.headers.set('X-AI-Agent', agentName);
+        res.headers.set('X-AI-Agent-Surface', surface);
+      }
+    }
+    return res;
   }
 
   // The app uses I18nProvider for messages and has no /[locale] route tree.
@@ -302,7 +322,7 @@ function applySecurityHeaders(
   // Content Security Policy (sincronizado con next.config.ts)
   const isDev = process.env.NODE_ENV === 'development';
   let cspValue =
-    "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.jsdelivr.net https://fonts.googleapis.com https://fonts.gstatic.com https://va.vercel-scripts.com https://*.vercel.sh https://vercel.live https://*.vercel.live; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data: https:; font-src 'self' https://fonts.gstatic.com; connect-src 'self' https: wss: https://api.web3modal.org https://pulse.walletconnect.org; media-src 'self' blob: https:; frame-src https://vercel.live https://*.vercel.live; frame-ancestors 'self'; base-uri 'self'; form-action 'self'";
+    "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.jsdelivr.net https://fonts.googleapis.com https://fonts.gstatic.com https://va.vercel-scripts.com https://static.cloudflareinsights.com https://*.vercel.sh https://vercel.live https://*.vercel.live; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data: https:; font-src 'self' https://fonts.gstatic.com; connect-src 'self' https: wss: https://api.web3modal.org https://pulse.walletconnect.org; media-src 'self' blob: https:; frame-src https://vercel.live https://*.vercel.live; frame-ancestors 'self'; base-uri 'self'; form-action 'self'";
 
   // En desarrollo o cuando la app corre localmente en loopback (pm2 next start),
   // permitir conexiones a orígenes loopback locales. Producción real (byebut.com)
@@ -398,6 +418,15 @@ function applySecurityHeaders(
   if (isBot && pathname !== '/api/health') {
     // Allow bots to crawlers like Google, just add tracking
     response.headers.set('X-Bot-Detection', 'true');
+  }
+
+  // AI agent / crawler tracking (local, zero-cost)
+  const aiAgent = detectAiAgent(userAgent);
+  if (aiAgent) {
+    const surface = classifyAiSurface(pathname);
+    recordAiBotHit({ agent: aiAgent.agent, pathname, surface });
+    response.headers.set('X-AI-Agent', aiAgent.agent);
+    response.headers.set('X-AI-Agent-Surface', surface);
   }
 
   return response;

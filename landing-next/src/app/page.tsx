@@ -5,18 +5,17 @@
  * `LandingPageClient` (client component). El flujo real de secciones
  * vive en `src/app/LandingPageClient.tsx`:
  *
- * 1. UnfoldingHeader   → navegación y login (AuthModal)
- * 2. AnnouncementSlot  → avisos propios (solo si NEXT_PUBLIC_ANNOUNCEMENTS=on)
- * 3. HeroAgentOrchestrator → hero "Controlá tu ecosistema digital y que te ahorre"
- * 4. #experiencias     → 3 caminos de entrada (día a día / equipo / builders)
- * 5. ProductsSurface   → superficies de producto (Cloud, Agent, CLI)
- * 6. PlatformFeatures  → los 5 motores Rust traducidos a beneficios de billetera
- * 7. ToolsCatalog      → herramientas públicas (FactCheck, Tasación, etc.)
- * 8. SolutionsCatalog  → sectores con landing real (empresas, eco-timing, etc.)
- * 9. HowItWorks        → 3 pasos honestos
- * 10. PricingReal      → planes personales (audienceLock=families) + tabla comparativa
- * 11. LandingFAQ       → preguntas frecuentes
- * 12. FooterPremium    → enlaces y legal
+ * 1. UnfoldingHeader (editorial) → navegación cálida alabastro + auth modal
+ * 2. AnnouncementSlot            → avisos propios (solo si NEXT_PUBLIC_ANNOUNCEMENTS=on)
+ * 3. HeroEditorialV2             → papel #F6F3EC + Fraunces + buscador real + marquee #0F0E0D
+ * 4. VitrinaShowcase             → #0F0E0D estilo Envato (filtros + mosaico visual)
+ * 5. ThreePathsEditorial         → #F6F3EC estilo Substack (hogar / equipos / builders)
+ * 6. ProductSurfacesEditorial    → #EFEBE2 (Cloud, Agent, CLI)
+ * 7. HowItWorksStrip             → #F6F3EC (3 pasos)
+ * 8. CapabilitiesLedger          → #0F0E0D (5 motores reales)
+ * 9. PricingEditorialV2          → #F6F3EC (SSOT @byebut/pricing)
+ * 10. FaqEditorialV2             → #EFEBE2 (acordeón nativo)
+ * 11. FinalCTAEditorial + FooterPremium → #0F0E0D (FooterPremium intacto)
  *
  * Structured data JSON-LD: Organization + WebSite los emite el layout raíz
  * (`src/components/seo/StructuredData.tsx`, único schema Organization del
@@ -32,9 +31,9 @@ import LandingPageClient from './LandingPageClient';
 
 // SEO Metadata completa para landing principal
 export const metadata: Metadata = {
-  title: 'ByeBut | Controlá tu ecosistema digital y que te ahorre',
+  title: 'ByeBut | Todo tu ecosistema digital, bajo tu propio ritmo',
   description:
-    'ByeBut Cloud, Agent para Windows y CLI: soberanía de datos, automatización que reduce consumo y planes con ROI visible. Para tu casa, tu equipo o para construir.',
+    'Controlá dispositivos, automatizá lo repetitivo y explorá herramientas web, agente para Windows y CLI desde una sola cuenta. Para tu casa, tu equipo o para construir.',
   keywords: [
     'ecosistema digital',
     'control parental',
@@ -66,9 +65,9 @@ export const metadata: Metadata = {
     type: 'website',
     locale: 'es_UY',
     url: 'https://byebut.com',
-    title: 'ByeBut | Controlá tu ecosistema digital y que te ahorre',
+    title: 'ByeBut | Todo tu ecosistema digital, bajo tu propio ritmo',
     description:
-      'ByeBut Cloud, Agent para Windows y CLI: soberanía de datos, automatización que reduce consumo y planes con ROI visible.',
+      'Herramientas web, agente para Windows y CLI desde una sola cuenta: control, automatización y transparencia por módulo.',
     siteName: 'ByeBut',
     images: [
       {
@@ -81,9 +80,9 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'ByeBut | Controlá tu ecosistema digital y que te ahorre',
+    title: 'ByeBut | Todo tu ecosistema digital, bajo tu propio ritmo',
     description:
-      'ByeBut Cloud, Agent para Windows y CLI: soberanía de datos, automatización que reduce consumo y planes con ROI visible.',
+      'Herramientas web, agente para Windows y CLI desde una sola cuenta: control, automatización y transparencia por módulo.',
     images: ['https://byebut.com/og-image.jpg'],
     creator: '@byebut',
   },

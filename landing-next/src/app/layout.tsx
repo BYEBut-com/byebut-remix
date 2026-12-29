@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { DM_Sans, Plus_Jakarta_Sans, JetBrains_Mono } from 'next/font/google';
+import { DM_Sans, Plus_Jakarta_Sans, JetBrains_Mono, Fraunces } from 'next/font/google';
 import './globals.css';
 import { siteMetadata } from '@/lib/metadata';
 import { viewport } from './viewport';
@@ -33,6 +33,12 @@ const plusJakarta = Plus_Jakarta_Sans({
 const jetBrainsMono = JetBrains_Mono({
   subsets: ['latin'],
   variable: '--font-mono-jb',
+  display: 'swap',
+});
+const fraunces = Fraunces({
+  subsets: ['latin'],
+  variable: '--font-editorial',
+  style: ['normal', 'italic'],
   display: 'swap',
 });
 
@@ -94,7 +100,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       lang="es"
       suppressHydrationWarning
       data-scroll-behavior="smooth"
-      className={`${dmSans.variable} ${plusJakarta.variable} ${jetBrainsMono.variable}`}
+      className={`${dmSans.variable} ${plusJakarta.variable} ${jetBrainsMono.variable} ${fraunces.variable}`}
     >
       <head>
         <meta name="theme-color" content="#09090b" />
