@@ -213,3 +213,17 @@ Lee `.harness/strategy/portfolio.json` y cruza:
    proxy/orphans/env del reporte completo.
 5. ~~**Sweep programado**~~ — hecho (v3): `scheduler.ts`, interval
    `BYEBUT_COMPASS_SWEEP_INTERVAL_MIN` (default 15min).
+
+
+---
+
+## Auditoría de frescura — 2026-12-29 (DocFreshnessAgent)
+
+> Generado automáticamente (`apply_addendums`). No reescribe contenido histórico.
+>
+> - Última fecha declarada en el doc: 2026-11-28
+> - Último commit del archivo: 2026-12-21
+> - Commits del repo en la ventana de auditoría: 424
+> - Reporte completo: `\\?\C:\Users\byebu\Desktop\ByeBut Remix\reports\doc-freshness-2026-12-29T12-53-13Z.json`
+>
+> Este documento probablemente está desactualizado respecto al código. Revisar y agregar addendum manual con el estado real.

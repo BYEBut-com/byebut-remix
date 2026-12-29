@@ -15,9 +15,10 @@
       `docs/specs/2026-12-27-geo-sidecar-implementacion.md`. Puerto **8098**.
       PostGIS + catastro/INUMET/OSM UY para tasacion/agro-scouting. Wiring:
       dev.mjs SIDECARS + ecosystem.config + placa-madre + proxy Express
-      `/api/v1/geo/*`. ⛔ 2026-12-27: goals del swarm no pueden generarlo
-      (WorkspaceWriterAgent grade C → silicon reject; CodeGenerationAgent
-      falla). Requiere implementación directa del agente externo o descope.
+      `/api/v1/geo/*`. ⛔ 2026-12-28: con escala silicon A–F, WorkspaceWriterAgent
+      quedó grade **D** (antes C) → sigue bajo el floor B para writes de código.
+      Requiere implementación directa del agente externo, rehabilitación del
+      writer (más tasks exitosas), o descope.
 - [x] 🔧 **BUG `/api/v1/assets/{scorecard,gaps,milestones,gamification/leaderboard}`
       inalcanzables** — ✅ 2026-12-27: `router.get('/:id')` capturaba las rutas
       estáticas → 404. Fix vía PatchAgent del swarm (task `9487bffe`): las 4
@@ -74,7 +75,42 @@
       ahora se deriva de `verification_command` cuando el oráculo no es
       booleano nativo.
 
-### Sesión 2026-12-28 — Diagnóstico de procesos PM2 `improvement-auto-apply` y `debate-dispatch` (directiva usuario)
+### Sesión 2026-12-27 — Wave 2/3 "swarm total" (directiva usuario: iterar hasta hallazgo observable)
+- [x] 🔧 **31 patches unwrap→expect aplicados por PatchAgent** — ✅ 9 tasks
+      (`wave2-patch-ops.json`, ops `replace_lines` por línea, dry-run previo
+      OK en los 9 archivos). Verificado: `cargo check -p rust-autonomous-sidecar`
+      limpio y rebuild blue-green healthy (activo :8084 tras flip 20:48Z).
+      Ojo: write_engine reescribe archivos completos (diffs grandes por EOL).
+- [x] 🔧 **Video soberano verificado end-to-end** — ✅ AssetGeneratorAgent con
+      `output_type:'video'` → game-dev sidecar → MP4 h264 854×480 + AAC, 5.0s,
+      98KB en `.agents/data/wave2-probe.mp4`. Pipeline imagen+video propio OK.
+- [x] 🔧 **Modo LLM del swarm desbloqueado** — ✅ los agentes de análisis
+      aceptan `parameters.mode:'llm'` + `depth:'deep'` (passthrough a
+      `research/query` de :8087, síntesis local — sin ELM externo).
+- [x] 🔧 **ImprovementDiscoveryAgent → 8 propuestas rankeadas** — ✅
+      `reports/improvements-latest.json` (1500 archivos): env_var_undeclared-96,
+      unwrap_in_production-207, deprecated_module_referenced-13,
+      missing_tests-140, todo_fixme-18, dead_code-15, large_file-164,
+      deep_nesting-1. 5 items `sw3-*` encolados al loop.
+- [ ] 🔧 **`env_var_undeclared` sigue abierto** — ❌ DocumentationAgent ignoró
+      la instrucción y devolvió wiki-search genérico (no escribió .env.example).
+      Reintentar con WorkspaceWriterAgent o hacerlo directo.
+- [ ] 🔧 **E2E landing falla** — ❌ `gamification-flow.spec.ts` timeout
+      (2 corridas, una timed_out). Sumado a landing :3100 caída/restart-loop
+      (47 restarts, probable OOM del host).
+- [ ] 🔧 **UnitTestAgent `server/` timeout** — ❌ suite demasiado pesada para
+      el budget; reintentar con scope de un directorio o suite específica.
+- [ ] 🔧 **PatentForgeAgent wall_budget** — ❌ análisis completo excede 180s;
+      reintentar con scope reducido o `timeout` mayor si el agente lo admite.
+- [ ] 🔧 **`deprecated_module_referenced-13` sin identificar** — ❌
+      CodeAnalysisAgent devolvió métricas genéricas, no la respuesta pedida.
+      Buscar a mano: grep `DEPRECATED` en rust-autonomous-sidecar/src.
+- [ ] 🧠 **Lección three-lenses**: los análisis LLM citan el corpus canónico,
+      que puede estar stale — InsightsAgent reportó "drift Sports Hub" que ya
+      estaba fixeado en `server/routes/sports.ts` (schema acepta title|name).
+      Todo hallazgo de agente de análisis requiere contraste contra código vivo.
+
+### Sesión 2026-12-27 — Diagnóstico de procesos PM2 `improvement-auto-apply` y `debate-dispatch` (directiva usuario)
 - [ ] 🔧 **Ejecutar `pm2 describe improvement-auto-apply` y `pm2 describe
       debate-dispatch`** para confirmar entry point real, `cwd`, `script`,
       `args` y estado actual (`online`/`errored`/`stopped`) contra lo

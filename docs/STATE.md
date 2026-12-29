@@ -1,5 +1,30 @@
 # STATE — Estado actual del sistema
 
+## ✅ Sesión 2026-12-27 (cierre): Silicon escala A–F + classify fix — VERIFICADO LIVE
+
+- **Escala de grados A→F** (`silicon.rs`): `grade_rank` extendido a 6 niveles;
+  `grade_from_counts` subdivide la vieja bolsa "C" (<0.7 éxito) en bandas
+  C/D/E/F; `required_grade` y thermal shed ajustados al floor grade; failover
+  compara `g_rank`; nuevo contador `bin_stretch_events` en Silicon/NocFile.
+  Tests `silicon::` 16/16 verdes. Commit `5d2c4338`.
+- **`classify_goal_type` con precedencia de código** (`planning_agent.rs`):
+  goals que mencionan "auditoría/audit/reporte" ya no caen a `noncode` si
+  piden fix/corregir/implementar — la intención de código gana. Tests
+  planning_agent 9/9 verdes. Commit `5d2c4338`.
+- **Verificación live (hoy)**: `GET /api/v1/subagents/silicon/status` muestra
+  grados D/E reales — WorkspaceWriterAgent **D**, SignalAnalystAgent **D**,
+  GitAgent celda `workflow` **E**, CodeAnalysisAgent celda `code` **D** (el
+  binning 2D expone que su global A era promedio de otras familias). Probe
+  goal "Auditar … y corregir …" → `domain:"code"` con plan
+  CodeAnalysisAgent→CodeGenerationAgent (antes → noncode, solo análisis).
+- **Loop orchestrator→pipeline**: ya cableado en sesiones previas
+  (`goal_pipeline.rs`: writers PatchAgent/WorkspaceWriter, cobertura de
+  deliverable, repair loop). Queda `auto_execute` como flag del goal file.
+- **Bloqueo honesto vigente**: WorkspaceWriterAgent D < B → el pipeline de
+  goals sigue sin poder escribir código por silicon; **PatchAgent (B, 52ok)
+  es el writer viable** vía `execute` directo. `rust-geo-sidecar` sigue
+  pendiente de implementación directa o rehabilitación del writer.
+
 ## 🔧 Sesión 2026-12-27 (noche): Programa "12º sidecar + malla repo" — EN CURSO
 
 - **Directiva usuario**: actualizar/fortalecer los 11 sidecars + agregar el 12º

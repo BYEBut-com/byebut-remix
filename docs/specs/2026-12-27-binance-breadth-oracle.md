@@ -1,6 +1,10 @@
 # Spec: Oracle `finance_binance_breadth` — amplitud de mercado cripto (spike)
 
-> Creado: 2026-12-27 · Estado: propuesto para ejecución swarm (CodeGenerationAgent)
+> Creado: 2026-12-27 · Estado: ✅ implementado y verificado live (2026-12-27)
+> Nota: CodeGenerationAgent fue rechazado por silicon gate (bin_grade C<B);
+> implementación directa por Devin + registro manual en mod.rs (el commit
+> 5d2c4338 había dejado el archivo sin registrar). Verificado: 4/4 tests,
+> blue-green deploy OK, pending real creado (breadth=50.0, top_n=100).
 > Contexto: spike para validar el patrón Oracle grid con una fuente Binance
 > nueva (hoy solo `finance_binance_btc` single-symbol legacy). Si funciona,
 > habilita `finance_binance_funding` (funding/OI) y `BinanceSymbol` multi-activo.

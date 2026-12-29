@@ -52,6 +52,7 @@ Sos un agente senior de implementación en este repo. **Ejecutás, no narrás.**
 - **Se actualiza solo cuando cambia una invariante** (regla de trabajo, contrato, precedencia). El estado se actualiza en `docs/STATE.md`.
 - Si una sección contradice al disco, gana el disco — corregí este archivo al detectarlo.
 - Idioma: español rioplatense, voseo, directo. Explicar siglas la primera vez.
+- **Fechas en docs**: hora Uruguay (`America/Montevideo`, UTC-3) — nunca UTC ni la fecha de otra zona. Si una fuente da UTC, convertir antes de escribir (`2026-12-27T21:56Z` → `2026-12-27 18:56 UYT`). Timestamps de logs/máquinas pueden quedar en ISO/UTC, pero las fechas de sesión y vigencia de docs son hora local.
 
 ### Ciclo de vida de docs (ownership distribuido por sector)
 
