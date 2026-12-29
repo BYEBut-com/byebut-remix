@@ -578,6 +578,43 @@ fn ts_variant_for_js_spec(base: &Path) -> Option<PathBuf> {
     Some(PathBuf::from(format!("{}{}", stem, ts_ext)))
 }
 
+/// Builtins de Node.js sin prefijo `node:` — `import fs from 'fs'` es
+/// válido en .js/.mjs y no debe exigir dep en package.json. El extractor
+/// ya saltea los `node:` explícitos; acá cubrimos la forma bare.
+const NODE_BUILTINS: &[&str] = &[
+    "assert", "async_hooks", "buffer", "child_process", "cluster", "console",
+    "constants", "crypto", "dgram", "diagnostics_channel", "dns", "domain",
+    "events", "fs", "http", "http2", "https", "inspector", "module", "net",
+    "os", "path", "perf_hooks", "process", "punycode", "querystring",
+    "readline", "repl", "stream", "string_decoder", "sys", "timers", "tls",
+    "trace_events", "tty", "url", "util", "v8", "vm", "wasi",
+    "worker_threads", "zlib",
+];
+
+/// Subpaths válidos de builtins (`fs/promises`, `stream/web`, etc.).
+const NODE_BUILTIN_SUBPATHS: &[&str] = &[
+    "assert/strict",
+    "dns/promises",
+    "fs/promises",
+    "path/posix",
+    "path/win32",
+    "readline/promises",
+    "stream/consumers",
+    "stream/promises",
+    "stream/web",
+    "timers/promises",
+    "util/types",
+];
+
+fn is_node_builtin_spec(spec: &str) -> bool {
+    NODE_BUILTINS.contains(&spec)
+        || NODE_BUILTIN_SUBPATHS.contains(&spec)
+        || spec
+            .strip_prefix("node:")
+            .map(|s| NODE_BUILTINS.contains(&s) || NODE_BUILTIN_SUBPATHS.contains(&s))
+            .unwrap_or(false)
+}
+
 /// Bare specifier npm: ¿está declarado como dep o existe en node_modules?
 fn npm_spec_allowed(spec: &str, deps: &std::collections::HashSet<String>, workspace_root: &Path) -> bool {
     // spec puede ser "pkg", "@scope/pkg", "pkg/sub/path" — la dep
@@ -639,6 +676,11 @@ pub fn unresolved_imports_for(
 
         let mut bad: Vec<String> = Vec::new();
         for spec in specs {
+            // Builtins de Node (`fs`, `path`, `fs/promises`...): válidos
+            // siempre en runtime Node, no requieren dep declarada.
+            if is_node_builtin_spec(&spec) {
+                continue;
+            }
             let resolved = if spec.starts_with("./") || spec.starts_with("../") {
                 path_resolves(&file_dir.join(&spec))
             } else if spec.starts_with('/') {
@@ -878,6 +920,24 @@ mod tests {
         assert!(bad.contains(&"./does/not/exist".to_string()), "{bad:?}");
         assert!(bad.contains(&"@/components/Ghost".to_string()), "{bad:?}");
         assert!(!bad.contains(&"react".to_string()), "{bad:?}");
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn js_node_builtins_bare_are_allowed() {
+        let root = js_fixture("builtins");
+        let ws = root.join("app");
+        let content = r#"
+            import fs from 'fs';
+            import path from 'path';
+            import { fileURLToPath } from 'url';
+            import { readFile } from 'fs/promises';
+            import http from 'node:http';
+            const os = require('os');
+            const zlib = await import('zlib');
+        "#;
+        let bad = unresolved_imports_for("scripts/tool.mjs", content, &ws);
+        assert!(bad.is_empty(), "builtins bare/node: no deben flaggear: {bad:?}");
         let _ = std::fs::remove_dir_all(&root);
     }
 

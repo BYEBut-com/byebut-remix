@@ -632,11 +632,11 @@ fn grade_from_counts(
     };
     // Escala A–F sobre success_rate (solo success_rate medido: sin
     // decaimiento por recencia — removido 2026-12-27 a pedido del usuario).
-    // A/B conservan los umbrales históricos (0.9/0.7); el viejo bucket
-    // "C" (<0.7) se subdivide en C/D/E/F para gradación fina.
+    // Umbrales relajados 2026-12-27 (directiva usuario, temporal):
+    // B≥0.6 (antes 0.7) → C queda con techo en 60%. A≥0.9 igual.
     if success_rate >= 0.9 {
         "A"
-    } else if success_rate >= 0.7 {
+    } else if success_rate >= 0.6 {
         "B"
     } else if success_rate >= 0.5 {
         "C"
@@ -1614,9 +1614,13 @@ mod tests {
         st.tasks_ok = 7;
         st.tasks_fail = 3;
         assert_eq!(compute_grade(&st, 5), "B");
-        // Escala A–F: el viejo bucket "C" (<0.7) se subdivide.
+        // Umbral relajado 2026-12-27: 0.6 ya es B; C queda <0.6.
         st.tasks_ok = 6;
-        st.tasks_fail = 4; // 0.6 → C
+        st.tasks_fail = 4; // 0.6 → B
+        assert_eq!(compute_grade(&st, 5), "B");
+        // Escala A–F: el viejo bucket "C" se subdivide en C/D/E/F.
+        st.tasks_ok = 5;
+        st.tasks_fail = 5; // 0.5 → C
         assert_eq!(compute_grade(&st, 5), "C");
         st.tasks_ok = 4;
         st.tasks_fail = 6; // ~0.4 → D

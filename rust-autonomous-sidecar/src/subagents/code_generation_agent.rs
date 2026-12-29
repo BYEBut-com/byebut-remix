@@ -50,6 +50,28 @@ pub struct AllowedCodeFile {
     pub mode: WriteMode,
 }
 
+/// Nivel de potencia del modelo para `CodeGenerationAgent`.
+/// Permite elegir velocidad vs profundidad por tarea sin cambiar env globales.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ModelPowerTier {
+    Fast,
+    Balanced,
+    Deep,
+    Max,
+}
+
+impl ModelPowerTier {
+    pub fn env_key(self) -> &'static str {
+        match self {
+            ModelPowerTier::Fast => "BYEBUT_CODEGEN_MODEL_FAST",
+            ModelPowerTier::Balanced => "BYEBUT_CODEGEN_MODEL_BALANCED",
+            ModelPowerTier::Deep => "BYEBUT_CODEGEN_MODEL_DEEP",
+            ModelPowerTier::Max => "BYEBUT_CODEGEN_MODEL_MAX",
+        }
+    }
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub struct CodeGenerationRequest {
@@ -76,6 +98,13 @@ pub struct CodeGenerationRequest {
     /// Cuando está presente, se usa en lugar de `instruction` para generación secuencial.
     #[serde(default)]
     pub spec_chunks: Option<Vec<SpecChunk>>,
+    /// Nivel de potencia deseado (`fast`, `balanced`, `deep`, `max`).
+    /// Se resuelve vía env `BYEBUT_CODEGEN_MODEL_<TIER>` con fallback al modelo por defecto.
+    #[serde(default)]
+    pub power_tier: Option<ModelPowerTier>,
+    /// Override puntual de modelo (prioridad sobre `power_tier`).
+    #[serde(default)]
+    pub model_override: Option<String>,
     /// Contexto de reparación del goal_pipeline (rondas de retry).
     /// `deny_unknown_fields` los rechazaba y todo retry de codegen
     /// fallaba en serde antes de llegar al LLM — los errores ya van
@@ -287,10 +316,30 @@ impl CodeGenerationAgent {
             &evidence_files,
             few_shot,
         )?;
-        let primary_result = self
-            .ollama
-            .generate_with_max_tokens(&prompt, MAX_GENERATION_TOKENS)
-            .await;
+        let selected_model = resolve_model_for_request(&request);
+        let primary_result = if let Some(model) = selected_model {
+            tracing::info!("[CodeGenerationAgent] usando modelo seleccionado por tier/override: {model}");
+            let tier_client = OllamaClient::new(OllamaConfig {
+                model,
+                timeout: std::env::var("BYEBUT_CODEGEN_TIMEOUT_SECS")
+                    .ok()
+                    .and_then(|v| v.parse::<u64>().ok())
+                    .filter(|v| *v > 0)
+                    .map(std::time::Duration::from_secs)
+                    .unwrap_or_else(|| std::time::Duration::from_secs(600)),
+                ..OllamaConfig::default()
+            });
+            crate::modules::ollama_client::LLM_TASK_TYPE
+                .scope(
+                    String::new(),
+                    tier_client.generate_with_max_tokens(&prompt, MAX_GENERATION_TOKENS),
+                )
+                .await
+        } else {
+            self.ollama
+                .generate_with_max_tokens(&prompt, MAX_GENERATION_TOKENS)
+                .await
+        };
         // Respuesta vacía = fallo de generación: el modelo a veces
         // devuelve "" cuando el archivo pedido excede el cap de tokens
         // o la ventana de contexto. Se trata como error para que entre
@@ -567,6 +616,8 @@ impl CodeGenerationAgent {
                 natural_language: request.natural_language.clone(),
                 target_workspace: request.target_workspace.clone(),
                 spec_chunks: request.spec_chunks.clone(),
+                power_tier: request.power_tier,
+                model_override: request.model_override.clone(),
                 repair_errors: None,
                 repair_round: None,
             };
@@ -693,6 +744,41 @@ impl Subagent for CodeGenerationAgent {
 /// ¿El path de salida es un documento (.md/.markdown/.txt/.rst/.adoc)?
 /// Los docs no llevan la semántica "preservá exports/firmas" del
 /// context-injection de código — ver el skip en generate_and_write.
+/// Resuelve el modelo a usar cuando el request especifica `model_override` o
+/// `power_tier` (`fast`, `balanced`, `deep`, `max`). Devuelve `None` para
+/// mantener el comportamiento por defecto (`self.ollama`).
+fn resolve_model_for_request(request: &CodeGenerationRequest) -> Option<String> {
+    if let Some(override_model) = request
+        .model_override
+        .as_deref()
+        .map(str::trim)
+        .filter(|v| !v.is_empty())
+    {
+        return Some(override_model.to_string());
+    }
+
+    let tier = request.power_tier?;
+    if let Ok(env_model) = std::env::var(tier.env_key()) {
+        let trimmed = env_model.trim();
+        if !trimmed.is_empty() {
+            return Some(trimmed.to_string());
+        }
+    }
+
+    // Fallback razonable para `fast` si no existe BYEBUT_CODEGEN_MODEL_FAST
+    if tier == ModelPowerTier::Fast {
+        if let Ok(fb) = std::env::var("BYEBUT_CODEGEN_FALLBACK_MODEL") {
+            let trimmed = fb.trim();
+            if !trimmed.is_empty() {
+                return Some(trimmed.to_string());
+            }
+        }
+        return Some("gemini-3.6-flash".to_string());
+    }
+
+    None
+}
+
 fn is_doc_output_path(path: &str) -> bool {
     const DOC_EXTS: &[&str] = &["md", "markdown", "txt", "rst", "adoc"];
     path.rsplit('.')
@@ -1967,6 +2053,8 @@ mod tests {
             natural_language: Some("es".to_string()),
             target_workspace: None,
             spec_chunks: None,
+            power_tier: None,
+            model_override: None,
             repair_errors: None,
             repair_round: None,
         };

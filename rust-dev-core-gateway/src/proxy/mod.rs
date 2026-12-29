@@ -650,15 +650,10 @@ pub async fn proxy_handler(
 
     let target_url = format!("{}{}", upstream_url, path);
 
-    // Build the proxied request
-    let mut proxy_req = match method.as_str() {
-        "GET" => state.client.get(&target_url),
-        "POST" => state.client.post(&target_url),
-        "PUT" => state.client.put(&target_url),
-        "DELETE" => state.client.delete(&target_url),
-        "PATCH" => state.client.patch(&target_url),
-        _ => state.client.get(&target_url),
-    };
+    // Build the proxied request — preserve the exact HTTP method (incl. OPTIONS/HEAD)
+    let reqwest_method = reqwest::Method::from_bytes(method.as_bytes())
+        .unwrap_or(reqwest::Method::GET);
+    let mut proxy_req = state.client.request(reqwest_method.clone(), &target_url);
 
     // Forward relevant headers
     for (name, value) in req.headers() {
@@ -673,14 +668,7 @@ pub async fn proxy_handler(
     // Forward query string
     if let Some(query) = req.uri().query() {
         let target_with_query = format!("{}?{}", target_url, query);
-        proxy_req = match method.as_str() {
-            "GET" => state.client.get(&target_with_query),
-            "POST" => state.client.post(&target_with_query),
-            "PUT" => state.client.put(&target_with_query),
-            "DELETE" => state.client.delete(&target_with_query),
-            "PATCH" => state.client.patch(&target_with_query),
-            _ => state.client.get(&target_with_query),
-        };
+        proxy_req = state.client.request(reqwest_method, &target_with_query);
 
         // Re-forward headers after rebuilding request
         for (name, value) in req.headers() {
