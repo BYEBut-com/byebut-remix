@@ -362,7 +362,7 @@ export default function ElectroGravitationalTopology3D() {
                   <div className="flex justify-between items-center text-slate-300">
                     <span>Tareas Procesadas:</span>
                     <span className="font-mono text-purple-300 font-semibold">
-                      {selectedNode.metrics.tasksProcessed.toLocaleString()}
+                      {selectedNode.metrics.tasksProcessed.toLocaleString('en-US')}
                     </span>
                   </div>
 
