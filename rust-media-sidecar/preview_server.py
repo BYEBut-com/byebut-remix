@@ -42,9 +42,9 @@ def engine_call(path: str, payload: dict, timeout: float = 30.0):
         return 502, json.dumps({"ok": False, "error": f"engine unreachable: {e}"}).encode(), "application/json"
 
 
-class Handler(http.server.SimpleHTTPRequestHandler):
+class Handler(http.server.BaseHTTPRequestHandler):
     def __init__(self, *args, **kwargs):
-        super().__init__(*args, directory=DIRECTORY, **kwargs)
+        super().__init__(*args, **kwargs)
 
     def end_headers(self):
         # CORS abierto: el lab es una herramienta local de una sola máquina.
@@ -81,6 +81,63 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         self.send_header("Content-Length", str(len(data)))
         self.end_headers()
         self.wfile.write(data)
+
+    def _list_models(self):
+        """Lista archivos .glb en outputs/viczx_sculpt para la UI de recursos."""
+        models = []
+        try:
+            for fname in os.listdir(DIRECTORY):
+                if fname.lower().endswith(".glb"):
+                    models.append({"name": fname, "url": fname})
+        except OSError:
+            pass
+        self._json(200, models)
+
+    def _serve_static(self, rel_path: str):
+        """Sirve archivos estáticos de DIRECTORY."""
+        full_path = os.path.join(DIRECTORY, rel_path.lstrip("/"))
+        if not os.path.exists(full_path) or os.path.isdir(full_path):
+            # Si es directorio, servir index.html si existe
+            if os.path.isdir(full_path):
+                index_path = os.path.join(full_path, "index.html")
+                if os.path.exists(index_path):
+                    full_path = index_path
+                else:
+                    return self._json(404, {"ok": False, "error": "not found"})
+            else:
+                return self._json(404, {"ok": False, "error": "not found"})
+        ctype = "application/octet-stream"
+        if full_path.endswith(".html"):
+            ctype = "text/html; charset=utf-8"
+        elif full_path.endswith(".css"):
+            ctype = "text/css; charset=utf-8"
+        elif full_path.endswith(".js"):
+            ctype = "application/javascript; charset=utf-8"
+        elif full_path.endswith(".png"):
+            ctype = "image/png"
+        elif full_path.endswith(".jpg") or full_path.endswith(".jpeg"):
+            ctype = "image/jpeg"
+        elif full_path.endswith(".glb"):
+            ctype = "model/gltf-binary"
+        elif full_path.endswith(".vzs"):
+            ctype = "text/plain; charset=utf-8"
+        try:
+            with open(full_path, "rb") as f:
+                data = f.read()
+            self.send_response(200)
+            self.send_header("Content-Type", ctype)
+            self.send_header("Content-Length", str(len(data)))
+            self.end_headers()
+            self.wfile.write(data)
+        except OSError:
+            self._json(500, {"ok": False, "error": "read error"})
+
+    def do_GET(self):
+        path = urlparse(self.path).path
+        if path == "/api/models":
+            return self._list_models()
+        # Archivos estáticos
+        self._serve_static(path)
 
     def do_POST(self):
         path = urlparse(self.path).path
