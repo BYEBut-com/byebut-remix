@@ -1,0 +1,4711 @@
+{
+ "server\\routes\\abTesting.ts": {
+  "tables": [],
+  "sidecars": [],
+  "auth": [
+   "requireAuth"
+  ],
+  "payments": false,
+  "paths": [
+   "GET /assignments",
+   "GET /variant/:experimentId",
+   "POST /track-event",
+   "GET /active-experiments"
+  ]
+ },
+ "server\\routes\\adaptive_video.ts": {
+  "tables": [],
+  "sidecars": [
+   "SIDECAR_URL =",
+   "127.0.0.1:8083"
+  ],
+  "auth": [
+   "extractJWT",
+   "authenticateUser"
+  ],
+  "payments": false,
+  "paths": [
+   "POST /generate",
+   "GET /jobs",
+   "GET /health"
+  ]
+ },
+ "server\\routes\\ads.ts": {
+  "tables": [
+   "ad_campaigns",
+   "ad_creatives",
+   "ad_impressions",
+   "organization_members"
+  ],
+  "sidecars": [],
+  "auth": [
+   "requireAuthDevBypass"
+  ],
+  "payments": false,
+  "paths": [
+   "POST /campaigns",
+   "GET /campaigns",
+   "GET /campaigns/:id",
+   "POST /campaigns/:id/creatives",
+   "GET /campaigns/:id/creatives",
+   "GET /campaigns/:id/impressions",
+   "POST /campaigns/:id/start",
+   "POST /campaigns/:id/pause"
+  ]
+ },
+ "server\\routes\\agent-marketplace.ts": {
+  "tables": [],
+  "sidecars": [],
+  "auth": [
+   "requireAdmin"
+  ],
+  "payments": false,
+  "paths": [
+   "GET /ledger",
+   "GET /leaderboard",
+   "POST /compose",
+   "POST /evict"
+  ]
+ },
+ "server\\routes\\agent.ts": {
+  "tables": [],
+  "sidecars": [],
+  "auth": [
+   "optionalAuth",
+   "requireAdmin"
+  ],
+  "payments": false,
+  "paths": [
+   "GET /capabilities",
+   "GET /control-plane",
+   "POST /shell/execute",
+   "POST /shell/stream",
+   "POST /file/read",
+   "POST /file/write",
+   "POST /integrity-audit",
+   "POST /command",
+   "POST /insights",
+   "GET /status",
+   "GET /imperial-intelligence/vulnerabilities",
+   "GET /imperial-intelligence/opportunities",
+   "GET /imperial-intelligence/predictions/priority",
+   "POST /imperial-intelligence/scan",
+   "POST /imperial-intelligence/predictions/generate",
+   "POST /imperial-intelligence/predictions/batch",
+   "POST /imperial-intelligence/predictions/execute",
+   "POST /imperial-intelligence/market/research",
+   "POST /imperial-intelligence/market/competitor",
+   "POST /imperial-intelligence/predictions/comprehensive",
+   "POST /imperial-intelligence/frontend/analyze",
+   "GET /health",
+   "GET /circuit-breaker",
+   "POST /chat",
+   "POST /chat-build",
+   "GET /history",
+   "GET /monetization",
+   "POST /inspect",
+   "POST /apply-fix",
+   "GET /sentry/status",
+   "POST /sentry/kill-switch"
+  ]
+ },
+ "server\\routes\\agent_learning.ts": {
+  "tables": [],
+  "sidecars": [
+   "localhost:8080"
+  ],
+  "auth": [],
+  "payments": false,
+  "paths": [
+   "POST /learn",
+   "POST /learn-batch",
+   "POST /feedback",
+   "GET /health",
+   "GET /stats",
+   "GET /records"
+  ]
+ },
+ "server\\routes\\ageVerification.ts": {
+  "tables": [],
+  "sidecars": [],
+  "auth": [
+   "requireAuth"
+  ],
+  "payments": false,
+  "paths": [
+   "POST /birth-date",
+   "GET /status",
+   "GET /restricted-features",
+   "POST /parental-consent/request",
+   "POST /parental-consent/verify",
+   "GET /parental-consent/status",
+   "POST /parental-consent/revoke"
+  ]
+ },
+ "server\\routes\\agro.ts": {
+  "tables": [
+   "organization_members",
+   "organizations"
+  ],
+  "sidecars": [],
+  "auth": [
+   "requireAuthDevBypass"
+  ],
+  "payments": false,
+  "paths": [
+   "GET /dashboard",
+   "GET /items",
+   "POST /items",
+   "PUT /items/:id",
+   "DELETE /items/:id",
+   "GET /fields",
+   "POST /fields",
+   "PUT /fields/:id",
+   "DELETE /fields/:id",
+   "GET /readings",
+   "POST /readings",
+   "GET /trace",
+   "POST /trace",
+   "GET /market",
+   "GET /weather",
+   "GET /overview",
+   "GET /uy/soil-water",
+   "GET /uy/inia-stations",
+   "GET /uy/inia-stations/:key/latest",
+   "GET /uy/inumet/latest",
+   "GET /uy/market",
+   "GET /uy/livestock",
+   "GET /uy/datasets",
+   "GET /uy/history",
+   "GET /uy/history/series",
+   "POST /uy/sync",
+   "POST /ingest"
+  ]
+ },
+ "server\\routes\\agroAlerts.ts": {
+  "tables": [
+   "agro_alerts"
+  ],
+  "sidecars": [],
+  "auth": [],
+  "payments": false,
+  "paths": [
+   "GET /alerts",
+   "POST /alerts/evaluate",
+   "POST /alerts/:id/ack"
+  ]
+ },
+ "server\\routes\\agroPublic.ts": {
+  "tables": [
+   "organizations"
+  ],
+  "sidecars": [],
+  "auth": [],
+  "payments": false,
+  "paths": [
+   "GET /public/lot/:orgId/:lotCode",
+   "POST /attest/:lotCode"
+  ]
+ },
+ "server\\routes\\agroScouting.ts": {
+  "tables": [],
+  "sidecars": [],
+  "auth": [],
+  "payments": false,
+  "paths": [
+   "GET /scouts",
+   "POST /scouts",
+   "GET /scouts/pressure",
+   "GET /monitoring-points",
+   "POST /monitoring-points",
+   "PATCH /monitoring-points/:id"
+  ]
+ },
+ "server\\routes\\agroYield.ts": {
+  "tables": [
+   "organizations"
+  ],
+  "sidecars": [],
+  "auth": [],
+  "payments": false,
+  "paths": [
+   "GET /fields/:id/yield-estimate",
+   "GET /yield-model/status"
+  ]
+ },
+ "server\\routes\\aiML.ts": {
+  "tables": [],
+  "sidecars": [],
+  "auth": [
+   "requireAuth"
+  ],
+  "payments": true,
+  "paths": [
+   "GET /churn/predict/:userId",
+   "GET /churn/model",
+   "GET /segments",
+   "GET /personalization/:userId",
+   "PUT /personalization/:userId",
+   "GET /recommendations/:userId",
+   "POST /recommendations/:userId"
+  ]
+ },
+ "server\\routes\\ai_orchestrator.ts": {
+  "tables": [],
+  "sidecars": [],
+  "auth": [],
+  "payments": false,
+  "paths": [
+   "POST /chat",
+   "POST /execute",
+   "GET /pending-approvals",
+   "POST /approve/:id",
+   "GET /coordinator/status",
+   "GET /coordinator/history",
+   "GET /approval-queue/stats"
+  ]
+ },
+ "server\\routes\\analysis_sed.ts": {
+  "tables": [],
+  "sidecars": [
+   "localhost:8080"
+  ],
+  "auth": [],
+  "payments": false,
+  "paths": []
+ },
+ "server\\routes\\analytics.ts": {
+  "tables": [
+   "factcheck_bot_events",
+   "factcheck_key_owners",
+   "profiles",
+   "subscriptions"
+  ],
+  "sidecars": [
+   "127.0.0.1:8087"
+  ],
+  "auth": [
+   "requireAuth",
+   "requireAdmin"
+  ],
+  "payments": true,
+  "paths": [
+   "GET /status",
+   "GET /events",
+   "POST /event",
+   "POST /identify",
+   "GET /conversion",
+   "GET /funnel"
+  ]
+ },
+ "server\\routes\\analyze.ts": {
+  "tables": [],
+  "sidecars": [
+   "SIDECAR_URL =",
+   "127.0.0.1:8080"
+  ],
+  "auth": [
+   "optionalAuth",
+   "requireAdmin"
+  ],
+  "payments": false,
+  "paths": [
+   "POST /file",
+   "POST /image",
+   "POST /image/interpret"
+  ]
+ },
+ "server\\routes\\appSecrets.ts": {
+  "tables": [],
+  "sidecars": [],
+  "auth": [
+   "requireAdmin"
+  ],
+  "payments": false,
+  "paths": []
+ },
+ "server\\routes\\arita.ts": {
+  "tables": [],
+  "sidecars": [
+   "_URL =",
+   "127.0.0.1:8084",
+   "127.0.0.1:8087"
+  ],
+  "auth": [
+   "extractJWT",
+   "authenticateUser",
+   "requireAdmin"
+  ],
+  "payments": false,
+  "paths": [
+   "GET /status",
+   "GET /scoreboard",
+   "GET /runs",
+   "POST /bench",
+   "POST /goal",
+   "GET /entropy/latest",
+   "GET /entropy/commitments",
+   "POST /entropy/commit",
+   "POST /entropy/reveal"
+  ]
+ },
+ "server\\routes\\assetTracker.ts": {
+  "tables": [
+   "asset_gaps",
+   "asset_inventory",
+   "asset_milestones"
+  ],
+  "sidecars": [],
+  "auth": [
+   "requireAuth"
+  ],
+  "payments": false,
+  "paths": [
+   "GET /",
+   "GET /scorecard",
+   "GET /gaps",
+   "GET /milestones",
+   "GET /gamification/leaderboard",
+   "GET /:id",
+   "POST /",
+   "PUT /:id",
+   "POST /:id/recalculate",
+   "POST /:id/complete-milestone",
+   "POST /:id/resolve-gap"
+  ]
+ },
+ "server\\routes\\audit.ts": {
+  "tables": [],
+  "sidecars": [],
+  "auth": [
+   "requireAuth"
+  ],
+  "payments": false,
+  "paths": [
+   "POST /events",
+   "GET /events/resource/:resourceId",
+   "GET /logs/:orgId",
+   "GET /events/actor/:actorId",
+   "POST /verify",
+   "GET /integrity-report",
+   "POST /commit-batch"
+  ]
+ },
+ "server\\routes\\auth.ts": {
+  "tables": [
+   "devices_unified",
+   "profiles"
+  ],
+  "sidecars": [],
+  "auth": [
+   "requireAuth"
+  ],
+  "payments": false,
+  "paths": [
+   "POST /register",
+   "POST /login",
+   "GET /me",
+   "POST /logout",
+   "POST /refresh",
+   "POST /otp/send",
+   "POST /otp/verify",
+   "POST /otp/resend",
+   "POST /device-token"
+  ]
+ },
+ "server\\routes\\automation.ts": {
+  "tables": [],
+  "sidecars": [],
+  "auth": [
+   "requireAuth"
+  ],
+  "payments": false,
+  "paths": [
+   "GET /metrics",
+   "GET /thresholds",
+   "POST /optimize",
+   "GET /healing/history",
+   "GET /lessons",
+   "GET /alerts",
+   "GET /statistics"
+  ]
+ },
+ "server\\routes\\autonomous-rust.ts": {
+  "tables": [],
+  "sidecars": [],
+  "auth": [
+   "requireAdmin"
+  ],
+  "payments": false,
+  "paths": [
+   "GET /health",
+   "GET /list",
+   "GET /capacity",
+   "GET /capacity/export",
+   "POST /capacity/restore",
+   "GET /contracts",
+   "POST /smoke",
+   "GET /smoke/last",
+   "GET /missions",
+   "POST /mission/:name",
+   "POST /execute",
+   "POST /task",
+   "POST /route",
+   "POST /agents/debt-tracker/analyze",
+   "POST /agents/security/audit",
+   "POST /agents/test/execute",
+   "POST /agents/auto-repair/fix",
+   "POST /agents/planning/generate-plan",
+   "POST /engine/:engine/execute",
+   "POST /tasks",
+   "POST /engine/:engine/tasks",
+   "GET /tasks",
+   "GET /tasks/:taskId/stream",
+   "GET /tasks/:taskId",
+   "GET /health/dependencies",
+   "GET /dataset",
+   "GET /dataset/examples",
+   "POST /dataset/examples",
+   "POST /reload-dataset",
+   "GET /repair-approvals",
+   "POST /repair-approvals/:id/decision",
+   "GET /guardian/briefing",
+   "POST /guardian/refresh",
+   "POST /duo",
+   "GET /duo/pairs",
+   "GET /duo/stats",
+   "GET /duo/trace/:id",
+   "GET /duo/certificate/:id",
+   "POST /executor/run-all-roadmaps",
+   "GET /executor/metrics",
+   "POST /executor/:taskId/cancel",
+   "GET /state"
+  ]
+ },
+ "server\\routes\\autonomous.ts": {
+  "tables": [],
+  "sidecars": [],
+  "auth": [
+   "requireAdmin",
+   "requireAuth"
+  ],
+  "payments": false,
+  "paths": []
+ },
+ "server\\routes\\autorouter.ts": {
+  "tables": [],
+  "sidecars": [],
+  "auth": [
+   "requireAuth"
+  ],
+  "payments": false,
+  "paths": [
+   "POST /route",
+   "GET /status",
+   "GET /metrics",
+   "POST /feedback",
+   "GET /decisions",
+   "POST /approve/:id",
+   "POST /reject/:id",
+   "GET /pending",
+   "POST /learning"
+  ]
+ },
+ "server\\routes\\avatarCode.ts": {
+  "tables": [],
+  "sidecars": [
+   "SIDECAR_URL =",
+   "_URL =",
+   "127.0.0.1:8087",
+   "127.0.0.1:8092"
+  ],
+  "auth": [],
+  "payments": false,
+  "paths": [
+   "GET /state",
+   "GET /plan",
+   "POST /auto-execute",
+   "GET /briefing",
+   "POST /chat"
+  ]
+ },
+ "server\\routes\\avatars.ts": {
+  "tables": [],
+  "sidecars": [],
+  "auth": [
+   "authenticateUser",
+   "extractJWT"
+  ],
+  "payments": false,
+  "paths": [
+   "POST /mint",
+   "GET /mints",
+   "GET /mints/:specHash"
+  ]
+ },
+ "server\\routes\\b2bMarketplace.ts": {
+  "tables": [
+   "carbon_logs",
+   "screen_time_logs"
+  ],
+  "sidecars": [],
+  "auth": [],
+  "payments": false,
+  "paths": [
+   "GET /data-packages/:packageId"
+  ]
+ },
+ "server\\routes\\bench.ts": {
+  "tables": [
+   "data_analytics_subscriptions"
+  ],
+  "sidecars": [],
+  "auth": [],
+  "payments": false,
+  "paths": [
+   "GET /",
+   "GET /suites",
+   "GET /openapi.json",
+   "POST /run",
+   "POST /certified",
+   "POST /certified/:id/reveal",
+   "GET /verify/:run_id",
+   "GET /verify/:run_id/document",
+   "GET /runs/:id",
+   "GET /runs",
+   "GET /usage",
+   "POST /monitors",
+   "GET /monitors",
+   "DELETE /monitors/:id",
+   "GET /monitors/:id/uptime"
+  ]
+ },
+ "server\\routes\\bicc-monetization.ts": {
+  "tables": [],
+  "sidecars": [],
+  "auth": [],
+  "payments": false,
+  "paths": [
+   "GET /tiers",
+   "POST /calculator",
+   "GET /usage/:tenantId",
+   "POST /provision"
+  ]
+ },
+ "server\\routes\\biological_healing.ts": {
+  "tables": [],
+  "sidecars": [
+   "localhost:8080"
+  ],
+  "auth": [
+   "requireAuth"
+  ],
+  "payments": false,
+  "paths": [
+   "GET /mitochondrial/health",
+   "GET /status",
+   "POST /mitochondrial/checkpoint",
+   "POST /mitochondrial/apoptosis",
+   "POST /apoptosis",
+   "GET /octopus/status",
+   "POST /octopus/distribute",
+   "GET /shark/status",
+   "POST /shark/scan",
+   "GET /immune/status",
+   "GET /audit-logs",
+   "GET /metrics",
+   "POST /metrics/history",
+   "GET /metrics/trending",
+   "POST /metrics/predict",
+   "GET /predictions/cache",
+   "GET /policies",
+   "POST /policies/create",
+   "DELETE /policies/:policy_id",
+   "POST /policies/:policy_id/simulate",
+   "POST /policies/:policy_id/execute",
+   "POST /organizations/create",
+   "GET /organizations/my",
+   "GET /organizations/:org_id/members",
+   "POST /organizations/:org_id/invite",
+   "GET /status",
+   "GET /metrics",
+   "POST /apoptosis"
+  ]
+ },
+ "server\\routes\\blockchain.ts": {
+  "tables": [],
+  "sidecars": [],
+  "auth": [
+   "extractJWT",
+   "authenticateUser"
+  ],
+  "payments": false,
+  "paths": [
+   "GET /health",
+   "GET /chain-id",
+   "GET /network-stats",
+   "GET /validators",
+   "GET /validator/:id/impact-score",
+   "GET /block/:number",
+   "GET /token/balance/:account",
+   "GET /token/supply",
+   "GET /token/history/:account",
+   "POST /token/transfer",
+   "POST /token/stake",
+   "POST /token/unstake",
+   "POST /token/mint"
+  ]
+ },
+ "server\\routes\\blockchain_l1.ts": {
+  "tables": [],
+  "sidecars": [
+   "127.0.0.1:8087"
+  ],
+  "auth": [
+   "extractJWT",
+   "authenticateUser"
+  ],
+  "payments": false,
+  "paths": [
+   "GET /vai",
+   "GET /anchor/*",
+   "GET /calibration/latest"
+  ]
+ },
+ "server\\routes\\broadcast.ts": {
+  "tables": [],
+  "sidecars": [],
+  "auth": [],
+  "payments": false,
+  "paths": [
+   "POST /"
+  ]
+ },
+ "server\\routes\\bybotbot.ts": {
+  "tables": [],
+  "sidecars": [],
+  "auth": [
+   "requireAuth"
+  ],
+  "payments": false,
+  "paths": [
+   "POST /activate",
+   "POST /deactivate",
+   "GET /status",
+   "POST /tasks",
+   "GET /tasks",
+   "GET /tasks/:id",
+   "POST /tasks/:id/approve",
+   "POST /tasks/:id/cancel",
+   "GET /memory",
+   "GET /memory/search",
+   "GET /stats",
+   "POST /execute-next"
+  ]
+ },
+ "server\\routes\\carbon-log.ts": {
+  "tables": [
+   "carbon_logs",
+   "devices_unified",
+   "esg_certificates",
+   "organizations"
+  ],
+  "sidecars": [],
+  "auth": [
+   "authenticateUser"
+  ],
+  "payments": false,
+  "paths": [
+   "POST /log",
+   "GET /recommendations"
+  ]
+ },
+ "server\\routes\\carbon.ts": {
+  "tables": [
+   "carbon_credentials",
+   "carbon_logs",
+   "carbon_metrics",
+   "carbon_nfts",
+   "carbon_purchases",
+   "carbon_transactions",
+   "carbon_verifications",
+   "devices_unified",
+   "organizations"
+  ],
+  "sidecars": [],
+  "auth": [
+   "requireAuthDevBypass"
+  ],
+  "payments": false,
+  "paths": [
+   "GET /credentials",
+   "POST /credits",
+   "GET /transactions",
+   "GET /report",
+   "POST /nft/:tokenId/retire",
+   "POST /verify",
+   "GET /organization/:id",
+   "GET /credits/organization/:id",
+   "GET /certifications/:id",
+   "POST /credits/generate",
+   "GET /esrs/e1"
+  ]
+ },
+ "server\\routes\\carbonCredits.ts": {
+  "tables": [],
+  "sidecars": [],
+  "auth": [
+   "requireAuth"
+  ],
+  "payments": false,
+  "paths": [
+   "GET /credits/search",
+   "POST /credits/purchase",
+   "GET /savings/calculate",
+   "GET /esg/report"
+  ]
+ },
+ "server\\routes\\carbonDemo.ts": {
+  "tables": [],
+  "sidecars": [],
+  "auth": [],
+  "payments": false,
+  "paths": [
+   "GET /options",
+   "POST /calculate"
+  ]
+ },
+ "server\\routes\\carbonOrg.ts": {
+  "tables": [
+   "activity_emission_factors",
+   "api_keys",
+   "carbon_verifications",
+   "emission_activities",
+   "energy_attribute_certificates",
+   "organization_members"
+  ],
+  "sidecars": [],
+  "auth": [
+   "requireAuthDevBypass"
+  ],
+  "payments": false,
+  "paths": [
+   "GET /org/:id/report",
+   "GET /org/:id/esrs/e1",
+   "GET /org/:id/forecast",
+   "GET /org/factors",
+   "POST /org/:id/activities",
+   "POST /org/:id/activities/import",
+   "GET /org/:id/activities",
+   "POST /org/:id/attest",
+   "GET /org/:id/api-keys",
+   "POST /org/:id/api-keys",
+   "DELETE /org/:id/api-keys/:keyId",
+   "POST /org/:id/products",
+   "GET /org/:id/products",
+   "POST /org/:id/products/:productId/items",
+   "GET /org/:id/products/:productId/items",
+   "GET /org/:id/products/:productId/footprint",
+   "POST /org/:id/products/:productId/attest",
+   "POST /org/:id/eacs",
+   "GET /org/:id/eacs",
+   "GET /org/:id/provider-credentials",
+   "POST /org/:id/provider-credentials",
+   "DELETE /org/:id/provider-credentials/:credentialId"
+  ]
+ },
+ "server\\routes\\casinoLimits.ts": {
+  "tables": [
+   "casino_responsible_limits"
+  ],
+  "sidecars": [],
+  "auth": [
+   "requireAuthDevBypass"
+  ],
+  "payments": false,
+  "paths": [
+   "GET /",
+   "PUT /"
+  ]
+ },
+ "server\\routes\\casino_floor.ts": {
+  "tables": [],
+  "sidecars": [
+   "_URL =",
+   "127.0.0.1:8090"
+  ],
+  "auth": [],
+  "payments": false,
+  "paths": [
+   "GET /status"
+  ]
+ },
+ "server\\routes\\challenges.ts": {
+  "tables": [],
+  "sidecars": [],
+  "auth": [
+   "requireAuth"
+  ],
+  "payments": false,
+  "paths": [
+   "GET /",
+   "POST /",
+   "PUT /:id",
+   "DELETE /:id"
+  ]
+ },
+ "server\\routes\\chatHub.ts": {
+  "tables": [],
+  "sidecars": [],
+  "auth": [
+   "authenticateUser",
+   "extractJWT",
+   "requireAdmin"
+  ],
+  "payments": false,
+  "paths": [
+   "GET /insights",
+   "POST /feedback",
+   "GET /improvement-queue",
+   "POST /improvement-queue/:id/status",
+   "GET /stats"
+  ]
+ },
+ "server\\routes\\childDevices.ts": {
+  "tables": [
+   "child_devices",
+   "device_commands",
+   "devices_unified",
+   "screen_time_daily_summary",
+   "screen_time_sessions"
+  ],
+  "sidecars": [],
+  "auth": [
+   "requireAuth"
+  ],
+  "payments": false,
+  "paths": [
+   "POST /register",
+   "GET /enforcement/rules",
+   "POST /:device_id/heartbeat",
+   "POST /:device_id/commands/:command_id/ack",
+   "POST /:device_id/commands",
+   "GET /list",
+   "GET /:id",
+   "POST /link-by-code",
+   "POST /:id/link",
+   "GET /:device_id/commands",
+   "POST /:id/pause",
+   "POST /:id/resume",
+   "DELETE /:id",
+   "GET /:id/screen-time",
+   "POST /:id/add-extra-time",
+   "POST /:device_id/reconcile",
+   "POST /:device_id/screen-time",
+   "POST /:device_id/unlink"
+  ]
+ },
+ "server\\routes\\childProfiles.ts": {
+  "tables": [
+   "child_profiles"
+  ],
+  "sidecars": [],
+  "auth": [
+   "requireAuth"
+  ],
+  "payments": true,
+  "paths": [
+   "GET /",
+   "POST /",
+   "GET /:id",
+   "PUT /:id",
+   "DELETE /:id"
+  ]
+ },
+ "server\\routes\\co2.ts": {
+  "tables": [
+   "carbon_metrics"
+  ],
+  "sidecars": [
+   "127.0.0.1:8091"
+  ],
+  "auth": [],
+  "payments": false,
+  "paths": [
+   "POST /calculate",
+   "POST /telemetry"
+  ]
+ },
+ "server\\routes\\codeCloneArmy.ts": {
+  "tables": [],
+  "sidecars": [],
+  "auth": [],
+  "payments": true,
+  "paths": [
+   "POST /checkout",
+   "POST /validate",
+   "POST /generate",
+   "POST /status"
+  ]
+ },
+ "server\\routes\\community.ts": {
+  "tables": [
+   "community_groups",
+   "community_members",
+   "community_messages"
+  ],
+  "sidecars": [],
+  "auth": [
+   "requireAuth",
+   "requireAdmin"
+  ],
+  "payments": false,
+  "paths": [
+   "GET /groups",
+   "GET /groups/:id",
+   "POST /groups",
+   "POST /groups/:id/join",
+   "POST /groups/:id/leave",
+   "GET /groups/:id/messages",
+   "POST /groups/:id/messages",
+   "GET /groups/:id/members",
+   "POST /groups/:id/members",
+   "DELETE /groups/:id/members/:userId"
+  ]
+ },
+ "server\\routes\\compass.ts": {
+  "tables": [],
+  "sidecars": [],
+  "auth": [
+   "requireAdmin",
+   "authenticateUser",
+   "extractJWT"
+  ],
+  "payments": false,
+  "paths": [
+   "GET /state",
+   "POST /sweep",
+   "GET /network",
+   "GET /history",
+   "GET /actions",
+   "POST /actions/:id/approve",
+   "GET /mode",
+   "POST /mode"
+  ]
+ },
+ "server\\routes\\complianceMetrics.ts": {
+  "tables": [
+   "audit_log",
+   "deletion_requests"
+  ],
+  "sidecars": [],
+  "auth": [
+   "requireAuth",
+   "requireAdmin"
+  ],
+  "payments": false,
+  "paths": [
+   "GET /status",
+   "GET /retention-report",
+   "GET /audit-trail",
+   "POST /force-cleanup",
+   "GET /levels",
+   "POST /download-report",
+   "POST /wizard/submit"
+  ]
+ },
+ "server\\routes\\consent.ts": {
+  "tables": [
+   "audit_log",
+   "consents",
+   "data_consent_records",
+   "user_consents",
+   "user_email_verifications"
+  ],
+  "sidecars": [],
+  "auth": [
+   "requireAuth"
+  ],
+  "payments": false,
+  "paths": [
+   "POST /send-verification-email",
+   "POST /verify-email",
+   "GET /status",
+   "POST /accept",
+   "POST /revoke",
+   "POST /oppose"
+  ]
+ },
+ "server\\routes\\consulting.ts": {
+  "tables": [],
+  "sidecars": [],
+  "auth": [
+   "extractJWT",
+   "authenticateUser"
+  ],
+  "payments": false,
+  "paths": [
+   "POST /projects",
+   "GET /projects/:id",
+   "POST /projects/:id/start",
+   "POST /projects/:id/track-hours",
+   "POST /projects/:id/complete",
+   "POST /projects/:id/invoice",
+   "POST /retainer"
+  ]
+ },
+ "server\\routes\\content-generation.ts": {
+  "tables": [],
+  "sidecars": [
+   "RUST_PREDICTION_SIDECAR_URL =",
+   "localhost:8087",
+   "RUST_MEDIA_SIDECAR_URL =",
+   "localhost:8083",
+   "RUST_AUTONOMOUS_SIDECAR_URL ="
+  ],
+  "auth": [],
+  "payments": false,
+  "paths": [
+   "POST /campaigns/generate"
+  ]
+ },
+ "server\\routes\\content.ts": {
+  "tables": [
+   "blog_post_tags",
+   "blog_posts",
+   "content_categories",
+   "content_tags",
+   "guide_downloads",
+   "pdf_guides",
+   "subscriptions"
+  ],
+  "sidecars": [],
+  "auth": [
+   "requireAuth",
+   "requireAdmin"
+  ],
+  "payments": false,
+  "paths": [
+   "GET /blog/posts",
+   "GET /blog/posts/:id",
+   "POST /blog/posts",
+   "PUT /blog/posts/:id",
+   "DELETE /blog/posts/:id",
+   "GET /guides",
+   "GET /guides/:id/download",
+   "POST /guides",
+   "GET /categories",
+   "GET /tags"
+  ]
+ },
+ "server\\routes\\context.ts": {
+  "tables": [],
+  "sidecars": [
+   "_URL =",
+   "localhost:1143"
+  ],
+  "auth": [
+   "extractJWT",
+   "authenticateUser"
+  ],
+  "payments": false,
+  "paths": [
+   "GET /dashboard/:contextType",
+   "POST /rag-query"
+  ]
+ },
+ "server\\routes\\curfew.ts": {
+  "tables": [
+   "curfew_overrides",
+   "curfew_rules",
+   "devices_unified"
+  ],
+  "sidecars": [],
+  "auth": [
+   "requireAuth"
+  ],
+  "payments": false,
+  "paths": [
+   "GET /rules",
+   "POST /rules",
+   "PUT /rules/:id",
+   "DELETE /rules/:id",
+   "POST /overrides",
+   "GET /overrides",
+   "DELETE /overrides/:id",
+   "GET /status/:deviceId"
+  ]
+ },
+ "server\\routes\\custody.ts": {
+  "tables": [
+   "carriers",
+   "custody_events",
+   "custody_flags",
+   "organization_members",
+   "organizations",
+   "shipments"
+  ],
+  "sidecars": [],
+  "auth": [
+   "requireAuthDevBypass"
+  ],
+  "payments": false,
+  "paths": []
+ },
+ "server\\routes\\dashboard.ts": {
+  "tables": [
+   "carbon_logs",
+   "eco_points_transactions",
+   "family_members",
+   "screen_time_logs"
+  ],
+  "sidecars": [],
+  "auth": [
+   "requireAuth"
+  ],
+  "payments": false,
+  "paths": [
+   "GET /stats",
+   "GET /activity",
+   "GET /healthcare",
+   "GET /casino/:id?"
+  ]
+ },
+ "server\\routes\\dashboardAnalytics.ts": {
+  "tables": [],
+  "sidecars": [],
+  "auth": [
+   "requireAuth"
+  ],
+  "payments": false,
+  "paths": [
+   "GET /:organizationId/productivity",
+   "GET /:organizationId/burnout",
+   "GET /:organizationId/esg",
+   "GET /:organizationId/realtime",
+   "GET /:organizationId/summary"
+  ]
+ },
+ "server\\routes\\dataAnalytics.ts": {
+  "tables": [],
+  "sidecars": [],
+  "auth": [
+   "extractJWT",
+   "authenticateUser"
+  ],
+  "payments": false,
+  "paths": [
+   "POST /subscriptions",
+   "GET /subscriptions/:id",
+   "POST /subscriptions/:id/activate",
+   "POST /track-usage",
+   "POST /calculate-bill",
+   "GET /benchmark/:customerId"
+  ]
+ },
+ "server\\routes\\dataConsent.ts": {
+  "tables": [
+   "data_consent_records",
+   "devices_unified"
+  ],
+  "sidecars": [],
+  "auth": [
+   "extractJWT",
+   "authenticateUser"
+  ],
+  "payments": false,
+  "paths": [
+   "POST /opt-in",
+   "DELETE /opt-out"
+  ]
+ },
+ "server\\routes\\dataOperations.ts": {
+  "tables": [],
+  "sidecars": [],
+  "auth": [
+   "requireAuth"
+  ],
+  "payments": false,
+  "paths": [
+   "POST /export",
+   "GET /export/:exportId/progress",
+   "GET /export/:exportId/download",
+   "POST /deletion/request",
+   "POST /deletion/:requestId/cancel",
+   "GET /deletion/:requestId/status"
+  ]
+ },
+ "server\\routes\\deviceAgent.ts": {
+  "tables": [
+   "device_rules",
+   "devices_unified",
+   "personal_insights",
+   "robot_detections"
+  ],
+  "sidecars": [
+   "127.0.0.1:8080"
+  ],
+  "auth": [],
+  "payments": false,
+  "paths": [
+   "GET /rules",
+   "GET /version",
+   "POST /camera/detections",
+   "POST /personal/telemetry/insights",
+   "GET /personal/telemetry/insights"
+  ]
+ },
+ "server\\routes\\deviceEnrollment.ts": {
+  "tables": [
+   "device_enrollments",
+   "devices_unified"
+  ],
+  "sidecars": [
+   "localhost:3100"
+  ],
+  "auth": [
+   "requireAuth"
+  ],
+  "payments": false,
+  "paths": [
+   "POST /claim",
+   "POST /claim-by-code",
+   "POST /start",
+   "POST /verify",
+   "GET /status/:token",
+   "POST /complete"
+  ]
+ },
+ "server\\routes\\deviceRules.ts": {
+  "tables": [
+   "child_devices",
+   "device_rules"
+  ],
+  "sidecars": [],
+  "auth": [
+   "requireAuth"
+  ],
+  "payments": false,
+  "paths": [
+   "GET /:deviceId",
+   "POST /",
+   "PUT /:id",
+   "DELETE /:id",
+   "POST /:id/activate",
+   "POST /:id/deactivate"
+  ]
+ },
+ "server\\routes\\devices-unified.ts": {
+  "tables": [
+   "device_commands",
+   "devices_unified"
+  ],
+  "sidecars": [],
+  "auth": [
+   "requireAuth"
+  ],
+  "payments": false,
+  "paths": [
+   "POST /register",
+   "POST /heartbeat",
+   "GET /list",
+   "GET /",
+   "GET /:device_id",
+   "PATCH /:id/storage-mode",
+   "POST /:device_id/telemetry",
+   "GET /:device_id/telemetry",
+   "POST /:device_id/commands",
+   "GET /:device_id/commands/pending",
+   "POST /:device_id/commands/:command_id/ack"
+  ]
+ },
+ "server\\routes\\deviceUpdates.ts": {
+  "tables": [
+   "device_agent_versions"
+  ],
+  "sidecars": [],
+  "auth": [],
+  "payments": false,
+  "paths": [
+   "GET /version",
+   "GET /download/:version",
+   "POST /verify-integrity"
+  ]
+ },
+ "server\\routes\\dlocal.ts": {
+  "tables": [],
+  "sidecars": [
+   "localhost:3100"
+  ],
+  "auth": [
+   "optionalAuth",
+   "requireAuth"
+  ],
+  "payments": true,
+  "paths": [
+   "GET /config",
+   "POST /checkout",
+   "GET /payment/:id",
+   "POST /webhook"
+  ]
+ },
+ "server\\routes\\downloads.ts": {
+  "tables": [],
+  "sidecars": [],
+  "auth": [],
+  "payments": false,
+  "paths": [
+   "GET /info",
+   "GET /windows/ByeBut_Setup_v1.0.0.exe",
+   "GET /windows/byebut-agent.msi",
+   "GET /windows/exe",
+   "GET /windows/msi",
+   "GET /mac/byebut-agent.dmg",
+   "GET /mac",
+   "GET /linux/byebut-agent.AppImage",
+   "GET /linux/byebut-agent.deb",
+   "GET /linux/appimage",
+   "GET /linux/deb"
+  ]
+ },
+ "server\\routes\\dpaManagement.ts": {
+  "tables": [],
+  "sidecars": [],
+  "auth": [
+   "requireAuth",
+   "requireAdmin"
+  ],
+  "payments": false,
+  "paths": [
+   "GET /providers",
+   "GET /providers/:providerName",
+   "PUT /providers/:providerName",
+   "GET /alerts"
+  ]
+ },
+ "server\\routes\\drp.ts": {
+  "tables": [],
+  "sidecars": [
+   "localhost:8080"
+  ],
+  "auth": [
+   "extractJWT",
+   "authenticateUser",
+   "optionalAuth"
+  ],
+  "payments": false,
+  "paths": [
+   "GET /status",
+   "POST /smoke-test"
+  ]
+ },
+ "server\\routes\\ecoPoints.ts": {
+  "tables": [
+   "eco_points_transactions"
+  ],
+  "sidecars": [],
+  "auth": [],
+  "payments": false,
+  "paths": [
+   "GET /balance",
+   "GET /transactions",
+   "POST /transfer"
+  ]
+ },
+ "server\\routes\\ecosystem.ts": {
+  "tables": [
+   "bye_token_transactions",
+   "carbon_credentials",
+   "profiles"
+  ],
+  "sidecars": [
+   "localhost:6379",
+   "RUST_SIDECAR_URL =",
+   "localhost:8080"
+  ],
+  "auth": [
+   "requireAuthDevBypass"
+  ],
+  "payments": false,
+  "paths": [
+   "POST /fusion/action",
+   "POST /fusion/batch",
+   "GET /fusion/result/:id",
+   "GET /fusion/impact/:user_id",
+   "POST /fusion/admin/price",
+   "GET /fusion/metrics",
+   "POST /fusion/tune",
+   "POST /device-action",
+   "GET /telemetry"
+  ]
+ },
+ "server\\routes\\energy.ts": {
+  "tables": [
+   "organization_members",
+   "organizations"
+  ],
+  "sidecars": [],
+  "auth": [
+   "requireAuthDevBypass"
+  ],
+  "payments": false,
+  "paths": [
+   "GET /dashboard",
+   "GET /items",
+   "POST /items",
+   "PUT /items/:id",
+   "DELETE /items/:id"
+  ]
+ },
+ "server\\routes\\energy_discovery.ts": {
+  "tables": [],
+  "sidecars": [],
+  "auth": [
+   "authenticateUser",
+   "extractJWT",
+   "optionalAuth"
+  ],
+  "payments": false,
+  "paths": [
+   "POST /analyze-molecular",
+   "POST /code-to-energy",
+   "POST /discover",
+   "POST /batch-simulate",
+   "GET /discoveries",
+   "POST /export-esg"
+  ]
+ },
+ "server\\routes\\enterpriseMetrics.ts": {
+  "tables": [
+   "carbon_credits",
+   "esg_reports",
+   "organization_members",
+   "organization_metrics"
+  ],
+  "sidecars": [],
+  "auth": [
+   "requireAuth"
+  ],
+  "payments": false,
+  "paths": [
+   "GET /:organizationId/wellbeing",
+   "GET /:organizationId/burnout",
+   "GET /:organizationId/esg",
+   "GET /:organizationId/compliance"
+  ]
+ },
+ "server\\routes\\enterpriseNFT.ts": {
+  "tables": [
+   "enterprise_nft_assignments",
+   "organization_members",
+   "organizations"
+  ],
+  "sidecars": [],
+  "auth": [
+   "authenticateUser"
+  ],
+  "payments": false,
+  "paths": []
+ },
+ "server\\routes\\enterpriseSSO.ts": {
+  "tables": [],
+  "sidecars": [],
+  "auth": [
+   "requireAuth"
+  ],
+  "payments": false,
+  "paths": [
+   "GET /providers",
+   "GET /providers/:provider",
+   "POST /:id/sso/config",
+   "GET /:id/sso/config",
+   "DELETE /:id/sso/config",
+   "GET /:id/sso/login-url",
+   "POST /:id/sso/saml/assertion"
+  ]
+ },
+ "server\\routes\\envSignals.ts": {
+  "tables": [
+   "external_signal_snapshots"
+  ],
+  "sidecars": [],
+  "auth": [
+   "requireAdmin"
+  ],
+  "payments": false,
+  "paths": [
+   "GET /sources",
+   "GET /beliefs",
+   "POST /run",
+   "GET /snapshots/:sourceId"
+  ]
+ },
+ "server\\routes\\esg.ts": {
+  "tables": [
+   "carbon_credentials",
+   "carbon_logs",
+   "esg_certificates",
+   "esg_reports",
+   "organizations",
+   "subscriptions"
+  ],
+  "sidecars": [],
+  "auth": [
+   "extractJWT",
+   "authenticateUser"
+  ],
+  "payments": true,
+  "paths": [
+   "POST /certificate-claim",
+   "GET /certificates",
+   "GET /certificates/:id",
+   "GET /certificates/:id/audit",
+   "GET /report/demo",
+   "POST /report/consolidated",
+   "GET /score/:id"
+  ]
+ },
+ "server\\routes\\esgCertification.ts": {
+  "tables": [],
+  "sidecars": [],
+  "auth": [
+   "extractJWT",
+   "authenticateUser"
+  ],
+  "payments": false,
+  "paths": [
+   "POST /",
+   "GET /:id",
+   "POST /:id/issue",
+   "POST /:id/renew",
+   "GET /:id/validate"
+  ]
+ },
+ "server\\routes\\esgOnchain.ts": {
+  "tables": [],
+  "sidecars": [
+   "SIDECAR_URL =",
+   "127.0.0.1:8080"
+  ],
+  "auth": [
+   "extractJWT",
+   "authenticateUser"
+  ],
+  "payments": false,
+  "paths": [
+   "POST /report",
+   "GET /reports/:entityId",
+   "GET /compliance/:entityId/:standard",
+   "GET /merkle-proof/:reportId",
+   "POST /carbon/mint",
+   "POST /carbon/transfer",
+   "POST /carbon/retire",
+   "GET /carbon/credit/:creditId",
+   "GET /carbon/owner/:ownerAddress",
+   "GET /carbon/standard/:standard",
+   "POST /impact/verify",
+   "GET /impact/verifiers",
+   "GET /zk/stats",
+   "GET /zk/circuits",
+   "POST /zk/circuits",
+   "POST /zk/prove/snark",
+   "POST /zk/verify/:proofId"
+  ]
+ },
+ "server\\routes\\esg_unified.ts": {
+  "tables": [
+   "organization_members"
+  ],
+  "sidecars": [
+   "127.0.0.1:8091"
+  ],
+  "auth": [
+   "requireAuthDevBypass"
+  ],
+  "payments": false,
+  "paths": [
+   "POST /ingest",
+   "POST /report/:framework",
+   "GET /report/:framework",
+   "GET /frameworks"
+  ]
+ },
+ "server\\routes\\externalData.ts": {
+  "tables": [],
+  "sidecars": [],
+  "auth": [
+   "extractJWT",
+   "authenticateUser"
+  ],
+  "payments": false,
+  "paths": [
+   "GET /sources",
+   "GET /sources/:id/endpoint",
+   "GET /search",
+   "GET /indicators/:country",
+   "GET /trade",
+   "GET /geocode"
+  ]
+ },
+ "server\\routes\\factcheckBilling.ts": {
+  "tables": [],
+  "sidecars": [],
+  "auth": [
+   "requireAuth"
+  ],
+  "payments": true,
+  "paths": [
+   "POST /billing/checkout",
+   "POST /billing/credits/checkout",
+   "GET /billing/credits/packs"
+  ]
+ },
+ "server\\routes\\factcheckBot.ts": {
+  "tables": [],
+  "sidecars": [],
+  "auth": [],
+  "payments": false,
+  "paths": [
+   "POST /whatsapp",
+   "POST /telegram",
+   "GET /status"
+  ]
+ },
+ "server\\routes\\factcheckKeys.ts": {
+  "tables": [
+   "factcheck_key_owners"
+  ],
+  "sidecars": [
+   "SIDECAR_URL =",
+   "127.0.0.1:8087"
+  ],
+  "auth": [
+   "requireAuth"
+  ],
+  "payments": true,
+  "paths": [
+   "POST /",
+   "GET /",
+   "GET /reveal",
+   "DELETE /:key",
+   "GET /credits/wallet"
+  ]
+ },
+ "server\\routes\\familyAgreements.ts": {
+  "tables": [
+   "family_agreements"
+  ],
+  "sidecars": [],
+  "auth": [
+   "requireAuth"
+  ],
+  "payments": false,
+  "paths": [
+   "GET /",
+   "POST /",
+   "PUT /:id"
+  ]
+ },
+ "server\\routes\\familyCalendar.ts": {
+  "tables": [
+   "family_calendar"
+  ],
+  "sidecars": [],
+  "auth": [
+   "requireAuth"
+  ],
+  "payments": false,
+  "paths": [
+   "GET /",
+   "POST /",
+   "PUT /:id",
+   "DELETE /:id"
+  ]
+ },
+ "server\\routes\\familyChat.ts": {
+  "tables": [
+   "family_chat_conversations",
+   "family_chat_messages"
+  ],
+  "sidecars": [],
+  "auth": [
+   "requireAuth"
+  ],
+  "payments": false,
+  "paths": [
+   "GET /conversations",
+   "POST /conversations",
+   "GET /conversations/:id/messages",
+   "POST /conversations/:id/messages",
+   "POST /conversations/:id/read"
+  ]
+ },
+ "server\\routes\\fintech.ts": {
+  "tables": [
+   "organization_members",
+   "organizations"
+  ],
+  "sidecars": [],
+  "auth": [
+   "requireAuthDevBypass"
+  ],
+  "payments": false,
+  "paths": [
+   "GET /dashboard",
+   "GET /items",
+   "POST /items",
+   "PUT /items/:id",
+   "DELETE /items/:id"
+  ]
+ },
+ "server\\routes\\game_dev.ts": {
+  "tables": [],
+  "sidecars": [
+   "_URL =",
+   "127.0.0.1:8090"
+  ],
+  "auth": [],
+  "payments": false,
+  "paths": [
+   "GET /casino/export/:game"
+  ]
+ },
+ "server\\routes\\gamificationEvents.ts": {
+  "tables": [
+   "child_devices",
+   "family_state",
+   "profiles",
+   "xp_transactions"
+  ],
+  "sidecars": [],
+  "auth": [
+   "requireAuth"
+  ],
+  "payments": false,
+  "paths": [
+   "POST /events",
+   "GET /rules",
+   "GET /leaderboard",
+   "GET /xp-history",
+   "GET /device/:deviceId"
+  ]
+ },
+ "server\\routes\\generator.ts": {
+  "tables": [],
+  "sidecars": [],
+  "auth": [
+   "requireAdmin"
+  ],
+  "payments": false,
+  "paths": []
+ },
+ "server\\routes\\geoRouting.ts": {
+  "tables": [],
+  "sidecars": [],
+  "auth": [
+   "requireAuth",
+   "requireAdmin"
+  ],
+  "payments": false,
+  "paths": [
+   "GET /routing",
+   "POST /routing/by-ip",
+   "GET /regions",
+   "GET /regions/:id",
+   "POST /regions/:id/enable",
+   "POST /failover",
+   "GET /health",
+   "POST /cdn/purge",
+   "GET /replication/lag",
+   "POST /replication/promote"
+  ]
+ },
+ "server\\routes\\gif_explanations.ts": {
+  "tables": [],
+  "sidecars": [
+   "localhost:8080"
+  ],
+  "auth": [
+   "requireAuth"
+  ],
+  "payments": false,
+  "paths": [
+   "POST /generate-from-video",
+   "POST /generate-from-frames"
+  ]
+ },
+ "server\\routes\\glyphs.ts": {
+  "tables": [],
+  "sidecars": [],
+  "auth": [
+   "requireAdmin"
+  ],
+  "payments": true,
+  "paths": [
+   "POST /issue",
+   "POST /verify",
+   "POST /consume",
+   "POST /payload",
+   "GET /rotating/current",
+   "GET /pubkey",
+   "GET /issuers",
+   "GET /:id"
+  ]
+ },
+ "server\\routes\\groundTruth.ts": {
+  "tables": [
+   "ground_truth_snapshots"
+  ],
+  "sidecars": [
+   "RUST_PREDICTION_SIDECAR_URL =",
+   "127.0.0.1:8087"
+  ],
+  "auth": [
+   "requireAuth"
+  ],
+  "payments": false,
+  "paths": [
+   "GET /latest",
+   "GET /snapshots",
+   "GET /snapshots/:run_id",
+   "POST /run",
+   "GET /projects",
+   "GET /history",
+   "POST /business/predictions",
+   "GET /business/predictions",
+   "POST /business/outcomes",
+   "GET /business/outcomes",
+   "GET /business/oracle/status"
+  ]
+ },
+ "server\\routes\\growth.ts": {
+  "tables": [
+   "growth_attribution_events",
+   "growth_audit_log",
+   "growth_campaigns",
+   "growth_psych_profiles",
+   "growth_qr_assets",
+   "growth_variants"
+  ],
+  "sidecars": [
+   "SIDECAR_URL =",
+   "127.0.0.1:8087"
+  ],
+  "auth": [
+   "requireAuth",
+   "requireAdmin",
+   "requireAuthDevBypass"
+  ],
+  "payments": false,
+  "paths": [
+   "GET /status",
+   "GET /psych-profiles",
+   "GET /campaigns",
+   "POST /campaigns",
+   "GET /campaigns/:id",
+   "PATCH /campaigns/:id",
+   "POST /campaigns/:id/variants",
+   "POST /qr",
+   "GET /qr-assets",
+   "POST /events",
+   "POST /validate",
+   "POST /classify-angle",
+   "POST /select",
+   "GET /report/:campaign_id"
+  ]
+ },
+ "server\\routes\\habits.ts": {
+  "tables": [],
+  "sidecars": [],
+  "auth": [
+   "requireAuth"
+  ],
+  "payments": false,
+  "paths": [
+   "GET /",
+   "POST /:id/claim",
+   "POST /reset"
+  ]
+ },
+ "server\\routes\\health.ts": {
+  "tables": [],
+  "sidecars": [],
+  "auth": [],
+  "payments": false,
+  "paths": []
+ },
+ "server\\routes\\hospitality.ts": {
+  "tables": [
+   "organization_members",
+   "organizations"
+  ],
+  "sidecars": [],
+  "auth": [
+   "requireAuthDevBypass"
+  ],
+  "payments": false,
+  "paths": [
+   "GET /dashboard",
+   "GET /items",
+   "POST /items",
+   "PUT /items/:id",
+   "DELETE /items/:id"
+  ]
+ },
+ "server\\routes\\i18nLive.ts": {
+  "tables": [],
+  "sidecars": [
+   "SIDECAR_URL =",
+   "127.0.0.1:8092"
+  ],
+  "auth": [],
+  "payments": false,
+  "paths": [
+   "POST /translate",
+   "GET /stats"
+  ]
+ },
+ "server\\routes\\identity.ts": {
+  "tables": [],
+  "sidecars": [],
+  "auth": [
+   "requireAuth"
+  ],
+  "payments": false,
+  "paths": [
+   "POST /presentations/verify",
+   "POST /auth-requests",
+   "GET /auth-requests/:id",
+   "POST /setup",
+   "GET /me",
+   "GET /me/did",
+   "POST /me/personas",
+   "GET /me/personas",
+   "POST /me/presentations",
+   "POST /me/auth-requests/:id/respond",
+   "POST /me/recovery/escrow",
+   "POST /me/recovery/escrow/claim",
+   "POST /recovery/reconstruct",
+   "GET /attest/templates",
+   "POST /me/attest/web",
+   "GET /me/attest/reclaim/status",
+   "POST /me/attest/reclaim/session",
+   "POST /reclaim/callback",
+   "POST /reclaim/cancel-callback",
+   "GET /health"
+  ]
+ },
+ "server\\routes\\image-generation.ts": {
+  "tables": [],
+  "sidecars": [
+   "localhost:8083"
+  ],
+  "auth": [
+   "optionalAuth",
+   "verifyAuth"
+  ],
+  "payments": false,
+  "paths": [
+   "GET /health",
+   "POST /generate",
+   "GET /file/:name",
+   "GET /:id",
+   "GET /",
+   "DELETE /:id"
+  ]
+ },
+ "server\\routes\\inference.ts": {
+  "tables": [],
+  "sidecars": [],
+  "auth": [],
+  "payments": false,
+  "paths": [
+   "POST /classify",
+   "GET /metrics"
+  ]
+ },
+ "server\\routes\\insurance.ts": {
+  "tables": [],
+  "sidecars": [],
+  "auth": [
+   "extractJWT",
+   "authenticateUser"
+  ],
+  "payments": false,
+  "paths": [
+   "POST /wellness-score"
+  ]
+ },
+ "server\\routes\\ipTrust.ts": {
+  "tables": [
+   "ip_counter_notices",
+   "ip_report_events",
+   "ip_reports",
+   "ip_strikes"
+  ],
+  "sidecars": [
+   "SIDECAR_URL =",
+   "127.0.0.1:8091"
+  ],
+  "auth": [
+   "requireAdmin"
+  ],
+  "payments": false,
+  "paths": [
+   "POST /reports",
+   "GET /reports/:id",
+   "POST /reports/:id/withdraw",
+   "POST /reports/:id/counter",
+   "GET /score/:actorHash",
+   "GET /admin/reports",
+   "GET /admin/reports/:id",
+   "GET /admin/reports/:id/evidence",
+   "POST /admin/reports/:id/triage",
+   "POST /admin/reports/:id/decision",
+   "GET /admin/anchor/:hash"
+  ]
+ },
+ "server\\routes\\knowledge_synthesizer.ts": {
+  "tables": [],
+  "sidecars": [],
+  "auth": [
+   "requireAuth"
+  ],
+  "payments": false,
+  "paths": [
+   "POST /rag/process",
+   "POST /iaea/scrap",
+   "POST /iaea/protocols",
+   "POST /iaea/sync",
+   "POST /local/query",
+   "GET /metrics",
+   "GET /health"
+  ]
+ },
+ "server\\routes\\kyc.ts": {
+  "tables": [
+   "kyc_verifications"
+  ],
+  "sidecars": [],
+  "auth": [
+   "requireAdmin",
+   "requireAuth"
+  ],
+  "payments": false,
+  "paths": [
+   "POST /tier1-submit",
+   "POST /tier2-submit",
+   "POST /tier3-submit",
+   "POST /tier4-submit",
+   "GET /status",
+   "POST /admin/:userId/decision"
+  ]
+ },
+ "server\\routes\\landing.ts": {
+  "tables": [],
+  "sidecars": [
+   "RUST_LANDING_API_URL ="
+  ],
+  "auth": [],
+  "payments": false,
+  "paths": [
+   "GET /metrics",
+   "POST /gamification",
+   "POST /esg-calculator",
+   "GET /health"
+  ]
+ },
+ "server\\routes\\landingContent.ts": {
+  "tables": [],
+  "sidecars": [],
+  "auth": [
+   "requireAdmin"
+  ],
+  "payments": false,
+  "paths": [
+   "GET /",
+   "POST /draft",
+   "POST /:id/submit",
+   "GET /pending",
+   "POST /:id/decision",
+   "POST /seed"
+  ]
+ },
+ "server\\routes\\landingIntelligence.ts": {
+  "tables": [],
+  "sidecars": [],
+  "auth": [
+   "requireAdmin"
+  ],
+  "payments": false,
+  "paths": [
+   "POST /track",
+   "GET /segment/:sessionId",
+   "GET /conversion/:sessionId",
+   "GET /insights/:segment",
+   "GET /metrics",
+   "GET /recommendations",
+   "POST /ab/assign",
+   "POST /ab/convert",
+   "GET /next-action",
+   "POST /intervention",
+   "GET /ab/results"
+  ]
+ },
+ "server\\routes\\layer2Wallet.ts": {
+  "tables": [
+   "bye_wallets",
+   "layer2_bridge_receipts",
+   "staking_positions",
+   "subscriptions",
+   "wallet_transfers"
+  ],
+  "sidecars": [],
+  "auth": [
+   "extractJWT",
+   "authenticateUser"
+  ],
+  "payments": true,
+  "paths": [
+   "POST /wallet/create",
+   "GET /wallet",
+   "GET /wallet/:address",
+   "POST /transfer",
+   "POST /stake",
+   "POST /bridge/settle-l1",
+   "GET /subscription/quote",
+   "POST /subscription/pay",
+   "GET /transfers"
+  ]
+ },
+ "server\\routes\\leaderboard.ts": {
+  "tables": [
+   "family_state"
+  ],
+  "sidecars": [],
+  "auth": [],
+  "payments": false,
+  "paths": [
+   "GET /",
+   "GET /coins"
+  ]
+ },
+ "server\\routes\\leads.ts": {
+  "tables": [],
+  "sidecars": [],
+  "auth": [
+   "requireAdmin"
+  ],
+  "payments": false,
+  "paths": [
+   "POST /",
+   "GET /",
+   "PATCH /:id/status"
+  ]
+ },
+ "server\\routes\\learning.ts": {
+  "tables": [],
+  "sidecars": [],
+  "auth": [
+   "requireAuth"
+  ],
+  "payments": false,
+  "paths": [
+   "POST /errors/detect",
+   "GET /feedback",
+   "POST /analyze",
+   "POST /suggestions/:id/apply",
+   "GET /metrics",
+   "POST /loop"
+  ]
+ },
+ "server\\routes\\legal.ts": {
+  "tables": [
+   "organization_members",
+   "organizations"
+  ],
+  "sidecars": [],
+  "auth": [
+   "requireAuthDevBypass"
+  ],
+  "payments": false,
+  "paths": [
+   "GET /dashboard",
+   "GET /items",
+   "POST /items",
+   "PUT /items/:id",
+   "DELETE /items/:id"
+  ]
+ },
+ "server\\routes\\loader.ts": {
+  "tables": [],
+  "sidecars": [],
+  "auth": [
+   "extractJWT",
+   "authenticateUser",
+   "optionalAuth",
+   "requireAdmin",
+   "requireAuthDevBypass",
+   "verifyAuth",
+   "marketingAuth",
+   "requireAuth"
+  ],
+  "payments": true,
+  "paths": []
+ },
+ "server\\routes\\logistics.ts": {
+  "tables": [
+   "organization_members",
+   "organizations"
+  ],
+  "sidecars": [],
+  "auth": [
+   "requireAuthDevBypass"
+  ],
+  "payments": false,
+  "paths": [
+   "GET /dashboard",
+   "GET /items",
+   "POST /items",
+   "PUT /items/:id",
+   "DELETE /items/:id"
+  ]
+ },
+ "server\\routes\\manufacturing.ts": {
+  "tables": [
+   "organization_members",
+   "organizations"
+  ],
+  "sidecars": [],
+  "auth": [
+   "requireAuthDevBypass"
+  ],
+  "payments": false,
+  "paths": [
+   "GET /dashboard",
+   "GET /items",
+   "POST /items",
+   "PUT /items/:id",
+   "DELETE /items/:id"
+  ]
+ },
+ "server\\routes\\market-data.ts": {
+  "tables": [],
+  "sidecars": [
+   "RUST_PREDICTION_SIDECAR_URL =",
+   "127.0.0.1:8087"
+  ],
+  "auth": [
+   "requireAuth"
+  ],
+  "payments": false,
+  "paths": []
+ },
+ "server\\routes\\marketing.ts": {
+  "tables": [
+   "marketing_campaigns",
+   "marketing_queue",
+   "platform_metrics"
+  ],
+  "sidecars": [],
+  "auth": [
+   "requireAuth"
+  ],
+  "payments": false,
+  "paths": [
+   "POST /brief/validate",
+   "POST /campaigns",
+   "GET /campaigns/:id",
+   "GET /campaigns",
+   "POST /campaigns/:id/publish",
+   "GET /queue",
+   "GET /metrics"
+  ]
+ },
+ "server\\routes\\marketplace_carbon.ts": {
+  "tables": [
+   "carbon_listings",
+   "carbon_orders"
+  ],
+  "sidecars": [
+   "SIDECAR_URL =",
+   "127.0.0.1:8087"
+  ],
+  "auth": [
+   "authenticateUser",
+   "extractJWT"
+  ],
+  "payments": true,
+  "paths": [
+   "POST /list",
+   "GET /balance",
+   "POST /buy",
+   "GET /orders/:id/delivery",
+   "GET /listings",
+   "GET /stats",
+   "GET /health"
+  ]
+ },
+ "server\\routes\\marketReports.ts": {
+  "tables": [],
+  "sidecars": [],
+  "auth": [
+   "requireAdmin"
+  ],
+  "payments": false,
+  "paths": [
+   "POST /",
+   "GET /",
+   "GET /:id/html",
+   "GET /:id"
+  ]
+ },
+ "server\\routes\\me.ts": {
+  "tables": [
+   "audit_log",
+   "deletion_requests",
+   "devices_unified",
+   "profiles",
+   "subscriptions",
+   "user_consents"
+  ],
+  "sidecars": [],
+  "auth": [
+   "requireAuth"
+  ],
+  "payments": false,
+  "paths": [
+   "GET /export",
+   "POST /request-deletion",
+   "GET /deletion-status",
+   "POST /cancel-deletion",
+   "GET /profile",
+   "PUT /profile",
+   "POST /change-password",
+   "POST /verify-phone"
+  ]
+ },
+ "server\\routes\\medals.ts": {
+  "tables": [],
+  "sidecars": [],
+  "auth": [
+   "requireAuth"
+  ],
+  "payments": false,
+  "paths": [
+   "GET /",
+   "POST /:id/progress",
+   "POST /:id/claim"
+  ]
+ },
+ "server\\routes\\media.ts": {
+  "tables": [],
+  "sidecars": [
+   "SIDECAR_URL =",
+   "127.0.0.1:8083"
+  ],
+  "auth": [
+   "requireAuth"
+  ],
+  "payments": false,
+  "paths": [
+   "GET /capabilities"
+  ]
+ },
+ "server\\routes\\mediaForge.ts": {
+  "tables": [
+   "api_keys",
+   "data_analytics_subscriptions"
+  ],
+  "sidecars": [
+   "localhost:8083"
+  ],
+  "auth": [],
+  "payments": false,
+  "paths": [
+   "GET /",
+   "POST /generate",
+   "GET /usage",
+   "GET /models",
+   "GET /file/:name"
+  ]
+ },
+ "server\\routes\\mediaLibrary.ts": {
+  "tables": [
+   "media_projects"
+  ],
+  "sidecars": [],
+  "auth": [
+   "extractJWT",
+   "authenticateUser"
+  ],
+  "payments": false,
+  "paths": [
+   "GET /projects",
+   "POST /projects",
+   "GET /projects/:id",
+   "PATCH /projects/:id",
+   "DELETE /projects/:id",
+   "GET /assets",
+   "POST /assets",
+   "GET /assets/:id/url",
+   "GET /assets/:id/file",
+   "POST /render",
+   "POST /generate-image",
+   "POST /generate-video",
+   "GET /tts/voices",
+   "POST /tts",
+   "DELETE /assets/:id"
+  ]
+ },
+ "server\\routes\\messages.ts": {
+  "tables": [],
+  "sidecars": [],
+  "auth": [
+   "requireAuth"
+  ],
+  "payments": false,
+  "paths": [
+   "GET /",
+   "POST /",
+   "POST /:id/claim",
+   "POST /:id/reply"
+  ]
+ },
+ "server\\routes\\metaverse.ts": {
+  "tables": [
+   "child_devices",
+   "child_profiles",
+   "device_rules",
+   "device_updates",
+   "screen_time_logs"
+  ],
+  "sidecars": [],
+  "auth": [
+   "requireAuth"
+  ],
+  "payments": false,
+  "paths": [
+   "GET /hologram/:childId",
+   "POST /timespace/:childId",
+   "POST /command",
+   "GET /environment/:childId",
+   "POST /settings/:childId"
+  ]
+ },
+ "server\\routes\\metrics.ts": {
+  "tables": [],
+  "sidecars": [],
+  "auth": [
+   "requireAuth",
+   "requireAdmin"
+  ],
+  "payments": false,
+  "paths": [
+   "GET /",
+   "GET /race-conditions",
+   "POST /emit",
+   "GET /query",
+   "DELETE /"
+  ]
+ },
+ "server\\routes\\metrology.ts": {
+  "tables": [],
+  "sidecars": [
+   "RUST_PREDICTION_SIDECAR_URL =",
+   "127.0.0.1:8087"
+  ],
+  "auth": [
+   "extractJWT",
+   "authenticateUser",
+   "requireAuth"
+  ],
+  "payments": false,
+  "paths": [
+   "GET /verify/:hash"
+  ]
+ },
+ "server\\routes\\mfa.ts": {
+  "tables": [],
+  "sidecars": [],
+  "auth": [
+   "requireAuth"
+  ],
+  "payments": false,
+  "paths": [
+   "GET /status",
+   "POST /totp/setup",
+   "POST /totp/enable",
+   "POST /totp/disable",
+   "POST /sms/setup",
+   "POST /sms/enable",
+   "POST /sms/disable",
+   "POST /recovery/regenerate",
+   "POST /recovery/verify",
+   "POST /challenge/sms/send",
+   "POST /challenge/verify"
+  ]
+ },
+ "server\\routes\\mindModel.ts": {
+  "tables": [
+   "actor_beliefs"
+  ],
+  "sidecars": [],
+  "auth": [
+   "requireAdmin"
+  ],
+  "payments": false,
+  "paths": [
+   "GET /beliefs",
+   "POST /run",
+   "GET /status"
+  ]
+ },
+ "server\\routes\\minorDataProtection.ts": {
+  "tables": [
+   "profiles"
+  ],
+  "sidecars": [],
+  "auth": [
+   "requireAuth",
+   "requireAdmin"
+  ],
+  "payments": false,
+  "paths": [
+   "POST /deletion/request",
+   "POST /deletion/request/:userId",
+   "GET /deletion/status",
+   "POST /deletion/cancel",
+   "POST /retention/set",
+   "GET /retention/policies",
+   "POST /admin/process-deletions",
+   "GET /admin/compliance-status"
+  ]
+ },
+ "server\\routes\\mobileBridge.ts": {
+  "tables": [
+   "carbon_credentials",
+   "carbon_transactions",
+   "organizations"
+  ],
+  "sidecars": [],
+  "auth": [
+   "requireAuth"
+  ],
+  "payments": false,
+  "paths": [
+   "POST /telemetry",
+   "GET /stats",
+   "POST /buy-miner",
+   "GET /miner-status"
+  ]
+ },
+ "server\\routes\\model3d-generation.ts": {
+  "tables": [],
+  "sidecars": [],
+  "auth": [],
+  "payments": false,
+  "paths": [
+   "POST /generate",
+   "GET /models/:modelId",
+   "POST /render",
+   "GET /status",
+   "GET /setup",
+   "POST /image-to-3d"
+  ]
+ },
+ "server\\routes\\monitoring.ts": {
+  "tables": [],
+  "sidecars": [
+   "RUST_SIDECAR_URL =",
+   "127.0.0.1:8080"
+  ],
+  "auth": [
+   "requireAdmin"
+  ],
+  "payments": false,
+  "paths": [
+   "GET /health",
+   "GET /security",
+   "GET /webhooks",
+   "GET /devices/:deviceId",
+   "GET /redis",
+   "GET /r2",
+   "GET /incident-command",
+   "POST /incident-command/update"
+  ]
+ },
+ "server\\routes\\neural_media.ts": {
+  "tables": [],
+  "sidecars": [
+   "localhost:8083"
+  ],
+  "auth": [
+   "extractJWT",
+   "authenticateUser"
+  ],
+  "payments": false,
+  "paths": [
+   "POST /generate-image",
+   "POST /generate-video",
+   "POST /batch-generate",
+   "POST /quality-check",
+   "GET /cache-status",
+   "POST /clear-cache",
+   "GET /templates",
+   "POST /export-multi-platform",
+   "POST /analyze-media",
+   "GET /analyze-media/persistent/:id"
+  ]
+ },
+ "server\\routes\\nftMarketplace.ts": {
+  "tables": [
+   "account_members",
+   "carbon_nft_listings",
+   "nft_collection",
+   "nft_orders",
+   "organizations"
+  ],
+  "sidecars": [
+   "SIDECAR_URL =",
+   "127.0.0.1:8080"
+  ],
+  "auth": [
+   "requireAuth"
+  ],
+  "payments": true,
+  "paths": [
+   "GET /stats",
+   "GET /marketplace",
+   "GET /my-miners",
+   "POST /mint",
+   "POST /claim-yield",
+   "POST /:tokenId/retire",
+   "POST /listings",
+   "POST /listings/:id/buy"
+  ]
+ },
+ "server\\routes\\nonprofit.ts": {
+  "tables": [
+   "organization_members",
+   "organizations"
+  ],
+  "sidecars": [],
+  "auth": [
+   "requireAuthDevBypass"
+  ],
+  "payments": false,
+  "paths": [
+   "GET /dashboard",
+   "GET /items",
+   "POST /items",
+   "PUT /items/:id",
+   "DELETE /items/:id"
+  ]
+ },
+ "server\\routes\\norms.ts": {
+  "tables": [],
+  "sidecars": [],
+  "auth": [],
+  "payments": false,
+  "paths": [
+   "GET /standards",
+   "GET /standards/:id",
+   "GET /local-norms",
+   "GET /local-norms/:country",
+   "POST /assess",
+   "GET /score/:packHash"
+  ]
+ },
+ "server\\routes\\notifications.ts": {
+  "tables": [],
+  "sidecars": [],
+  "auth": [
+   "requireAuth"
+  ],
+  "payments": false,
+  "paths": [
+   "POST /send",
+   "GET /config",
+   "POST /test",
+   "POST /slack",
+   "POST /email"
+  ]
+ },
+ "server\\routes\\oauth.ts": {
+  "tables": [],
+  "sidecars": [],
+  "auth": [
+   "requireAuth"
+  ],
+  "payments": true,
+  "paths": [
+   "POST /refresh-token",
+   "GET /token-status",
+   "POST /load-token",
+   "GET /config-status"
+  ]
+ },
+ "server\\routes\\officeMetrics.ts": {
+  "tables": [
+   "carbon_logs",
+   "devices_unified",
+   "organization_members",
+   "organizations",
+   "screen_time_logs"
+  ],
+  "sidecars": [],
+  "auth": [
+   "requireAuth"
+  ],
+  "payments": false,
+  "paths": [
+   "GET /metrics"
+  ]
+ },
+ "server\\routes\\oracleFlow.ts": {
+  "tables": [],
+  "sidecars": [],
+  "auth": [
+   "requireAdmin",
+   "extractJWT",
+   "authenticateUser"
+  ],
+  "payments": false,
+  "paths": [
+   "GET /timeline",
+   "GET /stages"
+  ]
+ },
+ "server\\routes\\organizationPeople.ts": {
+  "tables": [
+   "organization_departments",
+   "organization_employees",
+   "organization_members",
+   "organizations"
+  ],
+  "sidecars": [],
+  "auth": [],
+  "payments": false,
+  "paths": [
+   "GET /:orgId/employees",
+   "POST /:orgId/employees",
+   "PATCH /:orgId/employees/:employeeId",
+   "DELETE /:orgId/employees/:employeeId",
+   "GET /:orgId/departments",
+   "POST /:orgId/departments",
+   "DELETE /:orgId/departments/:deptId"
+  ]
+ },
+ "server\\routes\\organizations.ts": {
+  "tables": [
+   "esg_reports",
+   "organization_members",
+   "organization_metrics",
+   "organizations"
+  ],
+  "sidecars": [],
+  "auth": [],
+  "payments": false,
+  "paths": [
+   "GET /",
+   "POST /",
+   "GET /:id",
+   "PUT /demo",
+   "PUT /:id",
+   "DELETE /:id",
+   "GET /:id/members",
+   "POST /:id/members",
+   "PATCH /:id/members/:userId",
+   "PUT /:id/members/:userId",
+   "DELETE /:id/members/:userId",
+   "GET /:id/metrics",
+   "GET /:id/esg-report",
+   "GET /:id/billing",
+   "GET /demo/bulk-import/template",
+   "POST /demo/bulk-import",
+   "GET /demo/sso/config",
+   "POST /demo/sso/config"
+  ]
+ },
+ "server\\routes\\panic.ts": {
+  "tables": [],
+  "sidecars": [],
+  "auth": [
+   "requireAdmin"
+  ],
+  "payments": false,
+  "paths": [
+   "GET /status",
+   "POST /enable",
+   "POST /disable"
+  ]
+ },
+ "server\\routes\\payments.ts": {
+  "tables": [
+   "cancellation_log",
+   "refund_log",
+   "subscriptions"
+  ],
+  "sidecars": [
+   "localhost:3100"
+  ],
+  "auth": [
+   "optionalAuth",
+   "requireAuth",
+   "requireAdmin"
+  ],
+  "payments": true,
+  "paths": [
+   "GET /config",
+   "POST /subscription-plan",
+   "POST /family-subscription",
+   "GET /subscription/status",
+   "POST /checkout",
+   "GET /order/:orderId",
+   "POST /webhook",
+   "GET /payment/:paymentId",
+   "GET /search",
+   "GET /recent",
+   "GET /subscription/:externalReference",
+   "GET /recurring",
+   "GET /email/:payerEmail",
+   "GET /metrics/revenue",
+   "GET /metrics/approval-rate",
+   "POST /cancel-payment",
+   "POST /refund-payment",
+   "POST /partial-refund",
+   "POST /refund-with-balance-check",
+   "GET /refund-details/:paymentId",
+   "POST /cancel-expired",
+   "POST /family-subscription-with-card",
+   "POST /subscription-with-card",
+   "POST /validate-card-token",
+   "POST /calculate-prorating",
+   "POST /change-family-plan",
+   "POST /change-enterprise-plan",
+   "GET /invoices",
+   "POST /invoices/generate",
+   "GET /invoices/:id",
+   "POST /invoices/:id/regenerate",
+   "POST /cancel-subscription"
+  ]
+ },
+ "server\\routes\\performance.ts": {
+  "tables": [],
+  "sidecars": [],
+  "auth": [
+   "requireAdmin"
+  ],
+  "payments": false,
+  "paths": [
+   "POST /report",
+   "GET /summary",
+   "GET /core-web-vitals"
+  ]
+ },
+ "server\\routes\\performanceBilling.ts": {
+  "tables": [],
+  "sidecars": [],
+  "auth": [
+   "extractJWT",
+   "authenticateUser"
+  ],
+  "payments": false,
+  "paths": [
+   "POST /contracts",
+   "GET /contracts/:id",
+   "POST /contracts/:id/activate",
+   "POST /measurements",
+   "POST /calculate-bill"
+  ]
+ },
+ "server\\routes\\permissionRequests.ts": {
+  "tables": [
+   "permission_requests"
+  ],
+  "sidecars": [],
+  "auth": [
+   "requireAuth"
+  ],
+  "payments": false,
+  "paths": [
+   "GET /",
+   "POST /",
+   "PUT /:id"
+  ]
+ },
+ "server\\routes\\platform-webhooks.ts": {
+  "tables": [
+   "platform_metrics"
+  ],
+  "sidecars": [],
+  "auth": [],
+  "payments": false,
+  "paths": [
+   "POST /x/account-activity",
+   "POST /instagram/updates",
+   "POST /youtube/analytics-polling"
+  ]
+ },
+ "server\\routes\\pnl.ts": {
+  "tables": [],
+  "sidecars": [
+   "SIDECAR_BASE_URL =",
+   "127.0.0.1:8095"
+  ],
+  "auth": [
+   "extractJWT",
+   "authenticateUser"
+  ],
+  "payments": false,
+  "paths": [
+   "GET /health",
+   "GET /live",
+   "GET /ready",
+   "POST /stt/transcribe",
+   "POST /pnl/svg-layers",
+   "POST /pnl/render",
+   "POST /pnl/scene"
+  ]
+ },
+ "server\\routes\\prediction-learning.ts": {
+  "tables": [],
+  "sidecars": [],
+  "auth": [
+   "requireAuth"
+  ],
+  "payments": false,
+  "paths": [
+   "POST /feedback",
+   "GET /metrics",
+   "GET /metrics/domain/:domain",
+   "GET /metrics/all-domains",
+   "POST /tune",
+   "POST /diana/scan",
+   "POST /diana/remediate",
+   "GET /diana/metrics",
+   "POST /spark/analyze",
+   "GET /spark/health",
+   "POST /omni-test/evaluate",
+   "GET /omni-test/flaky",
+   "POST /nexus/route",
+   "GET /nexus/mesh",
+   "POST /chronos/orchestrate",
+   "POST /chronos/conflicts",
+   "POST /guardian/audit",
+   "POST /guardian/remediate",
+   "POST /messaging/publish",
+   "GET /state/load",
+   "POST /state/save",
+   "POST /state/sync",
+   "GET /state/get",
+   "POST /state/set"
+  ]
+ },
+ "server\\routes\\prediction-saas.ts": {
+  "tables": [],
+  "sidecars": [
+   "RUST_PREDICTION_URL =",
+   "127.0.0.1:8087"
+  ],
+  "auth": [],
+  "payments": true,
+  "paths": [
+   "GET /plans",
+   "POST /query",
+   "GET /billing/:tenantId"
+  ]
+ },
+ "server\\routes\\predictions-rust.ts": {
+  "tables": [],
+  "sidecars": [
+   "RUST_PREDICTION_SIDECAR_URL =",
+   "127.0.0.1:8087"
+  ],
+  "auth": [
+   "requireAuth",
+   "requireAdmin"
+  ],
+  "payments": false,
+  "paths": [
+   "GET /health",
+   "GET /tech-radar/signals",
+   "GET /crypto/health-score",
+   "GET /crypto/health",
+   "GET /vai",
+   "GET /vai/history",
+   "POST /landing/recommendations",
+   "POST /landing/personalize",
+   "GET /landing/metrics",
+   "GET /accuracy",
+   "GET /selfplay/status",
+   "POST /selfplay/run",
+   "GET /selfplay/v1",
+   "POST /recommendations",
+   "POST /feedback",
+   "GET /metrics",
+   "GET /metrics/all-domains",
+   "GET /metrics/domain/:domain",
+   "POST /ensemble/predict",
+   "GET /ensemble/weights",
+   "GET /ensemble/drift",
+   "GET /ml/status",
+   "GET /calibration/latest",
+   "GET /calibration",
+   "GET /oracles/status",
+   "POST /oracles/run",
+   "POST /tune",
+   "GET /thresholds",
+   "GET /battery",
+   "GET /domain/:domain",
+   "POST /calibrate",
+   "POST /diana/scan",
+   "POST /diana/remediate",
+   "GET /diana/metrics",
+   "POST /spark/analyze",
+   "GET /spark/health",
+   "POST /omni-test/evaluate",
+   "GET /omni-test/flaky",
+   "POST /nexus/route",
+   "GET /nexus/mesh",
+   "POST /chronos/orchestrate",
+   "POST /chronos/conflicts",
+   "POST /guardian/audit",
+   "POST /guardian/remediate",
+   "POST /validation/track",
+   "POST /validation/actualize",
+   "GET /validation/pending",
+   "GET /validation/metrics",
+   "GET /validation/metrics/:name",
+   "GET /validation/drift/:name",
+   "POST /validation/calibrate/:name",
+   "POST /validation/validate",
+   "POST /validation/ensemble",
+   "POST /validation/backtest",
+   "GET /validation/status",
+   "POST /timing/record",
+   "GET /timing/predict",
+   "POST /timing/actualize",
+   "POST /fatigue/ingest",
+   "POST /fatigue/predict",
+   "POST /fatigue/actualize",
+   "GET /domain/metrics",
+   "POST /segment",
+   "POST /biological/predict",
+   "POST /biological/degradation",
+   "POST /biological/recovery",
+   "GET /learning/metrics",
+   "POST /learning/calibrate",
+   "POST /learning/feedback",
+   "POST /unified/predict",
+   "POST /unified/market-research",
+   "POST /strategic-query",
+   "POST /synthesize",
+   "POST /research/query",
+   "GET /research/sources",
+   "GET /research/usage",
+   "GET /engines",
+   "POST /state/save",
+   "GET /state/load",
+   "POST /state/sync",
+   "POST /analyze",
+   "POST /code-analysis/analyze",
+   "POST /:engine/analyze",
+   "GET /:engine/health"
+  ]
+ },
+ "server\\routes\\predictions.ts": {
+  "tables": [],
+  "sidecars": [],
+  "auth": [
+   "requireAuth",
+   "requireAdmin"
+  ],
+  "payments": false,
+  "paths": [
+   "POST /markets",
+   "GET /markets",
+   "GET /markets/:id",
+   "GET /markets/:id/odds",
+   "GET /markets/:id/odds-history",
+   "POST /bets",
+   "GET /bets",
+   "GET /roi",
+   "POST /markets/:id/resolve"
+  ]
+ },
+ "server\\routes\\preview.ts": {
+  "tables": [],
+  "sidecars": [],
+  "auth": [
+   "requireAdmin"
+  ],
+  "payments": false,
+  "paths": []
+ },
+ "server\\routes\\provenance.ts": {
+  "tables": [],
+  "sidecars": [],
+  "auth": [
+   "requireAdmin"
+  ],
+  "payments": false,
+  "paths": [
+   "GET /:hash"
+  ]
+ },
+ "server\\routes\\publicApi.ts": {
+  "tables": [
+   "data_analytics_subscriptions",
+   "device_usage",
+   "devices",
+   "devices_unified",
+   "organization_members",
+   "organization_metrics",
+   "organizations",
+   "schedules",
+   "white_label_configs"
+  ],
+  "sidecars": [],
+  "auth": [],
+  "payments": false,
+  "paths": [
+   "GET /",
+   "GET /branding",
+   "GET /devices",
+   "POST /devices",
+   "GET /devices/:id",
+   "POST /devices/:id/pause",
+   "POST /devices/:id/resume",
+   "GET /devices/:id/usage",
+   "GET /schedules",
+   "POST /schedules",
+   "GET /metrics",
+   "GET /carbon/report",
+   "GET /carbon/products/:productId/footprint",
+   "POST /api-keys",
+   "POST /api-keys/rotate"
+  ]
+ },
+ "server\\routes\\publish-queue.ts": {
+  "tables": [
+   "marketing_queue"
+  ],
+  "sidecars": [],
+  "auth": [
+   "requireAuth"
+  ],
+  "payments": false,
+  "paths": [
+   "POST /queue/enqueue",
+   "GET /queue/status",
+   "POST /queue/process"
+  ]
+ },
+ "server\\routes\\qualityMetrics.ts": {
+  "tables": [
+   "screen_time_sessions"
+  ],
+  "sidecars": [],
+  "auth": [
+   "requireAuth"
+  ],
+  "payments": false,
+  "paths": [
+   "GET /:deviceId",
+   "GET /:deviceId/trends",
+   "GET /:deviceId/breakdown"
+  ]
+ },
+ "server\\routes\\quantum_swarm.ts": {
+  "tables": [],
+  "sidecars": [],
+  "auth": [
+   "requireAuth"
+  ],
+  "payments": false,
+  "paths": [
+   "POST /swarm/discover",
+   "POST /shark/scan",
+   "POST /multiverse/fork",
+   "POST /multiverse/collapse",
+   "POST /speculative/collapse",
+   "POST /speculative/timeline-branch",
+   "POST /speculative/simulation",
+   "GET /mitochondrial/health",
+   "GET /health"
+  ]
+ },
+ "server\\routes\\quests.ts": {
+  "tables": [],
+  "sidecars": [],
+  "auth": [
+   "requireAuth"
+  ],
+  "payments": false,
+  "paths": [
+   "GET /",
+   "PUT /:id",
+   "POST /:id/complete"
+  ]
+ },
+ "server\\routes\\real-estate.ts": {
+  "tables": [
+   "organization_members",
+   "organizations"
+  ],
+  "sidecars": [],
+  "auth": [
+   "requireAuthDevBypass"
+  ],
+  "payments": false,
+  "paths": [
+   "GET /dashboard",
+   "GET /items",
+   "POST /items",
+   "PUT /items/:id",
+   "DELETE /items/:id"
+  ]
+ },
+ "server\\routes\\referrals.ts": {
+  "tables": [
+   "bye_token_transactions",
+   "subscriptions",
+   "user_referrals"
+  ],
+  "sidecars": [
+   "_URL ="
+  ],
+  "auth": [
+   "optionalAuth"
+  ],
+  "payments": false,
+  "paths": [
+   "GET /",
+   "POST /"
+  ]
+ },
+ "server\\routes\\relay.ts": {
+  "tables": [],
+  "sidecars": [],
+  "auth": [
+   "requireAuth"
+  ],
+  "payments": false,
+  "paths": [
+   "POST /session",
+   "GET /session/:id/stats",
+   "POST /session/:id/close",
+   "GET /sessions"
+  ]
+ },
+ "server\\routes\\reports.ts": {
+  "tables": [
+   "analytics_reports",
+   "child_devices"
+  ],
+  "sidecars": [],
+  "auth": [
+   "requireAuth"
+  ],
+  "payments": true,
+  "paths": [
+   "GET /",
+   "POST /",
+   "GET /:id",
+   "PUT /:id",
+   "DELETE /:id",
+   "POST /:id/generate",
+   "POST /:id/schedule",
+   "GET /financial/released-money",
+   "GET /financial/account-money",
+   "GET /financial/all-transactions",
+   "GET /financial/split-payments",
+   "GET /financial/dashboard",
+   "POST /financial/reconcile",
+   "GET /financial/metrics",
+   "GET /financial/export/account-money",
+   "GET /financial/export/released-money",
+   "POST /financial/generate-daily",
+   "GET /financial/historical",
+   "POST /financial/clean-cache"
+  ]
+ },
+ "server\\routes\\revenue.ts": {
+  "tables": [
+   "organization_members",
+   "organizations"
+  ],
+  "sidecars": [],
+  "auth": [
+   "requireAuthDevBypass"
+  ],
+  "payments": false,
+  "paths": [
+   "GET /dashboard",
+   "GET /items",
+   "POST /items",
+   "PUT /items/:id",
+   "DELETE /items/:id"
+  ]
+ },
+ "server\\routes\\rewards.ts": {
+  "tables": [],
+  "sidecars": [],
+  "auth": [
+   "requireAuth"
+  ],
+  "payments": false,
+  "paths": [
+   "GET /",
+   "POST /",
+   "POST /:id/approve"
+  ]
+ },
+ "server\\routes\\rf.ts": {
+  "tables": [
+   "organization_members",
+   "organizations"
+  ],
+  "sidecars": [],
+  "auth": [
+   "requireAuthDevBypass"
+  ],
+  "payments": false,
+  "paths": [
+   "GET /dashboard",
+   "GET /devices",
+   "POST /devices",
+   "PATCH /devices/:id",
+   "GET /readings",
+   "POST /readings",
+   "GET /spectrum/latest",
+   "POST /spectrum"
+  ]
+ },
+ "server\\routes\\runMigrations.ts": {
+  "tables": [],
+  "sidecars": [],
+  "auth": [],
+  "payments": false,
+  "paths": [
+   "POST /run-migrations"
+  ]
+ },
+ "server\\routes\\sales.ts": {
+  "tables": [
+   "organization_members",
+   "organizations"
+  ],
+  "sidecars": [],
+  "auth": [
+   "requireAuthDevBypass"
+  ],
+  "payments": false,
+  "paths": [
+   "GET /dashboard",
+   "GET /items",
+   "POST /items",
+   "PUT /items/:id",
+   "DELETE /items/:id"
+  ]
+ },
+ "server\\routes\\schedules.ts": {
+  "tables": [
+   "child_devices",
+   "enforcement_schedules"
+  ],
+  "sidecars": [],
+  "auth": [
+   "requireAuth"
+  ],
+  "payments": false,
+  "paths": [
+   "GET /:deviceId",
+   "POST /",
+   "PUT /:id",
+   "DELETE /:id",
+   "POST /:id/activate",
+   "POST /:id/deactivate"
+  ]
+ },
+ "server\\routes\\schools.ts": {
+  "tables": [
+   "account_members",
+   "accounts",
+   "class_sessions",
+   "classroom_devices",
+   "devices_unified",
+   "organization_members",
+   "organizations",
+   "school_classrooms",
+   "school_teachers",
+   "verifiable_credentials"
+  ],
+  "sidecars": [],
+  "auth": [
+   "requireAuth"
+  ],
+  "payments": true,
+  "paths": [
+   "POST /institutions",
+   "GET /institutions/mine",
+   "GET /institutions/:id",
+   "GET /institutions/:id/teachers",
+   "POST /institutions/:id/teachers",
+   "GET /institutions/:id/dashboard",
+   "POST /classrooms",
+   "GET /classrooms/:id/devices",
+   "POST /sessions",
+   "DELETE /sessions/:id",
+   "GET /enforcement/:deviceId",
+   "GET /reports/:institutionId/weekly",
+   "POST /credentials",
+   "GET /credentials/:vcId",
+   "POST /checkout"
+  ]
+ },
+ "server\\routes\\screenTime.ts": {
+  "tables": [
+   "child_devices",
+   "screen_time_daily_summary",
+   "screen_time_sessions"
+  ],
+  "sidecars": [],
+  "auth": [
+   "requireAuth"
+  ],
+  "payments": false,
+  "paths": [
+   "POST /session",
+   "GET /:device_id/today",
+   "GET /:device_id/history",
+   "GET /:device_id/summary"
+  ]
+ },
+ "server\\routes\\service.ts": {
+  "tables": [
+   "organization_members",
+   "organizations"
+  ],
+  "sidecars": [],
+  "auth": [
+   "requireAuthDevBypass"
+  ],
+  "payments": false,
+  "paths": [
+   "GET /dashboard",
+   "GET /items",
+   "POST /items",
+   "PUT /items/:id",
+   "DELETE /items/:id"
+  ]
+ },
+ "server\\routes\\settings.ts": {
+  "tables": [
+   "profiles",
+   "user_preferences"
+  ],
+  "sidecars": [],
+  "auth": [
+   "requireAuth"
+  ],
+  "payments": true,
+  "paths": [
+   "GET /",
+   "PUT /profile",
+   "PUT /password"
+  ]
+ },
+ "server\\routes\\signup.ts": {
+  "tables": [
+   "subscriptions"
+  ],
+  "sidecars": [],
+  "auth": [
+   "requireAuth",
+   "optionalAuth"
+  ],
+  "payments": true,
+  "paths": [
+   "POST /",
+   "POST /checkout",
+   "GET /plans"
+  ]
+ },
+ "server\\routes\\smartBrief.ts": {
+  "tables": [],
+  "sidecars": [],
+  "auth": [],
+  "payments": false,
+  "paths": [
+   "GET /presets",
+   "POST /compile"
+  ]
+ },
+ "server\\routes\\smartTv.ts": {
+  "tables": [
+   "smart_tv_commands",
+   "smart_tv_sessions"
+  ],
+  "sidecars": [
+   "_URL ="
+  ],
+  "auth": [
+   "requireAuth"
+  ],
+  "payments": false,
+  "paths": [
+   "POST /init",
+   "POST /pair",
+   "POST /session",
+   "POST /:id/command",
+   "GET /my-tvs",
+   "POST /scan-lan",
+   "GET /:id/poll-commands",
+   "POST /commercial-roi",
+   "GET /billing/quote",
+   "POST /billing/quote",
+   "GET /:id/stats",
+   "POST /beds/badge",
+   "GET /beds/badge/:ref",
+   "GET /org/:orgId/fleet"
+  ]
+ },
+ "server\\routes\\socialGuard.ts": {
+  "tables": [],
+  "sidecars": [
+   "SIDECAR_URL ="
+  ],
+  "auth": [],
+  "payments": false,
+  "paths": [
+   "POST /scan",
+   "POST /batch",
+   "GET /health"
+  ]
+ },
+ "server\\routes\\specialModes.ts": {
+  "tables": [
+   "special_modes"
+  ],
+  "sidecars": [],
+  "auth": [
+   "requireAuth"
+  ],
+  "payments": false,
+  "paths": [
+   "GET /",
+   "POST /",
+   "PUT /:id/activate",
+   "PUT /:id/deactivate"
+  ]
+ },
+ "server\\routes\\speculative.ts": {
+  "tables": [],
+  "sidecars": [],
+  "auth": [
+   "requireAdmin"
+  ],
+  "payments": false,
+  "paths": [
+   "POST /execute",
+   "GET /runs",
+   "GET /runs/:id",
+   "GET /agents",
+   "GET /health"
+  ]
+ },
+ "server\\routes\\speech.ts": {
+  "tables": [],
+  "sidecars": [
+   "localhost:8080"
+  ],
+  "auth": [
+   "requireAuth",
+   "optionalAuth"
+  ],
+  "payments": false,
+  "paths": [
+   "POST /transcribe",
+   "GET /voices",
+   "POST /synthesize"
+  ]
+ },
+ "server\\routes\\sponsoredChallenges.ts": {
+  "tables": [
+   "organizations"
+  ],
+  "sidecars": [],
+  "auth": [
+   "requireAuth"
+  ],
+  "payments": false,
+  "paths": [
+   "GET /",
+   "POST /:id/join",
+   "POST /:id/complete"
+  ]
+ },
+ "server\\routes\\sports.ts": {
+  "tables": [
+   "organization_members",
+   "organizations",
+   "sports_items"
+  ],
+  "sidecars": [],
+  "auth": [
+   "requireAuthDevBypass"
+  ],
+  "payments": false,
+  "paths": [
+   "GET /dashboard",
+   "GET /items",
+   "POST /items",
+   "PUT /items/:id",
+   "DELETE /items/:id"
+  ]
+ },
+ "server\\routes\\square.ts": {
+  "tables": [],
+  "sidecars": [],
+  "auth": [
+   "requireAdmin",
+   "authenticateUser",
+   "extractJWT"
+  ],
+  "payments": false,
+  "paths": [
+   "GET /state",
+   "POST /sweep",
+   "GET /checks/:id",
+   "POST /refresh",
+   "GET /alerts",
+   "GET /history"
+  ]
+ },
+ "server\\routes\\sso.ts": {
+  "tables": [
+   "organization_members",
+   "organizations"
+  ],
+  "sidecars": [],
+  "auth": [
+   "requireAuth"
+  ],
+  "payments": false,
+  "paths": [
+   "GET /providers",
+   "GET /providers/:provider",
+   "GET /oauth-url",
+   "POST /link",
+   "POST /enterprise/configure"
+  ]
+ },
+ "server\\routes\\state.ts": {
+  "tables": [],
+  "sidecars": [],
+  "auth": [
+   "requireAuth"
+  ],
+  "payments": false,
+  "paths": [
+   "GET /",
+   "PUT /",
+   "POST /initialize",
+   "GET /members",
+   "PUT /members/:id",
+   "GET /transactions"
+  ]
+ },
+ "server\\routes\\storage.ts": {
+  "tables": [
+   "user_settings"
+  ],
+  "sidecars": [],
+  "auth": [
+   "requireAuth"
+  ],
+  "payments": false,
+  "paths": [
+   "GET /mode",
+   "PUT /mode",
+   "POST /migrate",
+   "GET /health"
+  ]
+ },
+ "server\\routes\\studio-3d-api.ts": {
+  "tables": [],
+  "sidecars": [],
+  "auth": [
+   "extractJWT",
+   "authenticateUser",
+   "requireAuth"
+  ],
+  "payments": false,
+  "paths": [
+   "POST /parse-prompt",
+   "GET /templates",
+   "GET /textures"
+  ]
+ },
+ "server\\routes\\studio.ts": {
+  "tables": [],
+  "sidecars": [
+   "_URL =",
+   "localhost:8087",
+   "localhost:1143"
+  ],
+  "auth": [
+   "requireAuth",
+   "requireAdmin"
+  ],
+  "payments": false,
+  "paths": []
+ },
+ "server\\routes\\studio3d-analytics.ts": {
+  "tables": [],
+  "sidecars": [],
+  "auth": [
+   "requireAdmin"
+  ],
+  "payments": false,
+  "paths": [
+   "GET /summary",
+   "GET /sessions",
+   "GET /prompts",
+   "GET /exports",
+   "GET /tools",
+   "GET /errors"
+  ]
+ },
+ "server\\routes\\studio3d-feedback.ts": {
+  "tables": [],
+  "sidecars": [],
+  "auth": [
+   "requireAdmin"
+  ],
+  "payments": false,
+  "paths": [
+   "POST /studio-3d",
+   "GET /studio-3d"
+  ]
+ },
+ "server\\routes\\studio3d-telemetry.ts": {
+  "tables": [],
+  "sidecars": [],
+  "auth": [],
+  "payments": false,
+  "paths": [
+   "POST /studio-3d",
+   "GET /studio-3d/status"
+  ]
+ },
+ "server\\routes\\studio3d.ts": {
+  "tables": [
+   "studio3d_projects"
+  ],
+  "sidecars": [],
+  "auth": [
+   "requireAuth"
+  ],
+  "payments": false,
+  "paths": [
+   "POST /projects",
+   "GET /projects",
+   "GET /projects/:id",
+   "PUT /projects/:id",
+   "DELETE /projects/:id",
+   "POST /projects/:id/fork"
+  ]
+ },
+ "server\\routes\\subagents.ts": {
+  "tables": [],
+  "sidecars": [
+   "127.0.0.1:8084",
+   "localhost:8084",
+   "127.0.0.1:8080"
+  ],
+  "auth": [
+   "requireAdmin",
+   "extractJWT",
+   "authenticateUser"
+  ],
+  "payments": false,
+  "paths": [
+   "POST /execute",
+   "POST /spark/analyze",
+   "POST /omni-test/analyze",
+   "POST /nexus/route",
+   "POST /chronos/optimize",
+   "POST /guardian/audit",
+   "POST /task",
+   "POST /pipeline",
+   "GET /learning/metrics",
+   "POST /suggest",
+   "POST /feedback",
+   "GET /metrics",
+   "GET /list",
+   "GET /health",
+   "GET /duo/pairs",
+   "POST /duo",
+   "POST /workflow",
+   "GET /tasks/:taskId",
+   "GET /containment/status",
+   "POST /containment/trip",
+   "POST /containment/reset",
+   "GET /containment/audit",
+   "GET /nervio/handoff",
+   "POST /route",
+   "POST /executor/run-all-roadmaps",
+   "GET /executor/metrics",
+   "POST /tasks/:taskId/cancel",
+   "GET /state",
+   "POST /supervisor/start",
+   "POST /supervisor/stop",
+   "GET /supervisor/status",
+   "GET /verdict",
+   "GET /power/status",
+   "POST /power/ensure",
+   "POST /power/sleep",
+   "GET /load-balancer/status",
+   "GET /evolution/status",
+   "GET /evolution/proposals",
+   "POST /evolution/proposals",
+   "GET /evolution/proposals/:id",
+   "POST /evolution/proposals/:id/debate",
+   "POST /evolution/proposals/:id/decision",
+   "GET /tickets",
+   "POST /tickets",
+   "GET /tickets/:id",
+   "POST /tickets/:id/approve"
+  ]
+ },
+ "server\\routes\\subscriptions.ts": {
+  "tables": [
+   "devices_unified",
+   "subscriptions"
+  ],
+  "sidecars": [],
+  "auth": [
+   "extractJWT",
+   "authenticateUser"
+  ],
+  "payments": false,
+  "paths": [
+   "GET /status",
+   "POST /change-cycle",
+   "POST /cancel",
+   "POST /performance-contract",
+   "POST /esg-certification",
+   "POST /data-subscription",
+   "POST /consulting-project",
+   "POST /calculate-bill",
+   "GET /unified-status"
+  ]
+ },
+ "server\\routes\\surgeon.ts": {
+  "tables": [],
+  "sidecars": [],
+  "auth": [
+   "requireAuth"
+  ],
+  "payments": false,
+  "paths": []
+ },
+ "server\\routes\\sustainability.ts": {
+  "tables": [],
+  "sidecars": [],
+  "auth": [
+   "requireAdmin"
+  ],
+  "payments": false,
+  "paths": []
+ },
+ "server\\routes\\swarm.ts": {
+  "tables": [],
+  "sidecars": [],
+  "auth": [
+   "requireAuth"
+  ],
+  "payments": false,
+  "paths": [
+   "GET /status",
+   "GET /decisions",
+   "GET /decisions/history",
+   "GET /autonomy",
+   "POST /autonomy",
+   "POST /dispatch",
+   "POST /decisions/:id/approve",
+   "POST /decisions/:id/reject",
+   "POST /decisions/:id/feedback",
+   "POST /feedback",
+   "POST /parent-action",
+   "GET /state",
+   "POST /decisions/request",
+   "PUT /autonomy"
+  ]
+ },
+ "server\\routes\\system.ts": {
+  "tables": [],
+  "sidecars": [
+   "_URL =",
+   "localhost:8087"
+  ],
+  "auth": [
+   "requireAdmin",
+   "extractJWT",
+   "authenticateUser"
+  ],
+  "payments": false,
+  "paths": [
+   "GET /events",
+   "GET /logs",
+   "GET /logs/list",
+   "GET /file",
+   "GET /network",
+   "GET /host-metrics",
+   "GET /battery",
+   "GET /upstream-latency",
+   "POST /battery/record"
+  ]
+ },
+ "server\\routes\\tampering.ts": {
+  "tables": [
+   "child_devices",
+   "tampering_events"
+  ],
+  "sidecars": [],
+  "auth": [],
+  "payments": false,
+  "paths": [
+   "POST /tampering-report",
+   "GET /tampering-events"
+  ]
+ },
+ "server\\routes\\tasacion-appraisal.ts": {
+  "tables": [],
+  "sidecars": [],
+  "auth": [],
+  "payments": false,
+  "paths": [
+   "POST /",
+   "GET /catalog"
+  ]
+ },
+ "server\\routes\\tasacion.ts": {
+  "tables": [
+   "api_keys",
+   "data_analytics_subscriptions",
+   "organization_members",
+   "organizations"
+  ],
+  "sidecars": [
+   "127.0.0.1:8087"
+  ],
+  "auth": [
+   "requireAuthDevBypass"
+  ],
+  "payments": false,
+  "paths": [
+   "GET /",
+   "GET /openapi.json",
+   "POST /session/forecast",
+   "GET /session/domains",
+   "POST /session/predict",
+   "GET /session/accuracy",
+   "GET /demo/options",
+   "POST /demo/forecast",
+   "POST /forecast",
+   "GET /domains",
+   "POST /predict",
+   "GET /accuracy",
+   "POST /business-valuation",
+   "POST /broker-suite",
+   "GET /usage"
+  ]
+ },
+ "server\\routes\\tasacionKeys.ts": {
+  "tables": [
+   "api_keys",
+   "data_analytics_subscriptions",
+   "organization_members",
+   "organizations",
+   "subscriptions"
+  ],
+  "sidecars": [],
+  "auth": [
+   "requireAuthDevBypass"
+  ],
+  "payments": true,
+  "paths": [
+   "POST /",
+   "GET /",
+   "POST /checkout",
+   "GET /subscription",
+   "POST /subscription/cancel",
+   "POST /mediaforge/checkout",
+   "GET /mediaforge/subscription",
+   "POST /mediaforge/cancel",
+   "DELETE /:keyId"
+  ]
+ },
+ "server\\routes\\threats.ts": {
+  "tables": [],
+  "sidecars": [],
+  "auth": [
+   "requireAdmin"
+  ],
+  "payments": false,
+  "paths": [
+   "POST /gossip",
+   "POST /alert",
+   "GET /",
+   "GET /status"
+  ]
+ },
+ "server\\routes\\timeline-health.ts": {
+  "tables": [],
+  "sidecars": [],
+  "auth": [],
+  "payments": false,
+  "paths": []
+ },
+ "server\\routes\\tokens.ts": {
+  "tables": [
+   "bye_token_transactions",
+   "bye_topup_orders",
+   "staking_positions"
+  ],
+  "sidecars": [],
+  "auth": [
+   "extractJWT",
+   "authenticateUser",
+   "requireAdmin"
+  ],
+  "payments": true,
+  "paths": [
+   "GET /balance",
+   "GET /transactions",
+   "POST /stake",
+   "GET /topup/packs",
+   "POST /topup",
+   "GET /topup/orders",
+   "POST /topup/:orderId/refund",
+   "GET /spend/catalog",
+   "POST /spend",
+   "GET /spend/history",
+   "POST /staking/distribute"
+  ]
+ },
+ "server\\routes\\training-feedback-loops.ts": {
+  "tables": [
+   "coherence_metrics",
+   "cross_agent_insights",
+   "cross_validations",
+   "training_feedback",
+   "training_passes",
+   "unknown_unknowns"
+  ],
+  "sidecars": [
+   "RUST_SIDECAR_URL:",
+   "localhost:8087"
+  ],
+  "auth": [],
+  "payments": false,
+  "paths": [
+   "POST /prediction-feedback",
+   "POST /broadcast-insight",
+   "POST /extract-unknown-unknowns",
+   "POST /train-agent",
+   "GET /coherence-metrics",
+   "POST /consolidate-metrics",
+   "POST /cross-validate-example"
+  ]
+ },
+ "server\\routes\\uiOptimization.ts": {
+  "tables": [],
+  "sidecars": [],
+  "auth": [
+   "requireAdmin"
+  ],
+  "payments": false,
+  "paths": [
+   "GET /status",
+   "POST /predict",
+   "POST /execute"
+  ]
+ },
+ "server\\routes\\upsell.ts": {
+  "tables": [],
+  "sidecars": [],
+  "auth": [
+   "requireAuth"
+  ],
+  "payments": false,
+  "paths": [
+   "GET /opportunities",
+   "GET /campaign/:campaignId",
+   "POST /interaction",
+   "GET /campaigns",
+   "GET /metrics/:campaignId"
+  ]
+ },
+ "server\\routes\\uptime.ts": {
+  "tables": [
+   "uptime_checks",
+   "uptime_proof_meta"
+  ],
+  "sidecars": [],
+  "auth": [],
+  "payments": false,
+  "paths": [
+   "POST /internal/uptime/checks",
+   "GET /status",
+   "GET /status/verify"
+  ]
+ },
+ "server\\routes\\userPreferences.ts": {
+  "tables": [],
+  "sidecars": [],
+  "auth": [
+   "authenticateUser"
+  ],
+  "payments": true,
+  "paths": [
+   "GET /",
+   "PUT /"
+  ]
+ },
+ "server\\routes\\userProfile.ts": {
+  "tables": [
+   "profiles"
+  ],
+  "sidecars": [],
+  "auth": [
+   "requireAuth"
+  ],
+  "payments": true,
+  "paths": [
+   "PUT /profile",
+   "GET /profile",
+   "GET /onboarding-status"
+  ]
+ },
+ "server\\routes\\validation.ts": {
+  "tables": [],
+  "sidecars": [],
+  "auth": [
+   "requireAuthDevBypass"
+  ],
+  "payments": true,
+  "paths": [
+   "POST /validate-document",
+   "GET /identification-types/:countryCode",
+   "POST /format-document",
+   "POST /encrypt-document",
+   "POST /decrypt-document",
+   "POST /clean-cache",
+   "GET /supported-countries"
+  ]
+ },
+ "server\\routes\\verifiable_credentials.ts": {
+  "tables": [
+   "verifiable_credentials"
+  ],
+  "sidecars": [],
+  "auth": [
+   "requireAuth"
+  ],
+  "payments": false,
+  "paths": [
+   "POST /issue",
+   "POST /verify",
+   "GET /:vcId",
+   "POST /revoke",
+   "GET /my",
+   "GET /did/document",
+   "POST /carbon",
+   "GET /health"
+  ]
+ },
+ "server\\routes\\verification.ts": {
+  "tables": [],
+  "sidecars": [],
+  "auth": [],
+  "payments": false,
+  "paths": [
+   "POST /generate",
+   "POST /verify",
+   "GET /status/:email"
+  ]
+ },
+ "server\\routes\\verticalHub.ts": {
+  "tables": [
+   "organization_members",
+   "organizations"
+  ],
+  "sidecars": [],
+  "auth": [
+   "requireAuthDevBypass"
+  ],
+  "payments": false,
+  "paths": [
+   "GET /dashboard",
+   "GET /items",
+   "POST /items",
+   "PUT /items/:id",
+   "DELETE /items/:id"
+  ]
+ },
+ "server\\routes\\verticalPricing.ts": {
+  "tables": [],
+  "sidecars": [],
+  "auth": [
+   "extractJWT",
+   "authenticateUser"
+  ],
+  "payments": false,
+  "paths": [
+   "GET /verticals",
+   "GET /vertical/:vertical",
+   "POST /calculate"
+  ]
+ },
+ "server\\routes\\verticalSpecifics.ts": {
+  "tables": [
+   "gov_programs",
+   "health_appointments",
+   "health_patients",
+   "organization_members",
+   "organizations",
+   "retail_sales",
+   "retail_stores"
+  ],
+  "sidecars": [],
+  "auth": [
+   "requireAuth"
+  ],
+  "payments": false,
+  "paths": [
+   "GET /specifics"
+  ]
+ },
+ "server\\routes\\verticalStatus.ts": {
+  "tables": [],
+  "sidecars": [],
+  "auth": [
+   "requireAuth"
+  ],
+  "payments": false,
+  "paths": [
+   "GET /status"
+  ]
+ },
+ "server\\routes\\viability.ts": {
+  "tables": [],
+  "sidecars": [
+   "RUST_PREDICTION_SIDECAR_URL =",
+   "127.0.0.1:8087"
+  ],
+  "auth": [
+   "requireAuth"
+  ],
+  "payments": false,
+  "paths": []
+ },
+ "server\\routes\\video.ts": {
+  "tables": [],
+  "sidecars": [],
+  "auth": [
+   "optionalAuth",
+   "verifyAuth"
+  ],
+  "payments": false,
+  "paths": [
+   "POST /generate",
+   "GET /file/:name",
+   "POST /upload",
+   "GET /:videoId",
+   "PUT /:videoId/schedule",
+   "GET /",
+   "DELETE /:videoId",
+   "GET /health"
+  ]
+ },
+ "server\\routes\\voice.ts": {
+  "tables": [],
+  "sidecars": [
+   "SIDECAR_URL ="
+  ],
+  "auth": [],
+  "payments": false,
+  "paths": [
+   "GET /events",
+   "POST /command",
+   "POST /confirm",
+   "GET /decisions"
+  ]
+ },
+ "server\\routes\\webauthn.ts": {
+  "tables": [
+   "webauthn_passkeys"
+  ],
+  "sidecars": [],
+  "auth": [
+   "requireAuth"
+  ],
+  "payments": false,
+  "paths": [
+   "POST /register/start",
+   "POST /register/finish",
+   "POST /login/start",
+   "POST /login/finish",
+   "GET /credentials",
+   "DELETE /credentials/:credentialId",
+   "GET /health"
+  ]
+ },
+ "server\\routes\\webhooks.ts": {
+  "tables": [
+   "audit_log",
+   "webhook_logs"
+  ],
+  "sidecars": [],
+  "auth": [
+   "requireAuth"
+  ],
+  "payments": false,
+  "paths": [
+   "POST /track",
+   "GET /logs"
+  ]
+ },
+ "server\\routes\\whiteLabel.ts": {
+  "tables": [],
+  "sidecars": [],
+  "auth": [
+   "requireAuth"
+  ],
+  "payments": false,
+  "paths": [
+   "GET /config/domain",
+   "GET /config",
+   "POST /config",
+   "PUT /config",
+   "DELETE /config"
+  ]
+ },
+ "server\\routes\\wiringAudit.ts": {
+  "tables": [],
+  "sidecars": [],
+  "auth": [
+   "requireAdmin",
+   "authenticateUser",
+   "extractJWT"
+  ],
+  "payments": false,
+  "paths": [
+   "GET /",
+   "GET /summary",
+   "GET /run"
+  ]
+ },
+ "server\\routes\\zkp.ts": {
+  "tables": [],
+  "sidecars": [
+   "SIDECAR_URL =",
+   "127.0.0.1:8091"
+  ],
+  "auth": [
+   "extractJWT",
+   "authenticateUser"
+  ],
+  "payments": false,
+  "paths": [
+   "POST /verify",
+   "POST /relay-auth",
+   "GET /relay-auth/health",
+   "GET /health"
+  ]
+ },
+ "server\\routes\\dashboard\\accounts.ts": {
+  "tables": [
+   "account_members",
+   "accounts",
+   "widget_layouts"
+  ],
+  "sidecars": [],
+  "auth": [],
+  "payments": false,
+  "paths": [
+   "POST /",
+   "GET /",
+   "GET /:id",
+   "PUT /:id",
+   "DELETE /:id"
+  ]
+ },
+ "server\\routes\\dashboard\\carbon-offset.ts": {
+  "tables": [
+   "account_members",
+   "eco_points_transactions",
+   "nft_collection"
+  ],
+  "sidecars": [
+   "SIDECAR_URL =",
+   "127.0.0.1:8080"
+  ],
+  "auth": [
+   "extractJWT",
+   "authenticateUser"
+  ],
+  "payments": true,
+  "paths": [
+   "POST /purchase"
+  ]
+ },
+ "server\\routes\\dashboard\\carbon-stats.ts": {
+  "tables": [
+   "account_members",
+   "accounts",
+   "carbon_logs",
+   "devices_unified"
+  ],
+  "sidecars": [],
+  "auth": [],
+  "payments": false,
+  "paths": [
+   "GET /stats",
+   "GET /leaderboard",
+   "POST /log"
+  ]
+ },
+ "server\\routes\\dashboard\\challenges.ts": {
+  "tables": [
+   "account_members",
+   "family_challenges"
+  ],
+  "sidecars": [],
+  "auth": [
+   "extractJWT",
+   "authenticateUser"
+  ],
+  "payments": false,
+  "paths": [
+   "GET /",
+   "POST /",
+   "POST /:id/join",
+   "GET /:id/progress",
+   "POST /:id/progress"
+  ]
+ },
+ "server\\routes\\dashboard\\dashboard-config.ts": {
+  "tables": [
+   "account_members",
+   "accounts",
+   "carbon_logs",
+   "devices_unified",
+   "eco_points_transactions",
+   "screen_time_logs",
+   "widget_layouts"
+  ],
+  "sidecars": [],
+  "auth": [],
+  "payments": false,
+  "paths": [
+   "GET /",
+   "PUT /widgets",
+   "GET /stats"
+  ]
+ },
+ "server\\routes\\dashboard\\devices.ts": {
+  "tables": [
+   "account_members",
+   "devices_unified"
+  ],
+  "sidecars": [],
+  "auth": [],
+  "payments": false,
+  "paths": [
+   "GET /",
+   "GET /:device_id",
+   "PUT /:device_id",
+   "DELETE /:device_id",
+   "POST /heartbeat"
+  ]
+ },
+ "server\\routes\\dashboard\\inactive-rewards.ts": {
+  "tables": [
+   "bye_token_pricing",
+   "bye_token_transactions"
+  ],
+  "sidecars": [],
+  "auth": [],
+  "payments": false,
+  "paths": [
+   "GET /"
+  ]
+ },
+ "server\\routes\\dashboard\\index.ts": {
+  "tables": [],
+  "sidecars": [],
+  "auth": [
+   "extractJWT",
+   "authenticateUser"
+  ],
+  "payments": false,
+  "paths": [
+   "GET /health"
+  ]
+ },
+ "server\\routes\\dashboard\\marketplace.ts": {
+  "tables": [
+   "account_members",
+   "eco_points_transactions",
+   "nft_collection"
+  ],
+  "sidecars": [],
+  "auth": [
+   "extractJWT",
+   "authenticateUser"
+  ],
+  "payments": false,
+  "paths": [
+   "GET /nfts",
+   "GET /collection",
+   "POST /equip",
+   "POST /purchase",
+   "POST /trade/offer",
+   "POST /trade/accept",
+   "PUT /trade/cancel",
+   "POST /listings",
+   "POST /listings/:id/buy"
+  ]
+ },
+ "server\\routes\\dashboard\\members.ts": {
+  "tables": [
+   "account_members"
+  ],
+  "sidecars": [],
+  "auth": [],
+  "payments": false,
+  "paths": [
+   "POST /",
+   "GET /",
+   "PUT /:id",
+   "DELETE /:id"
+  ]
+ },
+ "server\\routes\\dashboard\\onboarding.ts": {
+  "tables": [
+   "account_members",
+   "devices_unified",
+   "onboarding_sessions"
+  ],
+  "sidecars": [],
+  "auth": [],
+  "payments": false,
+  "paths": [
+   "POST /qr",
+   "POST /pin",
+   "POST /verify",
+   "POST /register"
+  ]
+ },
+ "server\\routes\\admin\\abTesting.ts": {
+  "tables": [
+   "experiment_assignments",
+   "experiment_events"
+  ],
+  "sidecars": [],
+  "auth": [
+   "requireAuth",
+   "requireAdmin"
+  ],
+  "payments": false,
+  "paths": [
+   "GET /experiments",
+   "GET /experiments/:experimentId",
+   "POST /experiments",
+   "PUT /experiments/:experimentId/status",
+   "POST /assign-user",
+   "GET /assignments/:userId",
+   "DELETE /assignments/:assignmentId",
+   "GET /results/:experimentId",
+   "GET /events",
+   "GET /analytics"
+  ]
+ },
+ "server\\routes\\admin\\packs.ts": {
+  "tables": [],
+  "sidecars": [],
+  "auth": [
+   "requireAuth",
+   "requireAdmin"
+  ],
+  "payments": false,
+  "paths": [
+   "GET /"
+  ]
+ },
+ "server\\routes\\admin\\retention.ts": {
+  "tables": [
+   "churn_risk_profiles",
+   "profiles",
+   "retention_campaign_events"
+  ],
+  "sidecars": [],
+  "auth": [
+   "requireAuth",
+   "requireAdmin"
+  ],
+  "payments": false,
+  "paths": [
+   "GET /churn-risk/:userId",
+   "GET /churn-segments",
+   "POST /recalculate-churn",
+   "GET /sequences",
+   "POST /process-campaigns",
+   "POST /send-email",
+   "GET /metrics",
+   "GET /campaign-events"
+  ]
+ },
+ "server\\routes\\admin\\revenue.ts": {
+  "tables": [],
+  "sidecars": [],
+  "auth": [
+   "extractJWT",
+   "authenticateUser",
+   "requireAdmin"
+  ],
+  "payments": false,
+  "paths": [
+   "GET /revenue/metrics"
+  ]
+ },
+ "server\\routes\\admin\\subscriptions.ts": {
+  "tables": [
+   "profiles",
+   "subscriptions"
+  ],
+  "sidecars": [],
+  "auth": [
+   "requireAuth",
+   "requireAdmin"
+  ],
+  "payments": true,
+  "paths": [
+   "GET /at-risk",
+   "GET /:subscriptionId/dunning",
+   "POST /:subscriptionId/retry",
+   "POST /:subscriptionId/cancel-dunning",
+   "POST /process-retries",
+   "GET /dunning-config",
+   "GET /dunning-metrics",
+   "GET /:subscriptionId/payment-history"
+  ]
+ }
+}

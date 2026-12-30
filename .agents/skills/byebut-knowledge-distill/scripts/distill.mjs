@@ -13,7 +13,7 @@
  * Elegí archivo+shape por dominio (ver SKILL.md tabla) o forzá con
  * --file/--shape. NUNCA escribe JSON inválido: parsea args y aborta limpio.
  */
-import { appendFileSync, existsSync } from 'node:fs';
+import { appendFileSync, existsSync, readFileSync } from 'node:fs';
 import { join, dirname, resolve, isAbsolute } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -68,6 +68,39 @@ if (args.strict) {
     '[warn] sin --verify: el record entra a la battery sin evidencia de verificación. Usá --strict para exigirla.'
   );
 }
+
+// Gate predictivo opcional (:8087 /api/v1/predictions/distill/score): score de
+// destilación por dominio+evidencia. 'skip' aborta sin escribir, 'review' avisa
+// y sigue, endpoint caído → fail-open (el score es advisory, no veto).
+// Desactivable con --no-distill-score.
+if (!args['no-distill-score']) {
+  try {
+    const base = (process.env.BYEBUT_PREDICTION_URL || 'http://127.0.0.1:8087').replace(/\/+$/, '');
+    const headers = { 'Content-Type': 'application/json' };
+    if (process.env.SIDECAR_API_KEY) headers['X-Sidecar-Key'] = process.env.SIDECAR_API_KEY;
+    const r = await fetch(`${base}/api/v1/predictions/distill/score`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ domain, query, summary, files, verification, confidence }),
+      signal: AbortSignal.timeout(8000),
+    });
+    if (r.ok) {
+      const s = await r.json();
+      if (s.decision === 'skip') {
+        console.error(`distill/score=skip (score=${s.score}) — record NO escrito`);
+        process.exit(1);
+      }
+      if (s.decision === 'review') {
+        console.error(`[warn] distill/score=review (score=${s.score}) — escribiendo igual`);
+      } else {
+        console.error(`[distill/score=${s.decision}] ${s.score}`);
+      }
+    }
+  } catch {
+    /* fail-open: predictor caído no bloquea la destilación */
+  }
+}
+
 const type = String(args.type ?? 'knowledge_distill').trim();
 const source = String(args.source ?? 'agent:knowledge-distill').trim();
 const now = new Date().toISOString();
@@ -168,6 +201,15 @@ if (args['dry-run']) {
 if (!existsSync(out)) {
   console.error(`No existe ${out} — revisar nombre de archivo.`);
   process.exit(1);
+}
+// JSONL safety: si el archivo no termina en newline el record se pegaría a la
+// última línea y rompería el parseo (bug observado 2026-12-30 en
+// frontend_learnings.jsonl).
+try {
+  const prev = readFileSync(out);
+  if (prev.length > 0 && prev[prev.length - 1] !== 10) appendFileSync(out, '\n');
+} catch {
+  /* archivo ilegible: appendFileSync fallará con error explícito */
 }
 appendFileSync(out, line + '\n');
 console.log(`OK → ${file} (${shape}) — 1 record, domain=${domain}`);

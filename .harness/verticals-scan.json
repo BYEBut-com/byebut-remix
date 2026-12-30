@@ -1,0 +1,741 @@
+{
+ "ads": {
+  "files": [
+   "page.tsx"
+  ],
+  "endpoints": [],
+  "fetchCalls": [],
+  "imports": [
+   "@/components/verticals/TierBHubDashboard"
+  ]
+ },
+ "agro": {
+  "files": [
+   "page.tsx"
+  ],
+  "endpoints": [],
+  "fetchCalls": [],
+  "imports": [
+   "@/components/agro/AgroHubDashboard",
+   "@/components/legal/ComplianceDisclaimer"
+  ]
+ },
+ "api": {
+  "files": [
+   "page.tsx"
+  ],
+  "endpoints": [],
+  "fetchCalls": [],
+  "imports": [
+   "@/components/duo/DuoAuditBadge",
+   "@/components/verticals/TierBHubDashboard"
+  ]
+ },
+ "billing": {
+  "files": [
+   "BillingContent.tsx",
+   "page.tsx"
+  ],
+  "endpoints": [
+   "/api/checkout",
+   "/api/payments/cancel-subscription",
+   "/api/payments/change-family-plan",
+   "/api/v1/layer2/subscription/pay",
+   "/api/v1/layer2/subscription/quote?plan_tier=:param&billing_cycle=:param",
+   "/api/v1/subscriptions/status",
+   "/api/v1/tokens/balance"
+  ],
+  "fetchCalls": [],
+  "imports": [
+   "./BillingContent",
+   "@/components/payment/InvoiceGenerator",
+   "@/components/ui",
+   "@/components/ui/confirm-dialog",
+   "@/contexts/auth-store",
+   "@/hooks/use-toast",
+   "@/lib/api",
+   "@/lib/pricing"
+  ]
+ },
+ "carbon": {
+  "files": [
+   "activities\\page.tsx",
+   "consumer\\page.tsx",
+   "page.tsx"
+  ],
+  "endpoints": [
+   "/api/v1/dashboard/accounts",
+   "/api/v1/organizations",
+   "/api/v1/schools/institutions/mine"
+  ],
+  "fetchCalls": [],
+  "imports": [
+   "@/components/carbon/CarbonHubDashboard",
+   "@/components/dashboard/ModulePaywall",
+   "@/components/dashboard/carbon/ActivityBreakdown",
+   "@/components/dashboard/carbon/CarbonChart",
+   "@/components/dashboard/carbon/CarbonOverview",
+   "@/components/dashboard/carbon/DeviceBreakdown",
+   "@/components/dashboard/carbon/OrgEmissionsPanel",
+   "@/components/dashboard/carbon/RecommendationsSection",
+   "@/components/dashboard/dashboard/CO2TrackingPanel",
+   "@/components/dashboard/widgets/LoadingSkeleton",
+   "@/components/legal/ComplianceDisclaimer",
+   "@/components/ui",
+   "@/components/ui/card",
+   "@/components/ui/select",
+   "@/hooks/useSubscription",
+   "@/lib/api",
+   "@/lib/carbon-client"
+  ]
+ },
+ "casino": {
+  "files": [
+   "page.tsx"
+  ],
+  "endpoints": [],
+  "fetchCalls": [],
+  "imports": []
+ },
+ "content": {
+  "files": [
+   "page.tsx"
+  ],
+  "endpoints": [],
+  "fetchCalls": [],
+  "imports": [
+   "@/components/verticals/TierBHubDashboard"
+  ]
+ },
+ "data": {
+  "files": [
+   "page.tsx"
+  ],
+  "endpoints": [],
+  "fetchCalls": [],
+  "imports": [
+   "@/components/verticals/TierBHubDashboard"
+  ]
+ },
+ "devices": {
+  "files": [
+   "page.tsx"
+  ],
+  "endpoints": [
+   "/api/v1/devices"
+  ],
+  "fetchCalls": [],
+  "imports": [
+   "@/lib/api"
+  ]
+ },
+ "eco-timing": {
+  "files": [
+   "marketplace\\page.tsx",
+   "page.tsx"
+  ],
+  "endpoints": [
+   "/api/casino/floor/status",
+   "/api/v1/dashboard/casino/:param",
+   "/api/v1/game-dev/casino/games"
+  ],
+  "fetchCalls": [],
+  "imports": [
+   "@/components/dashboard/eco-timing/EcoTimingFloor",
+   "@/components/legal/ComplianceDisclaimer",
+   "@/contexts/AuthContext",
+   "@/hooks/useResolvedAccountId",
+   "@/lib/OrgContext",
+   "@/lib/api"
+  ]
+ },
+ "energy": {
+  "files": [
+   "page.tsx"
+  ],
+  "endpoints": [],
+  "fetchCalls": [],
+  "imports": [
+   "@/components/energy/EnergyHubDashboard",
+   "@/components/legal/ComplianceDisclaimer"
+  ]
+ },
+ "enterprise": {
+  "files": [
+   "departments\\page.tsx",
+   "employees\\page.tsx",
+   "page.tsx"
+  ],
+  "endpoints": [
+   "/api/v1/organizations",
+   "/api/v1/organizations/:param/departments",
+   "/api/v1/organizations/:param/departments/:param",
+   "/api/v1/organizations/:param/employees",
+   "/api/v1/organizations/:param/employees/:param"
+  ],
+  "fetchCalls": [],
+  "imports": [
+   "@/components/dashboard/dashboard/DataAnalyticsDashboard",
+   "@/components/dashboard/dashboard/ESGDashboard",
+   "@/components/dashboard/dashboard/EnterpriseDashboard",
+   "@/components/dashboard/dashboard/OrganizationSynchronyPanel",
+   "@/components/dashboard/widgets/LoadingSkeleton",
+   "@/components/legal/ComplianceDisclaimer",
+   "@/components/tasacion/ForecastPanel",
+   "@/components/ui",
+   "@/components/ui/badge",
+   "@/components/ui/card",
+   "@/components/ui/input",
+   "@/lib/api"
+  ]
+ },
+ "esg": {
+  "files": [
+   "components\\AuditabilityInfo.tsx",
+   "components\\Co2TrendChart.tsx",
+   "components\\EsgCertificatesTable.tsx",
+   "components\\EsgMetricsGrid.tsx",
+   "components\\EsgRadarChart.tsx",
+   "components\\EsgSkeletonLoader.tsx",
+   "components\\EsgStandardsBanner.tsx",
+   "components\\KeyAchievementsSection.tsx",
+   "components\\MerkleRootDisplay.tsx",
+   "components\\MetricsComparisonChart.tsx",
+   "hooks\\useEsgData.ts",
+   "page.tsx",
+   "unified\\page.tsx"
+  ],
+  "endpoints": [
+   "/api/v1/esg/certificates",
+   "/api/v1/esg/report/demo",
+   "/api/v1/esg/unified/frameworks",
+   "/api/v1/esg/unified/ingest"
+  ],
+  "fetchCalls": [
+   {
+    "file": "hooks\\useEsgData.ts",
+    "url": "${rustSidecarUrl}/api/v1/esg/demo"
+   }
+  ],
+  "imports": [
+   "../hooks/useEsgData",
+   "./components/AuditabilityInfo",
+   "./components/Co2TrendChart",
+   "./components/EsgCertificatesTable",
+   "./components/EsgMetricsGrid",
+   "./components/EsgRadarChart",
+   "./components/EsgSkeletonLoader",
+   "./components/EsgStandardsBanner",
+   "./components/KeyAchievementsSection",
+   "./components/MerkleRootDisplay",
+   "./hooks/useEsgData",
+   "@/components/dashboard/ModulePaywall",
+   "@/components/dashboard/widgets/LoadingSkeleton",
+   "@/components/dashboard/widgets/MetricCard",
+   "@/components/legal/ComplianceDisclaimer",
+   "@/contexts/auth-store",
+   "@/hooks/use-toast",
+   "@/hooks/useSubscription",
+   "@/lib/OrgContext",
+   "@/lib/api",
+   "@/lib/chart-utils"
+  ]
+ },
+ "esg-certificates": {
+  "files": [
+   "page.tsx"
+  ],
+  "endpoints": [
+   "/api/v1/esg/certificate-claim",
+   "/api/v1/esg/certificates",
+   "/api/v1/esg/certificates/:param/audit"
+  ],
+  "fetchCalls": [],
+  "imports": [
+   "@/components/duo/DuoAuditBadge",
+   "@/components/esg/ESGReportDocument",
+   "@/components/legal/ComplianceDisclaimer",
+   "@/contexts/auth-store",
+   "@/hooks/use-toast",
+   "@/lib/api"
+  ]
+ },
+ "factcheck": {
+  "files": [
+   "page.tsx"
+  ],
+  "endpoints": [],
+  "fetchCalls": [],
+  "imports": [
+   "@/app/factcheck/FactCheckLanding"
+  ]
+ },
+ "family": {
+  "files": [
+   "challenges\\page.tsx",
+   "children\\page.tsx",
+   "community\\page.tsx",
+   "components\\InactiveRewardsPanel.tsx",
+   "hooks\\useInactiveRewards.ts",
+   "page.tsx"
+  ],
+  "endpoints": [
+   "/api/child-devices/:param",
+   "/api/child-devices/:param/${paused",
+   "/api/child-devices/:param/screen-time",
+   "/api/child-devices/list",
+   "/api/v1/community/groups",
+   "/api/v1/community/groups/:param",
+   "/api/v1/community/groups/:param/join",
+   "/api/v1/community/groups/:param/leave",
+   "/api/v1/community/groups/:param/members",
+   "/api/v1/community/groups/:param/messages",
+   "/api/v1/community/groups/:param/messages?limit=50",
+   "/api/v1/community/groups?type=public",
+   "/api/v1/dashboard/accounts",
+   "/api/v1/dashboard/challenges",
+   "/api/v1/dashboard/challenges/:param/join",
+   "/api/v1/dashboard/challenges?:param&status=active",
+   "/api/v1/dashboard/challenges?account_id=:param",
+   "/api/v1/dashboard/challenges?status=active",
+   "/api/v1/dashboard/devices",
+   "/api/v1/dashboard/devices?:param",
+   "/api/v1/dashboard/stats",
+   "/api/v1/device-agent/version",
+   "/api/v1/device-rules/:param",
+   "/api/v1/devices/enrollment/start",
+   "/api/v1/devices/enrollment/status/${encodeURIComponent(enrollment.token",
+   "/api/v1/drp/status"
+  ],
+  "fetchCalls": [
+   {
+    "file": "hooks\\useInactiveRewards.ts",
+    "url": "${backendUrl}/api/dashboard/inactive-rewards?period=${period}"
+   }
+  ],
+  "imports": [
+   "../hooks/useInactiveRewards",
+   "./components/InactiveRewardsPanel",
+   "@/components/dashboard/dashboard/ChildProfileManager",
+   "@/components/dashboard/dashboard/FamilyAgreementsSystem",
+   "@/components/dashboard/dashboard/FamilyCalendarManager",
+   "@/components/dashboard/dashboard/FamilyChatSystem",
+   "@/components/dashboard/dashboard/GamificationPanel",
+   "@/components/dashboard/dashboard/HabitsProgressVisual",
+   "@/components/dashboard/dashboard/PermissionRequestSystem",
+   "@/components/dashboard/dashboard/SpecialModesManager",
+   "@/components/dashboard/dashboard/WellnessHeroPanel",
+   "@/components/dashboard/widgets/LoadingSkeleton",
+   "@/components/dashboard/widgets/MetricCard",
+   "@/components/dashboard/widgets/StatusIndicator",
+   "@/components/ui",
+   "@/components/ui/badge",
+   "@/components/ui/button",
+   "@/components/ui/card",
+   "@/components/ui/confirm-dialog",
+   "@/components/ui/dialog",
+   "@/components/ui/input",
+   "@/components/ui/label",
+   "@/components/ui/select",
+   "@/components/ui/tabs",
+   "@/components/ui/textarea",
+   "@/contexts/AuthContext",
+   "@/hooks/dashboard/useDashboardData",
+   "@/hooks/use-toast",
+   "@/lib/api",
+   "@/lib/design-tokens",
+   "@/lib/supabase"
+  ]
+ },
+ "fintech": {
+  "files": [
+   "page.tsx"
+  ],
+  "endpoints": [],
+  "fetchCalls": [],
+  "imports": [
+   "@/components/duo/DuoAuditBadge",
+   "@/components/fintech/FintechHubDashboard",
+   "@/components/legal/ComplianceDisclaimer"
+  ]
+ },
+ "government": {
+  "files": [
+   "page.tsx"
+  ],
+  "endpoints": [],
+  "fetchCalls": [],
+  "imports": [
+   "@/components/verticals/TierBHubDashboard"
+  ]
+ },
+ "healthcare": {
+  "files": [
+   "departments\\page.tsx",
+   "page.tsx",
+   "professionals\\page.tsx"
+  ],
+  "endpoints": [
+   "/api/v1/healthcare/metrics"
+  ],
+  "fetchCalls": [],
+  "imports": [
+   "@/components/dashboard/OfficeMetricsPanel",
+   "@/components/dashboard/OrgVerticalDashboard",
+   "@/components/verticals/TierBHubDashboard"
+  ]
+ },
+ "hospitality": {
+  "files": [
+   "page.tsx"
+  ],
+  "endpoints": [],
+  "fetchCalls": [],
+  "imports": [
+   "@/components/verticals/TierBHubDashboard"
+  ]
+ },
+ "ide": {
+  "files": [
+   "layout.tsx",
+   "page.tsx"
+  ],
+  "endpoints": [],
+  "fetchCalls": [],
+  "imports": [
+   "@/lib/admin-access",
+   "@/lib/ide-access"
+  ]
+ },
+ "identity": {
+  "files": [
+   "page.tsx"
+  ],
+  "endpoints": [],
+  "fetchCalls": [],
+  "imports": [
+   "@/lib/identity/client"
+  ]
+ },
+ "legal": {
+  "files": [
+   "page.tsx"
+  ],
+  "endpoints": [],
+  "fetchCalls": [],
+  "imports": [
+   "@/components/verticals/TierBHubDashboard"
+  ]
+ },
+ "logistics": {
+  "files": [
+   "page.tsx"
+  ],
+  "endpoints": [],
+  "fetchCalls": [],
+  "imports": [
+   "@/components/logistics/LogisticsHubDashboard"
+  ]
+ },
+ "manufacturing": {
+  "files": [
+   "page.tsx"
+  ],
+  "endpoints": [],
+  "fetchCalls": [],
+  "imports": [
+   "@/components/manufacturing/ManufacturingHubDashboard"
+  ]
+ },
+ "marketing": {
+  "files": [
+   "page.tsx"
+  ],
+  "endpoints": [],
+  "fetchCalls": [],
+  "imports": [
+   "@/components/verticals/TierBHubDashboard"
+  ]
+ },
+ "marketplace": {
+  "files": [
+   "collection\\page.tsx",
+   "nft\\page.tsx",
+   "page.tsx"
+  ],
+  "endpoints": [
+   "/api/v1/dashboard/accounts",
+   "/api/v1/dashboard/accounts/:param",
+   "/api/v1/eco-points/balance?member_id=:param&account_id=:param",
+   "/api/v1/eco-points/transactions?member_id=:param&account_id=:param&limit=20",
+   "/api/v1/eco-points/transfer"
+  ],
+  "fetchCalls": [],
+  "imports": [
+   "@/components/marketplace/CollectionGrid",
+   "@/components/marketplace/MarketplaceBrowserWrapper",
+   "@/lib/api",
+   "@/lib/supabase"
+  ]
+ },
+ "nft": {
+  "files": [
+   "layout.tsx",
+   "page.tsx"
+  ],
+  "endpoints": [
+   "/api/v1/nft/claim-yield",
+   "/api/v1/nft/listings/:param/buy",
+   "/api/v1/nft/marketplace",
+   "/api/v1/nft/mint",
+   "/api/v1/nft/my-miners",
+   "/api/v1/nft/stats",
+   "/api/v1/solana/mint-cnft",
+   "/api/v1/solana/wallet-miners"
+  ],
+  "fetchCalls": [],
+  "imports": [
+   "@/app/web3-providers",
+   "@/components/dashboard/dashboard/ByeButEcosystemGateway",
+   "@/components/dashboard/dashboard/NftSummaryPanel",
+   "@/components/legal/ComplianceDisclaimer",
+   "@/components/web3/WalletConnectButton",
+   "@/lib/api"
+  ]
+ },
+ "nonprofit": {
+  "files": [
+   "page.tsx"
+  ],
+  "endpoints": [],
+  "fetchCalls": [],
+  "imports": [
+   "@/components/verticals/TierBHubDashboard"
+  ]
+ },
+ "office": {
+  "files": [
+   "page.tsx"
+  ],
+  "endpoints": [],
+  "fetchCalls": [],
+  "imports": [
+   "@/components/verticals/TierBHubDashboard"
+  ]
+ },
+ "pricing-intelligence": {
+  "files": [
+   "page.tsx"
+  ],
+  "endpoints": [],
+  "fetchCalls": [],
+  "imports": [
+   "@/components/verticals/TierBHubDashboard"
+  ]
+ },
+ "real-estate": {
+  "files": [
+   "page.tsx"
+  ],
+  "endpoints": [],
+  "fetchCalls": [],
+  "imports": [
+   "@/components/legal/ComplianceDisclaimer",
+   "@/components/real-estate/RealEstateHubDashboard"
+  ]
+ },
+ "referrals": {
+  "files": [
+   "page.tsx"
+  ],
+  "endpoints": [
+   "/api/referrals"
+  ],
+  "fetchCalls": [],
+  "imports": [
+   "@/components/ui",
+   "@/contexts/auth-store",
+   "@/lib/api"
+  ]
+ },
+ "retail": {
+  "files": [
+   "page.tsx"
+  ],
+  "endpoints": [],
+  "fetchCalls": [],
+  "imports": [
+   "@/components/verticals/TierBHubDashboard"
+  ]
+ },
+ "revenue": {
+  "files": [
+   "page.tsx"
+  ],
+  "endpoints": [],
+  "fetchCalls": [],
+  "imports": [
+   "@/components/verticals/TierBHubDashboard"
+  ]
+ },
+ "sales": {
+  "files": [
+   "page.tsx"
+  ],
+  "endpoints": [],
+  "fetchCalls": [],
+  "imports": [
+   "@/components/verticals/TierBHubDashboard"
+  ]
+ },
+ "school": {
+  "files": [
+   "classrooms\\page.tsx",
+   "page.tsx",
+   "students\\page.tsx"
+  ],
+  "endpoints": [
+   "/api/v1/schools/classrooms/:param/devices",
+   "/api/v1/schools/institutions/:param/dashboard",
+   "/api/v1/schools/institutions/mine"
+  ],
+  "fetchCalls": [],
+  "imports": [
+   "@/components/dashboard/widgets/LoadingSkeleton",
+   "@/components/dashboard/widgets/MetricCard",
+   "@/components/ui",
+   "@/components/ui/badge",
+   "@/components/ui/card"
+  ]
+ },
+ "service": {
+  "files": [
+   "page.tsx"
+  ],
+  "endpoints": [],
+  "fetchCalls": [],
+  "imports": [
+   "@/components/verticals/TierBHubDashboard"
+  ]
+ },
+ "settings": {
+  "files": [
+   "page.tsx"
+  ],
+  "endpoints": [
+   "/api/v1/user/preferences"
+  ],
+  "fetchCalls": [],
+  "imports": [
+   "@/lib/api"
+  ]
+ },
+ "social-guard": {
+  "files": [
+   "page.tsx"
+  ],
+  "endpoints": [
+   "/api/v1/social-guard/scan"
+  ],
+  "fetchCalls": [],
+  "imports": [
+   "@/components/ui/badge",
+   "@/components/ui/button",
+   "@/components/ui/card",
+   "@/components/ui/textarea",
+   "@/lib/api"
+  ]
+ },
+ "sports": {
+  "files": [
+   "page.tsx"
+  ],
+  "endpoints": [],
+  "fetchCalls": [],
+  "imports": [
+   "@/components/sports/SportsHubDashboard"
+  ]
+ },
+ "swarm-trainer": {
+  "files": [
+   "page.tsx"
+  ],
+  "endpoints": [],
+  "fetchCalls": [],
+  "imports": []
+ },
+ "tasacion": {
+  "files": [
+   "page.tsx"
+  ],
+  "endpoints": [],
+  "fetchCalls": [],
+  "imports": [
+   "@/components/dashboard/tasacion"
+  ]
+ },
+ "tv-fleet": {
+  "files": [
+   "page.tsx"
+  ],
+  "endpoints": [
+   "/api/v1/smart-tv/:param/command",
+   "/api/v1/smart-tv/:param/stats",
+   "/api/v1/smart-tv/org/:param/fleet"
+  ],
+  "fetchCalls": [],
+  "imports": [
+   "@/components/legal/ComplianceDisclaimer",
+   "@/components/tasacion/ForecastPanel",
+   "@/contexts/auth-store",
+   "@/hooks/useOrganization",
+   "@/lib/api"
+  ]
+ },
+ "video-studio": {
+  "files": [
+   "page.tsx"
+  ],
+  "endpoints": [],
+  "fetchCalls": [],
+  "imports": []
+ },
+ "wallet": {
+  "files": [
+   "page.tsx"
+  ],
+  "endpoints": [
+   "/api/v1/layer2/stake",
+   "/api/v1/layer2/transfer",
+   "/api/v1/layer2/transfers?limit=20",
+   "/api/v1/layer2/wallet",
+   "/api/v1/layer2/wallet/create",
+   "/api/v1/tokens/balance",
+   "/api/v1/tokens/topup",
+   "/api/v1/tokens/topup/packs",
+   "/api/v1/tokens/transactions?limit=20"
+  ],
+  "fetchCalls": [],
+  "imports": [
+   "@/components/dashboard/widgets/MetricCard",
+   "@/components/legal/ComplianceDisclaimer",
+   "@/components/ui/Spinner",
+   "@/hooks/use-toast",
+   "@/lib/api",
+   "@/lib/design-tokens"
+  ]
+ },
+ "zkp": {
+  "files": [
+   "page.tsx"
+  ],
+  "endpoints": [
+   "/api/v1/zkp/verify"
+  ],
+  "fetchCalls": [],
+  "imports": [
+   "@/lib/api",
+   "@/lib/zkp/schnorr"
+  ]
+ }
+}

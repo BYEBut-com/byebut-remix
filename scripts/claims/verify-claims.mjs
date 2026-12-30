@@ -241,14 +241,20 @@ async function main() {
   const ledger = JSON.parse(readFileSync(LEDGER_PATH, 'utf8'));
   const claims = ledger.claims ?? [];
 
-  // Probes en paralelo — el gate corre dentro de session-check y deploy;
-  // secuencial tardaba ~15-20s, paralelo ~2-3s.
-  const results = await Promise.all(
-    claims.map(async (claim) => {
+  // Probes con concurrencia acotada (default 4) — Promise.all sin límite
+  // saturaba Next.js dev (:3100) y provocaba falsos 20 FAIL por timeout.
+  const CONCURRENCY = Math.max(1, Number(process.env.CLAIMS_CONCURRENCY) || 4);
+  const results = new Array(claims.length);
+  let nextIdx = 0;
+  async function worker() {
+    while (nextIdx < claims.length) {
+      const i = nextIdx++;
+      const claim = claims[i];
       const probe = await probeClaim(claim);
-      return { claim, probe, verdict: classify(claim, probe) };
-    })
-  );
+      results[i] = { claim, probe, verdict: classify(claim, probe) };
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(CONCURRENCY, claims.length) }, () => worker()));
 
   const counts = { PASS: 0, WARN: 0, FAIL: 0, SKIP: 0, STALE: 0 };
   for (const r of results) counts[r.verdict] = (counts[r.verdict] ?? 0) + 1;

@@ -130,8 +130,8 @@ const report = scan.body?.result?.diana_report;
 if (!report) {
   console.error('scan falló:', JSON.stringify(scan.body).slice(0, 400));
   log({ event: 'scan_failed', scope, body: JSON.stringify(scan.body).slice(0, 300) });
-  process.exit(1);
-}
+  process.exitCode = 1;
+} else {
 
 const summary = report.summary || {};
 const priorities = Array.isArray(report.top_priorities) ? report.top_priorities : [];
@@ -221,3 +221,4 @@ console.log(`DIANA: ${report.total_scanned_items} items | score ${summary.overal
 console.log(`auto_patches disponibles: ${report.available_auto_patches ?? 0} (los aplica auto-apply-loop en rust-shared-modules)`);
 console.log(`encolados a PlanningAgent: ${enqueued.length}${enqueued.length ? ' → ' + enqueued.join(', ') : ''}`);
 console.log(`reporte: ${LATEST_FILE}`);
+}

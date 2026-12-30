@@ -171,6 +171,21 @@ def serve_http(port: int = 8097, daemon_instance=None):
         def do_GET(self):
             if self.path == '/health':
                 self._json(200, {'status': 'ok', 'engine': ENGINE_AVAILABLE})
+            elif self.path == '/stats':
+                if not self.daemon_ref.hybrid_engine:
+                    self._json(503, {'error': 'engine no disponible'})
+                    return
+                self._json(200, self.daemon_ref.hybrid_engine.get_stats())
+            elif self.path == '/domains':
+                if not self.daemon_ref.hybrid_engine:
+                    self._json(503, {'error': 'engine no disponible'})
+                    return
+                eng = self.daemon_ref.hybrid_engine
+                self._json(200, {
+                    'domains': list(eng._rule_engines.keys()),
+                    'cache_ttl': eng._cache_ttl,
+                    'cache_max_entries': eng._cache_max_entries,
+                })
             elif self.path == '/alerts':
                 alerts_file = Path(self.daemon_ref.learning.insights_dir).parent / "active_alerts.json"
                 if alerts_file.exists():
@@ -224,7 +239,7 @@ def serve_http(port: int = 8097, daemon_instance=None):
 
     server = ThreadingHTTPServer(('127.0.0.1', port), Handler)
     print(f"[TelemetryDaemon] HTTP API en http://127.0.0.1:{port}", flush=True)
-    print(f"  POST /query  GET /alerts  GET /telemetry/summary  GET /insights  GET /health", flush=True)
+    print(f"  POST /query  GET /stats  GET /domains  GET /alerts  GET /telemetry/summary  GET /insights  GET /health", flush=True)
     server.serve_forever()
 
 

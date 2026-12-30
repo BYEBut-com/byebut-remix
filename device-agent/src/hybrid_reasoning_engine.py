@@ -9,17 +9,38 @@ import subprocess
 import os
 import re
 import json
+import unicodedata
 from typing import Dict, List, Any, Optional, Callable
 from pathlib import Path
+from collections import OrderedDict
+
+
+def _normalize_query(text: str) -> str:
+    """Normaliza query para caché y matching: sin tildes, lowercase, espacios colapsados."""
+    nfd = unicodedata.normalize('NFD', text.lower().strip())
+    no_accents = ''.join(ch for ch in nfd if unicodedata.category(ch) != 'Mn')
+    no_punct = re.sub(r'[¿?¡!]+', ' ', no_accents)
+    return re.sub(r'\s+', ' ', no_punct).strip()
 
 
 class HybridReasoningEngine:
     """Engine de razonamiento híbrido (sigilo + caché + determinista vs LLM)."""
 
     def __init__(self):
-        # Caché en memoria (sigilo, sin logs)
-        self._cache = {}
+        # Caché en memoria LRU (sigilo, sin logs, con límite)
+        self._cache: "OrderedDict[str, tuple[Any, float]]" = OrderedDict()
         self._cache_ttl = 30  # segundos
+        self._cache_max_entries = 256
+
+        # Telemetría interna en memoria (para calibrar hit-rate determinista vs LLM)
+        self._stats = {
+            'total_queries': 0,
+            'cache_hits': 0,
+            'deterministic_cold': 0,
+            'llm_calls': 0,
+            'llm_fallbacks': 0,
+            'by_domain': {},
+        }
 
         # Motor de reglas por dominio
         self._rule_engines = {
@@ -33,87 +54,145 @@ class HybridReasoningEngine:
             'time': self._rule_time,
             'supabase': self._rule_supabase,
             'github': self._rule_github,
-            'telemetry': self._rule_telemetry
+            'telemetry': self._rule_telemetry,
+            'stats': self._rule_stats
         }
 
     def _cache_get(self, key: str) -> Optional[Any]:
-        """Lee del caché si existe y no expiró."""
+        """Lee del caché si existe y no expiró (actualiza orden LRU)."""
         if key in self._cache:
             cached, timestamp = self._cache[key]
             if time.time() - timestamp < self._cache_ttl:
+                self._cache.move_to_end(key)
                 return cached
             else:
                 del self._cache[key]
         return None
 
     def _cache_set(self, key: str, value: Any):
-        """Escribe al caché."""
+        """Escribe al caché con evicción LRU al llegar al límite."""
+        if key in self._cache:
+            self._cache.move_to_end(key)
         self._cache[key] = (value, time.time())
+        while len(self._cache) > self._cache_max_entries:
+            self._cache.popitem(last=False)
+
+    def classify_with_confidence(self, query: str) -> tuple[str, str, float, list[str]]:
+        """
+        Clasifica query devolviendo (dominio, tipo, confianza, keywords_matcheadas).
+        Normaliza tildes y puntuación para no perder hits deterministas.
+        """
+        q = _normalize_query(query)
+
+        # Stats del propio motor
+        stats_kws = ["stats del motor", "metricas del motor", "hit rate", "ratio determinista", "estado del cache"]
+        matched = [kw for kw in stats_kws if kw in q]
+        if matched:
+            return ('stats', 'determinista', 0.99, matched)
+
+        # Database (prioridad alta porque contiene "log" que puede confundir)
+        db_keywords = ["database", "base de datos", "sql", "query", "tabla", "postgres", "mysql", "sqlite", "db"]
+        matched = [kw for kw in db_keywords if kw in q]
+        if matched:
+            return ('database', 'determinista', min(0.95, 0.75 + 0.1 * len(matched)), matched)
+
+        # Logs (antes que git — exclusión por "git")
+        logs_keywords = ["logs", " log", "error", "warning", "trace", "debug"]
+        matched = [kw for kw in logs_keywords if kw in q]
+        if matched and "git" not in q:
+            return ('logs', 'determinista', min(0.92, 0.72 + 0.1 * len(matched)), matched)
+
+        # Supabase
+        supabase_keywords = ["supabase", "supabase db", "supabase auth", "supabase storage"]
+        matched = [kw for kw in supabase_keywords if kw in q]
+        if matched:
+            return ('supabase', 'determinista', 0.95, matched)
+
+        # GitHub harvester
+        github_keywords = ["github harvest", "candidates", "repos harvest", "github candidates", "github"]
+        matched = [kw for kw in github_keywords if kw in q]
+        if matched:
+            return ('github', 'determinista', 0.93, matched)
+
+        # Telemetría / learning del sistema
+        telemetry_keywords = ["telemetria", "telemetry", "insights", "aprendizaje", "patrones", "como estuvo", "resumen del dia"]
+        matched = [kw for kw in telemetry_keywords if kw in q]
+        if matched:
+            return ('telemetry', 'determinista', 0.92, matched)
+
+        # Git (word boundary)
+        git_hits = re.findall(r'\b(git|commit|branch|merge|push|pull)\b', q)
+        if git_hits:
+            return ('git', 'determinista', min(0.96, 0.8 + 0.08 * len(set(git_hits))), list(set(git_hits)))
+
+        # Files
+        files_keywords = ["archivo", "file", "leer", "escribir", "crear", "borrar", "path", "directorio", "listar", "ls", "cat", "existe"]
+        matched = [kw for kw in files_keywords if kw in q]
+        if matched:
+            return ('files', 'determinista', min(0.92, 0.75 + 0.08 * len(matched)), matched)
+
+        # Network
+        network_keywords = ["http", "request", "fetch", "api", "endpoint", "curl", "wget", "ping"]
+        matched = [kw for kw in network_keywords if kw in q]
+        if matched:
+            return ('network', 'determinista', min(0.92, 0.75 + 0.08 * len(matched)), matched)
+
+        # System (métricas genéricas + resumen)
+        system_keywords = ["cpu", "ram", "memoria", "disco", "storage", "procesador", "recursos", "resumen del sistema", "estado del sistema"]
+        matched = [kw for kw in system_keywords if kw in q]
+        if matched:
+            return ('system', 'determinista', min(0.96, 0.8 + 0.08 * len(matched)), matched)
+
+        # Windows (procesos, servicios, performance)
+        windows_keywords = ["proceso", "servicio", "taskmanager", "performance", "rendimiento", "sistema"]
+        matched = [kw for kw in windows_keywords if kw in q]
+        if matched:
+            return ('windows', 'determinista', min(0.92, 0.75 + 0.08 * len(matched)), matched)
+
+        # Hora / tiempo (determinista trivial)
+        time_keywords = ["hora", "tiempo", "fecha", "que dia"]
+        matched = [kw for kw in time_keywords if kw in q]
+        if matched:
+            return ('time', 'determinista', 0.98, matched)
+
+        # Default: LLM
+        return ('llm', 'llm', 0.5, [])
 
     def classify_intent(self, query: str) -> tuple[str, str]:
         """
         Clasifica query como (dominio, tipo).
-        Dominios: git, files, logs, network, system, windows, database, llm
-        Tipos: determinista, llm
+        Wrapper compatible sobre classify_with_confidence().
         """
-        query_lower = query.lower()
+        domain, intent_type, _, _ = self.classify_with_confidence(query)
+        return (domain, intent_type)
 
-        # Database (prioridad alta porque contiene "log" que puede confundir)
-        db_keywords = ["database", "base de datos", "sql", "query", "tabla", "postgres", "mysql", "sqlite", "db"]
-        if any(kw in query_lower for kw in db_keywords):
-            return ('database', 'determinista')
+    def get_stats(self) -> Dict[str, Any]:
+        """Devuelve métricas en memoria del motor (hit rate, ratio determinista vs LLM)."""
+        total = self._stats['total_queries'] or 1
+        det_total = self._stats['cache_hits'] + self._stats['deterministic_cold']
+        return {
+            **self._stats,
+            'deterministic_ratio': round(det_total / total, 4),
+            'cache_hit_ratio': round(self._stats['cache_hits'] / total, 4),
+            'cache_size': len(self._cache),
+        }
 
-        # Logs (antes que git — "logs"/" log" no es "git log"; exclusión por "git")
-        logs_keywords = ["logs", " log", "error", "warning", "trace", "debug"]
-        if any(kw in query_lower for kw in logs_keywords) and "git" not in query_lower:
-            return ('logs', 'determinista')
-
-        # Supabase
-        supabase_keywords = ["supabase", "supabase db", "supabase auth", "supabase storage"]
-        if any(kw in query_lower for kw in supabase_keywords):
-            return ('supabase', 'determinista')
-
-        # GitHub harvester (resultados ya recolectados, no scraping nuevo)
-        github_keywords = ["github harvest", "candidates", "repos harvest", "github candidates", "github"]
-        if any(kw in query_lower for kw in github_keywords):
-            return ('github', 'determinista')
-
-        # Telemetría / learning del sistema
-        telemetry_keywords = ["telemetría", "telemetry", "insights", "aprendizaje", "patrones", "cómo estuvo", "resumen del día"]
-        if any(kw in query_lower for kw in telemetry_keywords):
-            return ('telemetry', 'determinista')
-
-        # Git (word boundary — "github"/"digital" no matchean \bgit\b)
-        if re.search(r'\bgit\b', query_lower) or re.search(r'\b(commit|branch|merge|push|pull)\b', query_lower):
-            return ('git', 'determinista')
-
-        # Files
-        files_keywords = ["archivo", "file", "leer", "escribir", "crear", "borrar", "path", "directorio", "listar", "ls", "cat", "existe"]
-        if any(kw in query_lower for kw in files_keywords):
-            return ('files', 'determinista')
-
-        # Network
-        network_keywords = ["http", "request", "fetch", "api", "endpoint", "curl", "wget", "ping"]
-        if any(kw in query_lower for kw in network_keywords):
-            return ('network', 'determinista')
-
-        # System (métricas genéricas — prioridad sobre windows)
-        system_keywords = ["cpu", "ram", "memoria", "disco", "storage", "procesador"]
-        if any(kw in query_lower for kw in system_keywords):
-            return ('system', 'determinista')
-
-        # Windows (procesos, servicios, performance)
-        windows_keywords = ["proceso", "servicio", "taskmanager", "performance", "rendimiento", "sistema"]
-        if any(kw in query_lower for kw in windows_keywords):
-            return ('windows', 'determinista')
-
-        # Hora / tiempo (determinista trivial)
-        time_keywords = ["hora", "tiempo", "fecha", "qué día"]
-        if any(kw in query_lower for kw in time_keywords):
-            return ('time', 'determinista')
-
-        # Default: LLM
-        return ('llm', 'llm')
+    def _call_llm(self, query: str) -> str:
+        """Llama al LLM sidecar local (:8092)."""
+        try:
+            import requests
+            llm_url = "http://127.0.0.1:8092/v1/chat/completions"
+            payload = {
+                "model": "gemini-3.1-flash-lite",
+                "messages": [{"role": "user", "content": query}],
+                "max_tokens": 500
+            }
+            resp = requests.post(llm_url, json=payload, timeout=30)
+            resp.raise_for_status()
+            data = resp.json()
+            return data["choices"][0]["message"]["content"]
+        except Exception as e:
+            return f"Error LLM: {str(e)}"
 
     def execute(self, query: str) -> Dict[str, Any]:
         """
@@ -121,15 +200,19 @@ class HybridReasoningEngine:
         Returns: {response, source, latency_ms, cached}
         """
         t0 = time.perf_counter()
+        self._stats['total_queries'] += 1
 
         domain, intent_type = self.classify_intent(query)
+        self._stats['by_domain'][domain] = self._stats['by_domain'].get(domain, 0) + 1
 
         if intent_type == 'determinista' and domain in self._rule_engines:
-            # Usar motor de reglas con caché
-            cache_key = f"{domain}:{hashlib.md5(query.encode()).hexdigest()}"
+            # Usar motor de reglas con caché normalizada (evita duplicados por tildes/signos)
+            norm_key = _normalize_query(query)
+            cache_key = f"{domain}:{hashlib.md5(norm_key.encode('utf-8')).hexdigest()}"
             cached = self._cache_get(cache_key)
 
             if cached:
+                self._stats['cache_hits'] += 1
                 t1 = time.perf_counter()
                 return {
                     'response': cached,
@@ -141,23 +224,23 @@ class HybridReasoningEngine:
             # Ejecutar regla
             response = self._rule_engines[domain](query)
 
-            # Si la regla no reconoció la query → fallback a LLM
-            # Solo mensajes que empiezan con "Comando ... no reconocido" (patrón explícito
-            # de no-reconocimiento). Respuestas válidas como "No se encontraron X" o
-            # "Env Y: no encontrada" NO disparan fallback.
+            # Si la regla no reconoció la query → fallback a LLM real
             resp_lower = response.lower().strip()
             not_recognized = (
                 resp_lower.startswith('comando') and 'no reconocido' in resp_lower
             ) or resp_lower in ('url no encontrada en la query', 'path no especificado')
             if not_recognized:
+                self._stats['llm_fallbacks'] += 1
+                llm_response = self._call_llm(query)
                 t1 = time.perf_counter()
                 return {
-                    'response': f"Respuesta LLM para: {query}",
+                    'response': llm_response,
                     'source': 'llm_fallback',
                     'latency_ms': (t1 - t0) * 1000,
                     'cached': False
                 }
 
+            self._stats['deterministic_cold'] += 1
             self._cache_set(cache_key, response)
 
             t1 = time.perf_counter()
@@ -170,21 +253,9 @@ class HybridReasoningEngine:
 
         else:
             # Fallback a LLM real (llm sidecar :8092)
+            self._stats['llm_calls'] += 1
+            response = self._call_llm(query)
             t1 = time.perf_counter()
-            try:
-                import requests
-                llm_url = "http://127.0.0.1:8092/v1/chat/completions"
-                payload = {
-                    "model": "gemini-3.1-flash-lite",
-                    "messages": [{"role": "user", "content": query}],
-                    "max_tokens": 500
-                }
-                resp = requests.post(llm_url, json=payload, timeout=30)
-                resp.raise_for_status()
-                data = resp.json()
-                response = data["choices"][0]["message"]["content"]
-            except Exception as e:
-                response = f"Error LLM: {str(e)}"
             return {
                 'response': response,
                 'source': 'llm',
@@ -217,14 +288,19 @@ class HybridReasoningEngine:
 
     def _rule_files(self, query: str) -> str:
         """Reglas de archivos (determinista)."""
-        query_lower = query_lower = query.lower()
+        query_lower = query.lower()
 
         if "listar" in query_lower or "directorio" in query_lower or "ls" in query_lower:
-            # Extraer path: último token que parezca path, o "." si dice "actual"
+            stopwords = {
+                "actual", "directorio", "carpeta", "listar", "el", "la", "en",
+                "del", "de", "los", "las", "que", "cuáles", "cuales", "archivo",
+                "archivos", "file", "files", "ls", "hay", "mostrar", "ver",
+                "este", "esta", "acá", "aca", "aquí", "aqui"
+            }
             path = "."
             for word in reversed(query.split()):
-                w = word.strip('.,;')
-                if w and w != "actual" and w != "directorio" and w != "listar" and w != "el" and w != "la" and w != "en" and w != "del" and w != "de" and w != "los" and w != "las" and w != "que" and w != "cuáles":
+                w = word.strip('.,;:')
+                if w and w.lower() not in stopwords:
                     path = w
                     break
             if os.path.isdir(path):
@@ -345,25 +421,43 @@ class HybridReasoningEngine:
 
     def _rule_system(self, query: str) -> str:
         """Reglas de sistema (determinista)."""
-        query_lower = query.lower()
+        query_lower = _normalize_query(query)
+        import psutil
+
+        if "resumen" in query_lower or "estado del sistema" in query_lower or "recursos" in query_lower:
+            cpu = psutil.cpu_percent(interval=0)
+            mem = psutil.virtual_memory()
+            disk = psutil.disk_usage('/')
+            return (
+                f"Sistema: CPU {cpu}% | "
+                f"RAM {mem.percent}% ({mem.used / (1024**3):.1f}/{mem.total / (1024**3):.1f}GB) | "
+                f"Disco {disk.percent}% ({disk.used / (1024**3):.1f}/{disk.total / (1024**3):.1f}GB)"
+            )
 
         if "cpu" in query_lower or "procesador" in query_lower:
-            import psutil
             # interval=0: no bloqueante, devuelve % desde última llamada
             return f"CPU: {psutil.cpu_percent(interval=0)}%"
 
         elif "ram" in query_lower or "memoria" in query_lower:
-            import psutil
             mem = psutil.virtual_memory()
             return f"RAM: {mem.percent}% ({mem.used / (1024**3):.1f}GB / {mem.total / (1024**3):.1f}GB)"
 
         elif "disco" in query_lower or "storage" in query_lower:
-            import psutil
             disk = psutil.disk_usage('/')
             return f"Disco: {disk.percent}% ({disk.used / (1024**3):.1f}GB / {disk.total / (1024**3):.1f}GB)"
 
         else:
-            return "Comando de sistema no reconocido (intentá: cpu, ram, disco)"
+            return "Comando de sistema no reconocido (intentá: cpu, ram, disco, resumen)"
+
+    def _rule_stats(self, query: str) -> str:
+        """Regla de introspección del propio motor (determinista)."""
+        s = self.get_stats()
+        return (
+            f"Motor híbrido: {s['total_queries']} queries | "
+            f"Determinista {s['deterministic_ratio'] * 100:.1f}% | "
+            f"Cache hit {s['cache_hit_ratio'] * 100:.1f}% ({s['cache_size']}/{self._cache_max_entries}) | "
+            f"LLM calls {s['llm_calls']} (fallbacks {s['llm_fallbacks']})"
+        )
 
     def _rule_windows(self, query: str) -> str:
         """Reglas de Windows (determinista)."""
@@ -373,8 +467,14 @@ class HybridReasoningEngine:
             tools = WindowsAdminTools()
 
             if "proceso" in query.lower() or "taskmanager" in query.lower():
-                processes = tools.get_processes(top_by="cpu", limit=5)
-                return f"Top 5 procesos:\n" + "\n".join([f"  {p['name']}: {p['cpu_percent']:.1f}% CPU" for p in processes])
+                processes = tools.get_processes(top_by="cpu", limit=15)
+                filtered = [
+                    p for p in processes
+                    if p.get('name') and p['name'] not in ('System Idle Process', 'System', '')
+                ][:5]
+                if not filtered:
+                    filtered = processes[:5]
+                return "Top 5 procesos:\n" + "\n".join([f"  {p['name']}: {p['cpu_percent']:.1f}% CPU" for p in filtered])
 
             elif "performance" in query.lower() or "rendimiento" in query.lower():
                 perf = tools.get_performance()

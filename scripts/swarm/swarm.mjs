@@ -8,6 +8,14 @@
  * Uso:
  *   node scripts/swarm/swarm.mjs goal "<objetivo>" [--domain X] [--background] [--task-id ID] [--wait] [--auto-execute] [--retry-on-restart N]
  *   node scripts/swarm/swarm.mjs execute <AgentName> '<json params>' [--task-id ID] [--wait]
+ *   node scripts/swarm/swarm.mjs pipeline --file <mission.json> [--wait] [--background] [--stop-on-failure]
+ *       POST /api/v1/subagents/pipeline — steps EXPLÍCITOS y deterministas:
+ *       {"task_id"?, "stop_on_failure"?, "steps":[{"agent_name","task_type"?,
+ *        "parameters"?,"depends_on"?,"context_from_results"?}]}
+ *       Sin planner LLM: es la vía confiable para misiones que tocan
+ *       archivos (ver docs/SWARM_MISSIONS.md). depends_on = índices de
+ *       steps anteriores; context_from_results inyecta resultados
+ *       previos en task.context del step.
  *   node scripts/swarm/swarm.mjs task <task_id>           # estado una vez
  *   node scripts/swarm/swarm.mjs watch <task_id> [--interval 15] [--timeout 3600]
  *   node scripts/swarm/swarm.mjs git <op> [args...]       # GitAgent del swarm
@@ -30,8 +38,15 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 function envFromFile(key) {
   try {
     const env = readFileSync(resolve(ROOT, '.env'), 'utf8');
-    const m = env.match(new RegExp(`^${key}=(.*)$`, 'm'));
-    return m ? m[1].trim().replace(/^["']|["']$/g, '') : undefined;
+    // .env es CRLF y puede tener la misma key dos veces (vacía + real):
+    // `(.*)` no matchea `\r`, así que se busca la primera ocurrencia NO vacía.
+    const re = new RegExp(`^${key}=(.*)\\r?$`, 'gm');
+    let m;
+    while ((m = re.exec(env)) !== null) {
+      const raw = m[1].trim().replace(/^["']|["']$/g, '');
+      if (raw) return raw;
+    }
+    return undefined;
   } catch { return undefined; }
 }
 
@@ -289,6 +304,31 @@ async function main() {
     return;
   }
 
+  if (cmd === 'pipeline') {
+    const fileArg = arg('--file');
+    if (!fileArg) { console.error('uso: swarm.mjs pipeline --file <mission.json> [--wait] [--background] [--stop-on-failure]'); process.exit(2); }
+    const mission = JSON.parse(readFileSync(resolve(process.cwd(), fileArg), 'utf8'));
+    if (!Array.isArray(mission.steps) || mission.steps.length === 0) {
+      console.error('mission.json debe tener "steps" no vacío');
+      process.exit(2);
+    }
+    const body = {
+      task_id: mission.task_id ?? arg('--task-id'),
+      stop_on_failure: has('--stop-on-failure') || mission.stop_on_failure === true,
+      background: has('--background') || has('--wait') || mission.background === true,
+      steps: mission.steps,
+    };
+    for (const k of Object.keys(body)) if (body[k] === undefined) delete body[k];
+    const j = await api('POST', '/api/v1/subagents/pipeline', body);
+    print(j);
+    const id = j.task_id || body.task_id;
+    if (id && (has('--wait') || has('--background'))) {
+      console.log(`\n[swarm] task_id=${id} — ${has('--wait') ? 'esperando resultado' : 'corré `npm run swarm:watch -- ' + id + '` para seguirlo'}`);
+      if (has('--wait')) await watch(id, Number(arg('--interval') || 15), Number(arg('--timeout') || 3600));
+    }
+    return;
+  }
+
   if (cmd === 'task') {
     const id = rest[0];
     if (!id) { console.error('uso: swarm.mjs task <task_id>'); process.exit(2); }
@@ -303,7 +343,7 @@ async function main() {
     return;
   }
 
-  console.error('comandos: goal | execute | task | watch — ver header del script');
+  console.error('comandos: goal | execute | pipeline | task | watch — ver header del script');
   process.exit(2);
 }
 

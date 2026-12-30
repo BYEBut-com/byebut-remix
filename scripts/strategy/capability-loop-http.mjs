@@ -156,26 +156,39 @@ export async function submitAndPollTask({
     }
   };
 
+  const maxSubmitRetries = 2;
   let response;
-  try {
-    response = await fetchImpl(`${base}/api/v1/subagents/execute`, {
-      method: 'POST',
-      headers,
-      body: JSON.stringify({
-        agent_name: agentName,
-        task_type: taskType,
-        parameters,
-        task_id: taskId,
-        background: true,
-      }),
-      signal: AbortSignal.timeout(requestTimeoutMs),
-    });
-  } catch (error) {
-    return recover(`submit ambiguo (${errorText(error)})`);
-  }
+  for (let attempt = 0; attempt <= maxSubmitRetries; attempt += 1) {
+    try {
+      response = await fetchImpl(`${base}/api/v1/subagents/execute`, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({
+          agent_name: agentName,
+          task_type: taskType,
+          parameters,
+          task_id: taskId,
+          background: true,
+        }),
+        signal: AbortSignal.timeout(requestTimeoutMs),
+      });
+    } catch (error) {
+      if (attempt < maxSubmitRetries) {
+        await sleep(2000 * (attempt + 1));
+        continue;
+      }
+      return recover(`submit ambiguo (${errorText(error)})`);
+    }
 
-  if (response.status >= 500) {
-    return recover(`submit respondió HTTP ${response.status}`);
+    if (response.status >= 500) {
+      if (attempt < maxSubmitRetries) {
+        await response.text().catch(() => {});
+        await sleep(2000 * (attempt + 1));
+        continue;
+      }
+      return recover(`submit respondió HTTP ${response.status}`);
+    }
+    break;
   }
 
   let parsed;

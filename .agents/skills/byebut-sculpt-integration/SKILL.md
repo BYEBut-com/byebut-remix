@@ -72,7 +72,7 @@ curl -X POST http://localhost:8099/tx \
 - `cone(r_base, r_tip, height)` — cone or wedge
 - `torus(r_major, r_minor, segs=48)` — donut
 - `limb([(x,y,z,r), ...], k=0.1)` — metaball tube (organic curve)
-- `gear(teeth=24, pitch_diameter=1.0, face_width=0.5, pressure_angle=20)` — involute gear
+- `gear(teeth=24, module=1.0, height=0.5, pressure_angle=20, bore=0, helix=0)` — involute gear (aliases: `z`/`n` for `teeth`, `m` for `module`, `h` for `height`, `pa` for `pressure_angle`, `bore_r` for `bore`)
 - `thread(pitch=1.0, turns=5, profile="metric")` — metric or acme thread
 - `box(dx, dy, dz)` — axis-aligned box (shorthand for `cube`)
 - `polygon([(x,y), ...], thickness, height=0)` — 2D polygon extrusion
