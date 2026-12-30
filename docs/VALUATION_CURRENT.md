@@ -1,45 +1,45 @@
 # VALUATION_CURRENT — generado por ground-truth engine
-> 2026-12-29T19:29:21.623Z · git `c5c12ba5` · corrida `2026-12-29_ed82c8e1`
+> 2026-12-30T23:01:37.160Z · git `02361f6b` · corrida `2026-12-30_8cdf01ee`
 > **Regla**: solo métricas `verified` entran a las fórmulas. Todo lo demás está etiquetado.
 
 ## Headline
 | Métrica | USD |
 |---|---|
-| Piso (costo de replicación, LOC wired) | **$7,493,351** (rango $4,995,567–$9,991,134) |
+| Piso (costo de replicación, LOC wired) | **$9,638,334** (rango $6,425,556–$12,851,112) |
 | Valor realizable hoy (DCF wedges) | **$1,895,828** (rango $147,643–$7,339,769) |
-| Escenario seed (piso + negocio si hay GTM) | **$9,389,179** |
+| Escenario seed (piso + negocio si hay GTM) | **$11,534,162** |
 | ARR real medido | **$0 — medido en cero** |
 
 ## Repo (verified, disco)
-- **1,687,000 líneas** en 4,231 archivos de código
-- LOC por área: rust-workspace=606,311 · server-express=233,382 · frontend-next=732,359 · packages=1,222 · scripts=88,783 · contracts-solidity=1,555 · specs=19,348 · generated-apps=4,040 · crates-extra=0
-- Archivos de test: 262
-- Wiring: `reports/wiring-audit-2026-12-29.json`
-- Runtime: 11/11 servicios UP (landing-next, express-server, rust-dev-core-gateway, rust-sidecar, rust-media-sidecar, rust-autonomous-sidecar, ws-server, rust-prediction-sidecar, rust-game-dev-sidecar, rust-sidecar-core, rust-llm-sidecar)
+- **2,169,060 líneas** en 4,427 archivos de código
+- LOC por área: rust-workspace=611,121 · server-express=238,830 · frontend-next=1,202,358 · packages=2,361 · scripts=89,447 · contracts-solidity=1,555 · specs=19,348 · generated-apps=4,040 · crates-extra=0
+- Archivos de test: 271
+- Wiring: `reports/wiring-audit-2026-12-30.json`
+- Runtime: 10/11 servicios UP (landing-next, express-server, rust-dev-core-gateway, rust-sidecar, rust-media-sidecar, ws-server, rust-prediction-sidecar, rust-game-dev-sidecar, rust-sidecar-core, rust-llm-sidecar)
 - Billing live: undefined (sin detalle)
 
 ## Censo de superficie (S12 — todo conteo verified)
-- **Frontend**: 229 páginas (63 dashboard en 47 verticales, 45 admin, 5 IDE) · 695 componentes · 40 hooks
-- **Backend**: 309 route files · ~1622 endpoints Express · 1253 route defs Rust · 295 services
-- **Datos**: 128 migraciones · ~320 CREATE TABLE · canonical battery 468MB / 157 archivos
+- **Frontend**: 232 páginas (63 dashboard en 47 verticales, 45 admin, 5 IDE) · 737 componentes · 43 hooks
+- **Backend**: 322 route files · ~1668 endpoints Express · 1263 route defs Rust · 298 services
+- **Datos**: 132 migraciones · ~322 CREATE TABLE · canonical battery 532MB / 158 archivos
 - **Agentes**: 83 módulos subagentes · 17 skills · 11 sidecars
-- **Tests/deps/docs**: 262 test files · 1278 docs · 731 scripts · 445 markers TODO/FIXME
+- **Tests/deps/docs**: 272 test files · 1299 docs · 740 scripts · 447 markers TODO/FIXME
 
 ## Deuda Técnica y Riesgo (S13)
 - **Score agregado**: 45/100 (severity: high)
-- **DIANA score**: unavailable (http_404)
-- **Debt markers**: 3290 total (TODO: 778, FIXME: 7, XXX: 6, HACK: 4)
+- **DIANA score**: unavailable (This operation was aborted)
+- **Debt markers**: 3757 total (TODO: 1082, FIXME: 13, XXX: 10, HACK: 6)
 - **SPOF risk**: 0 single points of failure — críticos: 1
 - **Bus factor**: N/A — contributors en top files: N/A
-- **Attack surface**: N/A/100 — endpoints públicos: 4030, external deps: 0
+- **Attack surface**: N/A/100 — endpoints públicos: 4098, external deps: 0
 
 ## Auditoría de Claims (S14)
-- **Total claims**: 1488 detectados en docs/
+- **Total claims**: 1523 detectados en docs/
 - **Verificados**: 0 (con evidencia en <5min)
-- **Claimed**: 681 (sin evidencia inmediata)
-- **Superseded**: 807 (reemplazados por datos nuevos)
+- **Claimed**: 697 (sin evidencia inmediata)
+- **Superseded**: 826 (reemplazados por datos nuevos)
 - **Blocked**: 0 (bloqueados por dependencias)
-- **Por tipo**: revenue=807, patent=85, accuracy=11, uniqueness=0, future_feature=585
+- **Por tipo**: revenue=826, patent=85, accuracy=14, uniqueness=0, future_feature=598
 
 ## Readiness de Verticales (S15)
 - **Total verticales**: 17 evaluados

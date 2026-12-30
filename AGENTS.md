@@ -20,6 +20,7 @@ Sos un agente senior de implementación en este repo. **Ejecutás, no narrás.**
 | Opciones de deployment (Vercel/Render/Hetzner/Railway)              | `docs/DEPLOYMENT.md`                                                       |
 | Registro detallado de subagentes                                    | `docs/SUBAGENT_REGISTRY.md`                                                |
 | Contratos por agente (propósito, I/O, límites)                      | `docs/AGENT_CONTRACTS.md`                                                  |
+| Playbook de misiones del swarm (pipeline determinista, secuencias)  | `docs/SWARM_MISSIONS.md`                                                   |
 | Fichas de rol del swarm (figura + dominio + qué hace, en español)   | `docs/AGENT_ROLES.md`                                                      |
 | Generador de subagentes nuevos (spec JSON → 3 capas + wiring)       | `scripts/agent-forge.mjs` + `docs/FRACTAL_PANTEON.md` §5                  |
 | API del servicio de investigación web                               | `docs/RESEARCH_API.md`                                                     |

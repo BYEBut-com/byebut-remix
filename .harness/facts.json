@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-29T22:53:02.007Z",
+  "generated_at": "2026-12-30T23:15:40.859Z",
   "repo": "byebut-remix",
   "routes": {
     "dashboard": [
@@ -95,8 +95,148 @@
     ],
     "ide": ["(raíz)", "[landing-preview]", "[preview]", "[superarita]"]
   },
-  "services": [],
-  "services_error": "Unexpected token '}'",
+  "services": [
+    {
+      "name": "byebut-landing",
+      "port": 3100
+    },
+    {
+      "name": "byebut-api",
+      "port": 3102
+    },
+    {
+      "name": "byebut-prediction-sidecar",
+      "port": null
+    },
+    {
+      "name": "byebut-media-sidecar",
+      "port": 8083
+    },
+    {
+      "name": "byebut-autonomous-sidecar",
+      "port": null
+    },
+    {
+      "name": "byebut-ws-server",
+      "port": 8085
+    },
+    {
+      "name": "byebut-llm-sidecar",
+      "port": 8092
+    },
+    {
+      "name": "byebut-sidecar-core",
+      "port": 8091
+    },
+    {
+      "name": "byebut-game-dev-sidecar",
+      "port": 8090
+    },
+    {
+      "name": "byebut-dev-gateway",
+      "port": 4040
+    },
+    {
+      "name": "byebut-analytics-engine",
+      "port": 8093
+    },
+    {
+      "name": "byebut-tech-lead",
+      "port": 8094
+    },
+    {
+      "name": "byebut-superarita",
+      "port": 8096
+    },
+    {
+      "name": "byebut-scribe",
+      "port": 8790
+    },
+    {
+      "name": "byebut-agro-sensor-sim",
+      "port": null
+    },
+    {
+      "name": "improvement-auto-apply",
+      "port": null
+    },
+    {
+      "name": "debt-triage",
+      "port": null
+    },
+    {
+      "name": "duo-loop",
+      "port": null
+    },
+    {
+      "name": "debate-dispatch",
+      "port": null
+    },
+    {
+      "name": "debate-gen",
+      "port": null
+    },
+    {
+      "name": "swarm-digest",
+      "port": null
+    },
+    {
+      "name": "swarm-bench",
+      "port": null
+    },
+    {
+      "name": "cohesion-sweep",
+      "port": null
+    },
+    {
+      "name": "kaggle-token-refresh",
+      "port": null
+    },
+    {
+      "name": "knowledge-harvest",
+      "port": null
+    },
+    {
+      "name": "prediction-calibration",
+      "port": null
+    },
+    {
+      "name": "datosuruguay-warmer",
+      "port": null
+    },
+    {
+      "name": "capability-loop",
+      "port": null
+    },
+    {
+      "name": "byebut-improvement-loop",
+      "port": null
+    },
+    {
+      "name": "canonical-sync",
+      "port": null
+    },
+    {
+      "name": "canonical-rotate",
+      "port": null
+    },
+    {
+      "name": "byebut-etl-swarm",
+      "port": null
+    },
+    {
+      "name": "byebut-env-signals",
+      "port": null
+    },
+    {
+      "name": "byebut-deploy",
+      "port": 4041
+    },
+    {
+      "name": "byebut-cloudflared",
+      "port": null
+    }
+  ],
   "agents": [
     "AccessibilityTestAgent",
     "ArgosAgent",
@@ -247,6 +387,7 @@
     "BYEBUT_AGENT_SIZE_BYTES",
     "BYEBUT_AGENT_UPDATE_MANDATORY",
     "BYEBUT_AGENT_VC_INTERNAL",
+    "BYEBUT_AGENT_VC_NICHE",
     "BYEBUT_AGENT_VC_SELFPLAY",
     "BYEBUT_AGENT_WALL_BUDGET_MS",
     "BYEBUT_ALERT_SLACK_CHANNEL",
@@ -463,6 +604,12 @@
     "BYEBUT_NERVIO_GATE",
     "BYEBUT_NERVIO_HOOK",
     "BYEBUT_NERVIO_URL",
+    "BYEBUT_NICHE_ENABLED",
+    "BYEBUT_NICHE_FETCH_ENABLED",
+    "BYEBUT_NICHE_MAX_BODY_BYTES",
+    "BYEBUT_NICHE_MAX_PENDING",
+    "BYEBUT_NICHE_RESOLVE_INTERVAL_SECS",
+    "BYEBUT_NICHE_SWARM_URL",
     "BYEBUT_NOC_HIER_MS",
     "BYEBUT_NOC_MIN_ROUTES",
     "BYEBUT_OBSERVABILITY_AUTODISPATCH",
@@ -655,6 +802,7 @@
     "CIRCUIT_BREAKER_HALF_OPEN_CALLS",
     "CIRCUIT_BREAKER_SUCCESS_THRESHOLD",
     "CIRCUIT_BREAKER_TIMEOUT_MS",
+    "CLAIMS_CONCURRENCY",
     "CLIMATETRADE_API_KEY",
     "CLOUDFLARE_API_TOKEN",
     "CO2_DAILY_BUDGET_KG",
@@ -915,6 +1063,7 @@
     "R2_PUBLIC_URL",
     "RAG_SEMANTIC",
     "RAILWAY_ENVIRONMENT",
+    "RATE_LIMIT_DISABLE_REDIS",
     "REALESRGAN_NCNN_VULKAN",
     "RECLAIM_APP_ID",
     "RECLAIM_APP_SECRET",
@@ -950,6 +1099,8 @@
     "RUST_SIDECAR_URL",
     "SAMBANOVA_API_BASE_URL",
     "SAMBANOVA_API_KEY",
+    "SCULPT_LLM_FALLBACK",
+    "SCULPT_LLM_MODEL",
     "SD_CPP_CLI",
     "SEARCH_CACHE_DB_PATH",
     "SELF_URL",
@@ -1065,6 +1216,7 @@
     "cleanup:workspace",
     "config:check",
     "config:sync",
+    "contracts:check",
     "data-exports:cron",
     "db:migrate",
     "db:migrate:dry",
@@ -1168,6 +1320,8 @@
     "patent:serve",
     "patent:test",
     "patent:vault",
+    "pipeline:loop",
+    "pipeline:loop:dry",
     "predeploy",
     "resilience:drill",
     "retention:cron",

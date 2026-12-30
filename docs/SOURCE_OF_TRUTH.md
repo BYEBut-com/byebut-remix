@@ -11,7 +11,41 @@
 <!-- GENERATED:services -->
 | Servicio pm2 | Puerto |
 |---|---|
-
+| `byebut-landing` | 3100 |
+| `byebut-api` | 3102 |
+| `byebut-prediction-sidecar` | — |
+| `byebut-media-sidecar` | 8083 |
+| `byebut-autonomous-sidecar` | — |
+| `byebut-ws-server` | 8085 |
+| `byebut-llm-sidecar` | 8092 |
+| `byebut-sidecar-core` | 8091 |
+| `byebut-game-dev-sidecar` | 8090 |
+| `byebut-dev-gateway` | 4040 |
+| `byebut-analytics-engine` | 8093 |
+| `byebut-tech-lead` | 8094 |
+| `byebut-superarita` | 8096 |
+| `byebut-scribe` | 8790 |
+| `byebut-agro-sensor-sim` | — |
+| `improvement-auto-apply` | — |
+| `debt-triage` | — |
+| `duo-loop` | — |
+| `debate-dispatch` | — |
+| `debate-gen` | — |
+| `swarm-digest` | — |
+| `swarm-bench` | — |
+| `cohesion-sweep` | — |
+| `kaggle-token-refresh` | — |
+| `knowledge-harvest` | — |
+| `prediction-calibration` | — |
+| `datosuruguay-warmer` | — |
+| `capability-loop` | — |
+| `byebut-improvement-loop` | — |
+| `canonical-sync` | — |
+| `canonical-rotate` | — |
+| `byebut-etl-swarm` | — |
+| `byebut-env-signals` | — |
+| `byebut-deploy` | 4041 |
+| `byebut-cloudflared` | — |
 <!-- /GENERATED:services -->
 
 ---

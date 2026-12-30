@@ -5,7 +5,7 @@ Verificación factual soberana multi-país. Estadísticas oficiales nacionales
 EE.UU., Eurostat UE, World Bank global), RSS por país, evidencia web y
 salida **schema.org ClaimReview** lista para SEO.
 
-- **Endpoint**: `POST /api/v1/factcheck`
+- **Endpoint**: `POST https://api.byebut.com/api/v1/factcheck` (producción, vía Cloudflare Tunnel → Express :3102 → proxy same-origin → sidecar :8087)
 - **Auth**: `Authorization: Bearer <key>` o header `x-api-key` (si el server
   tiene keys configuradas). Sin keys = abierto (dev).
 - **Planes**: `free` 10 req/día · `pro` 1000/día · `business` 10K/día ·
@@ -90,7 +90,7 @@ El bloque `claim_review[]` se embebe directo en HTML:
 ### curl
 
 ```bash
-curl -X POST https://TU-HOST/api/v1/factcheck \
+curl -X POST https://api.byebut.com/api/v1/factcheck \
   -H "Content-Type: application/json" \
   -H "x-api-key: TU_KEY" \
   -d '{"claims":["La inflacion de Argentina fue 33% en 2026"],"country":"ar"}'
@@ -99,7 +99,7 @@ curl -X POST https://TU-HOST/api/v1/factcheck \
 ### JavaScript (Node / browser)
 
 ```js
-const res = await fetch('https://TU-HOST/api/v1/factcheck', {
+const res = await fetch('https://api.byebut.com/api/v1/factcheck', {
   method: 'POST',
   headers: {
     'Content-Type': 'application/json',
@@ -120,7 +120,7 @@ const report = await res.json();
 import requests
 
 r = requests.post(
-    "https://TU-HOST/api/v1/factcheck",
+    "https://api.byebut.com/api/v1/factcheck",
     headers={"x-api-key": "TU_KEY"},
     json={"claims": ["El desempleo en Uruguay fue 7.1% en 2026"], "country": "uy"},
     timeout=120,
@@ -199,16 +199,16 @@ Requiere `BYEBUT_FACTCHECK_ADMIN_KEY` en el server; los endpoints usan
 
 ```bash
 # Emitir key nueva (plan free|pro|enterprise, default pro)
-curl -X POST https://TU-HOST/api/v1/factcheck/admin/keys \
+curl -X POST https://api.byebut.com/api/v1/factcheck/admin/keys \
   -H "x-api-key: ADMIN_KEY" -H "Content-Type: application/json" \
   -d '{"plan": "pro"}'
 # → {"status":"ok","key":"fc_...","plan":"pro"}
 
 # Listar keys (env + sqlite)
-curl https://TU-HOST/api/v1/factcheck/admin/keys -H "x-api-key: ADMIN_KEY"
+curl https://api.byebut.com/api/v1/factcheck/admin/keys -H "x-api-key: ADMIN_KEY"
 
 # Revocar
-curl -X DELETE https://TU-HOST/api/v1/factcheck/admin/keys/fc_... \
+curl -X DELETE https://api.byebut.com/api/v1/factcheck/admin/keys/fc_... \
   -H "x-api-key: ADMIN_KEY"
 ```
 
@@ -323,3 +323,17 @@ diaria + upsell. Doc completa: `docs/FACTCHECK_BOT.md`.
   publicar silenciosamente.
 - Benchmark de precisión: `docs/FACTCHECK_BENCHMARK.md` — 47 claims con
   ground truth oficial, reproducible con `scripts/benchmark_factcheck.py`.
+
+
+---
+
+## Auditoría de frescura — 2026-12-30 (DocFreshnessAgent)
+
+> Generado automáticamente (`apply_addendums`). No reescribe contenido histórico.
+>
+> - Última fecha declarada en el doc: 2026-11-13
+> - Último commit del archivo: 2026-11-22
+> - Commits del repo en la ventana de auditoría: 453
+> - Reporte completo: `\\?\C:\Users\byebu\Desktop\ByeBut Remix\reports\doc-freshness-2026-12-30T22-11-44Z.json`
+>
+> Este documento probablemente está desactualizado respecto al código. Revisar y agregar addendum manual con el estado real.
