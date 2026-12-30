@@ -42,12 +42,10 @@ import { Coins } from 'lucide-react';
 
 // ============================================================
 // Config de la API FACtCHEC — configurable por env
-// NEXT_PUBLIC_FACTCHECK_URL (default http://localhost:8087)
+// NEXT_PUBLIC_FACTCHECK_URL (default '' = same-origin vía proxy Express /api/v1/factcheck → :8087)
 // NEXT_PUBLIC_FACTCHECK_API_KEY (opcional, se envía como x-api-key)
 // ============================================================
-const FACTCHECK_BASE_URL = (
-  process.env.NEXT_PUBLIC_FACTCHECK_URL ?? 'http://localhost:8087'
-).replace(/\/+$/, '');
+const FACTCHECK_BASE_URL = (process.env.NEXT_PUBLIC_FACTCHECK_URL ?? '').replace(/\/+$/, '');
 const FACTCHECK_API_KEY = process.env.NEXT_PUBLIC_FACTCHECK_API_KEY ?? '';
 // Checkout de suscripción (Express → preapproval MP).
 const CHECKOUT_URL = '/api/v1/factcheck/billing/checkout';
