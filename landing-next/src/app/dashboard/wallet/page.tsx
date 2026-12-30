@@ -186,7 +186,7 @@ export default function WalletDashboardPage() {
         description: 'Mercado Pago está procesando tu pago. Los $BYE se acreditan al confirmarse.',
       });
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+     
   }, []);
 
   const handleCopy = () => {

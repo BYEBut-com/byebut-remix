@@ -5,23 +5,12 @@ import Link from 'next/link';
 import { Layers, CheckCircle2, Banknote, Search } from 'lucide-react';
 import { authenticatedFetch } from '@/lib/api';
 import { ForecastPanel } from '@/components/tasacion/ForecastPanel';
+import { VerticalSpecificsPanel } from '@/components/dashboard/VerticalSpecificsPanel';
 import { getVerticalSuiteMeta } from '@/lib/verticalSuites';
 import { ComplianceDisclaimer } from '@/components/legal/ComplianceDisclaimer';
+import type { OrgOption, VerticalHubItem } from '../../../../packages/contracts/src/index';
 
-interface OrgOption {
-  id: string;
-  name: string;
-}
-
-export interface VerticalItem {
-  id: string;
-  title: string;
-  category?: string | null;
-  status: 'active' | 'inactive' | 'archived' | 'pending';
-  value?: number | null;
-  description?: string | null;
-  created_at?: string;
-}
+export type VerticalItem = VerticalHubItem;
 
 export interface TierBHubConfig {
   verticalKey: string;
@@ -32,6 +21,7 @@ export interface TierBHubConfig {
   forecastDomain?: string;
   forecastTitle?: string;
   forecastFeatures?: Record<string, number>;
+  specificsVertical?: 'retail' | 'government' | 'healthcare';
   monetizationNote: string;
 }
 
@@ -386,6 +376,13 @@ export function TierBHubDashboard({ config }: { config: TierBHubConfig }) {
                 ))}
               </div>
             </div>
+          )}
+
+          {config.specificsVertical && (
+            <VerticalSpecificsPanel
+              vertical={config.specificsVertical}
+              organizationId={organizationId || undefined}
+            />
           )}
 
           {config.forecastDomain && config.forecastFeatures && (

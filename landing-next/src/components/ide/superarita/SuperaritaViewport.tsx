@@ -20,11 +20,14 @@ import {
   Bot,
   Eye,
   Footprints,
+  Loader2,
+  Mic,
   Mountain,
   Music2,
   RotateCcw,
   ScanEye,
   Shield,
+  Square,
   Upload,
   User,
   UserRound,
@@ -49,7 +52,13 @@ import {
   type SimulationAction,
 } from './robotics/physics';
 import { DEFAULT_POST_PROCESS } from './scene/postProcessing';
-import type { AritaEmotion } from './robotics/commands';
+import {
+  formatAritaCommandLabel,
+  hasAritaCommand,
+  parseAritaCommand,
+  type AritaEmotion,
+} from './robotics/commands';
+import { useAritaVoice } from './usearitavoice';
 
 interface SuperaritaViewportProps {
   /** Acción actual — viene del estado de la página (sidecar Bevy). */
@@ -84,6 +93,9 @@ export function SuperaritaViewport({
   const [contextLost, setContextLost] = useState(false);
   const [isSoftwareGl, setIsSoftwareGl] = useState(false);
   const [dragActive, setDragActive] = useState(false);
+  const [voiceFeedback, setVoiceFeedback] = useState<{ text: string; label: string } | null>(null);
+  const [reduceMotion, setReduceMotion] = useState(false);
+  const voiceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // Config física local: DEFAULT_ROBOT_CONFIG con la altura que manda la página.
   const config: RobotConfig = useMemo(() => ({ ...DEFAULT_ROBOT_CONFIG, heightM }), [heightM]);
@@ -200,6 +212,56 @@ export function SuperaritaViewport({
     }
     onActionChange?.(target);
   };
+
+  const showVoiceFeedback = (text: string, label: string) => {
+    setVoiceFeedback({ text, label });
+    if (voiceTimerRef.current) clearTimeout(voiceTimerRef.current);
+    voiceTimerRef.current = setTimeout(() => setVoiceFeedback(null), 3500);
+  };
+
+  const handleVoiceCommand = (raw: string) => {
+    const cmd = parseAritaCommand(raw);
+    if (!hasAritaCommand(cmd) && !cmd.emotion) {
+      showVoiceFeedback(
+        raw,
+        'No entendí — probá: baila, salta, modo robot, rayos x, primer plano'
+      );
+      return;
+    }
+    if (cmd.emotion) setEmotion(cmd.emotion);
+    if (cmd.appearance) setAppearance(cmd.appearance);
+    if (cmd.camera) setCameraPreset(cmd.camera);
+    if (cmd.action === 'fault') {
+      onActionChange?.(degraded ? 'idle' : 'fault');
+    } else if (cmd.action === 'restore') {
+      onActionChange?.('idle');
+    } else if (cmd.action === 'suite') {
+      onActionChange?.('idle');
+      window.setTimeout(() => onActionChange?.('walk'), 900);
+      window.setTimeout(() => onActionChange?.('dance'), 1900);
+    } else if (cmd.action) {
+      const target = cmd.action as SimulationAction;
+      handleAction(target, isTestableAction(target) ? target : undefined);
+    }
+    showVoiceFeedback(raw, formatAritaCommandLabel(cmd) || 'Entendido');
+  };
+
+  const voice = useAritaVoice({ onTranscript: handleVoiceCommand });
+
+  useEffect(() => {
+    const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+    setReduceMotion(mq.matches);
+    const onChange = (e: MediaQueryListEvent) => setReduceMotion(e.matches);
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
+
+  useEffect(
+    () => () => {
+      if (voiceTimerRef.current) clearTimeout(voiceTimerRef.current);
+    },
+    []
+  );
 
   const actionLabel: Record<SimulationAction, string> = {
     idle: 'Reposo activo',
@@ -407,8 +469,30 @@ export function SuperaritaViewport({
         </div>
       )}
 
+      {/* Chip de feedback de voz */}
+      {(voiceFeedback || voice.error) && (
+        <div className="absolute left-1/2 top-28 z-20 w-max max-w-[90%] -translate-x-1/2 rounded-lg border border-cyan-500/30 bg-[#0b1220]/95 px-3 py-1.5 text-center text-xs">
+          {voice.error ? (
+            <span className="text-rose-300">{voice.error}</span>
+          ) : (
+            <>
+              <span className="block truncate font-medium text-cyan-200">
+                {voiceFeedback?.label}
+              </span>
+              <span className="block truncate text-[10px] text-slate-400">
+                “{voiceFeedback?.text}”
+              </span>
+            </>
+          )}
+        </div>
+      )}
+
       {/* Dock inferior: variantes + acciones + cámaras */}
-      <div className="pointer-events-none absolute inset-x-0 bottom-2 z-10 flex flex-col items-center gap-1.5 px-2">
+      <div
+        className={`pointer-events-none absolute inset-x-0 bottom-2 z-10 flex flex-col items-center gap-1.5 px-2 transition-opacity duration-300 ${
+          voice.isListening ? 'opacity-40 saturate-50' : ''
+        }`}
+      >
         {showVariantBar && activeDockAction && activeVariantMetrics && (
           <div className="pointer-events-auto flex max-w-full flex-col items-center gap-1 rounded-lg border border-cyan-500/30 bg-[#0b1220]/94 px-2.5 py-1.5 sm:flex-row sm:gap-2.5">
             <div className="flex flex-wrap items-center justify-center gap-1">
@@ -505,6 +589,40 @@ export function SuperaritaViewport({
           })}
         </div>
       </div>
+
+      {/* Botón de voz: un solo control principal */}
+      <button
+        type="button"
+        onClick={voice.toggle}
+        disabled={voice.isTranscribing}
+        aria-label={
+          voice.isListening
+            ? 'Detener escucha'
+            : voice.isTranscribing
+              ? 'Transcribiendo'
+              : 'Hablar con Arita'
+        }
+        aria-pressed={voice.isListening}
+        className={`absolute bottom-3 right-3 z-20 flex h-12 w-12 items-center justify-center rounded-full border shadow-lg transition-all duration-200 disabled:opacity-60 ${
+          voice.isListening
+            ? 'border-rose-400/70 bg-rose-500/20 text-rose-200 shadow-rose-500/20'
+            : 'border-cyan-400/50 bg-[#0c1220]/95 text-cyan-300 shadow-cyan-500/10 hover:border-cyan-300 hover:text-cyan-100'
+        }`}
+      >
+        {voice.isListening && !reduceMotion && (
+          <span className="absolute inset-0 animate-ping rounded-full bg-rose-400/30" />
+        )}
+        {voice.isListening && reduceMotion && (
+          <span className="absolute inset-0 rounded-full border border-rose-400/50" />
+        )}
+        {voice.isTranscribing ? (
+          <Loader2 className="h-5 w-5 animate-spin" />
+        ) : voice.isListening ? (
+          <Square className="h-4 w-4 fill-current" />
+        ) : (
+          <Mic className="h-5 w-5" />
+        )}
+      </button>
 
       {dragActive && (
         <div className="pointer-events-none absolute inset-4 z-20 flex items-center justify-center rounded-lg border-2 border-dashed border-cyan-400/80 bg-[#070b14]/85 text-sm font-medium text-cyan-200">

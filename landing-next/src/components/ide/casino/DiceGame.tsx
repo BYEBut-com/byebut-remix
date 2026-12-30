@@ -110,7 +110,7 @@ export function DiceGame({ result, animKey, onAnimatingChange }: Props) {
       cancelAnimationFrame(rafRef.current);
       setAnimating(false);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+     
   }, [result, animKey]);
 
   if (!result) {

@@ -284,6 +284,6 @@ export function usePointerTelemetry(options: PointerTelemetryOptions) {
       // Flush final al desmontar (navegación SPA)
       flush('pagehide');
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+     
   }, [flushIntervalMs]);
 }

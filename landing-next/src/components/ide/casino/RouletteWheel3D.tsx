@@ -396,7 +396,7 @@ export function RouletteWheel3D({
       cleanup?.();
       handlesRef.current = null;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+     
   }, [size]);
 
   // ---------- Disparo de la animación al cambiar props ----------
@@ -440,7 +440,7 @@ export function RouletteWheel3D({
         Math.sin(worldA) * BALL_R_POCKET
       );
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+     
   }, [result, spinning]);
 
   return <div ref={mountRef} style={{ width: size, height: size }} aria-hidden="true" />;

@@ -14,6 +14,7 @@ export default function GovernmentPage() {
           { value: 'infraestructura', label: 'Infraestructura' },
           { value: 'transparencia', label: 'Reporte de transparencia' },
         ],
+        specificsVertical: 'government',
         monetizationNote:
           'Herramienta operativa en preparación: no sustituye procesos oficiales de licitación ni compras públicas. Licenciamiento institucional para organismos públicos pendiente de figura legal. Ver /pricing.',
       }}

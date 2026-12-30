@@ -126,7 +126,7 @@ export function CrashGame({ result, animKey, onAnimatingChange, history }: Props
     };
     rafRef.current = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(rafRef.current);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+     
   }, [result, animKey]);
 
   if (!result) {

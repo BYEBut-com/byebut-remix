@@ -80,7 +80,7 @@ export default function AccuracyPage() {
 
   useEffect(() => {
     void load();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+     
   }, []);
 
   const curve = data?.calibration_curve ?? [];

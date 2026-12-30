@@ -55,7 +55,7 @@ export function FinanceModule() {
 
   useEffect(() => {
     void load();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+     
   }, []);
 
   if (loading && !report) {

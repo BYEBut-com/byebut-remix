@@ -108,7 +108,7 @@ export function PlinkoGame({ result, animKey, risk, skin, onAnimatingChange }: P
       if (timer.current) clearTimeout(timer.current);
       onAnimatingChange?.(false);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+     
   }, [animKey]);
 
   // Posición actual: interpola entre waypoint[step-1] y waypoint[step].

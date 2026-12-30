@@ -274,7 +274,7 @@ export function RouletteTable({
       }
       setAnimating(false);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+     
   }, [result, animKey]);
 
   // Reset visual al cambiar de juego / limpiar resultado.

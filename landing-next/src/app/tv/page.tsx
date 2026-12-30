@@ -395,7 +395,7 @@ export default function SmartTVAmbientPage() {
     return () => clearInterval(interval);
     // isLocked se lee vía closure en cada tick; la dependencia lo re-crea
     // solo cuando cambia el modo comercial o el horario.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+     
   }, [commercialMode, tvId, bedtimeStart, bedtimeEnd]);
 
   // 4. Periodic Session Ingestion (cada 60s) con dedup_key idempotente.
@@ -851,7 +851,7 @@ export default function SmartTVAmbientPage() {
                 <div className="p-3 bg-zinc-900 rounded-xl shadow-md">
                   {qrDataUrl ? (
                     // QR real generado desde el qrPayload de /init
-                    // eslint-disable-next-line @next/next/no-img-element
+                     
                     <img
                       src={qrDataUrl}
                       alt="QR de emparejamiento ByeBut TV"

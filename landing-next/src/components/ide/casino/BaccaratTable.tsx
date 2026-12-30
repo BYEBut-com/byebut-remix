@@ -265,7 +265,7 @@ export function BaccaratTable({
       window.clearTimeout(t1);
       window.clearTimeout(t2);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+     
   }, [revealKey]);
 
   useEffect(() => {

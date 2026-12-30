@@ -284,7 +284,7 @@ export default function GlyphsAdminPage() {
             )}
             <div className="flex flex-col md:flex-row gap-5 items-start">
               {qrUrl && (
-                // eslint-disable-next-line @next/next/no-img-element
+                 
                 <img src={qrUrl} alt="QR del glyph" className="rounded-lg bg-white p-2" />
               )}
               <div className="flex-1 space-y-2 min-w-0">

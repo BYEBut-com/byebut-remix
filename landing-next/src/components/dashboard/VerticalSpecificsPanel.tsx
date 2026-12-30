@@ -52,9 +52,20 @@ function fmtDate(iso: string) {
   });
 }
 
-export function VerticalSpecificsPanel({ vertical }: { vertical: Vertical }) {
+export function VerticalSpecificsPanel({
+  vertical,
+  organizationId,
+}: {
+  vertical: Vertical;
+  organizationId?: string;
+}) {
   const [data, setData] = useState<any>(null);
   const [state, setState] = useState<'loading' | 'ok' | 'empty' | 'error'>('loading');
+  const [refreshKey, setRefreshKey] = useState(0);
+  const [storeName, setStoreName] = useState('');
+  const [storeCity, setStoreCity] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [formMsg, setFormMsg] = useState<string | null>(null);
   const meta = META[vertical];
   const Icon = meta.icon;
 
@@ -62,7 +73,10 @@ export function VerticalSpecificsPanel({ vertical }: { vertical: Vertical }) {
     let cancelled = false;
     (async () => {
       try {
-        const res = await authenticatedFetch(`/api/v1/${vertical}/specifics`);
+        const qs = organizationId
+          ? `?organization_id=${encodeURIComponent(organizationId)}`
+          : '';
+        const res = await authenticatedFetch(`/api/v1/${vertical}/specifics${qs}`);
         const json = await res.json();
         if (cancelled) return;
         setData(json);
@@ -74,7 +88,38 @@ export function VerticalSpecificsPanel({ vertical }: { vertical: Vertical }) {
     return () => {
       cancelled = true;
     };
-  }, [vertical]);
+  }, [vertical, organizationId, refreshKey]);
+
+  async function handleCreateStore(e: React.FormEvent) {
+    e.preventDefault();
+    if (!storeName.trim()) return;
+    setSaving(true);
+    setFormMsg(null);
+    try {
+      const res = await authenticatedFetch('/api/v1/retail/specifics/stores', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: storeName.trim(),
+          city: storeCity.trim() || undefined,
+          organization_id: organizationId || undefined,
+        }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setFormMsg(json?.error || 'No se pudo crear la tienda');
+      } else {
+        setStoreName('');
+        setStoreCity('');
+        setFormMsg('Tienda creada');
+        setRefreshKey((k) => k + 1);
+      }
+    } catch {
+      setFormMsg('Error de red al crear la tienda');
+    } finally {
+      setSaving(false);
+    }
+  }
 
   if (state === 'loading') {
     return (
@@ -293,6 +338,41 @@ export function VerticalSpecificsPanel({ vertical }: { vertical: Vertical }) {
             </tbody>
           </table>
         </div>
+      )}
+
+      {vertical === 'retail' && (
+        <form
+          onSubmit={handleCreateStore}
+          className="mt-5 flex flex-wrap items-end gap-3 border-t border-white/[0.06] pt-4"
+        >
+          <div className="min-w-[180px] flex-1">
+            <label className="block text-[11px] font-medium text-slate-400">Nueva tienda</label>
+            <input
+              value={storeName}
+              onChange={(e) => setStoreName(e.target.value)}
+              placeholder="Ej. Sucursal Centro"
+              required
+              className="mt-1 w-full rounded-lg border border-white/[0.12] bg-[#0D1117] px-3 py-1.5 text-xs text-slate-200 placeholder:text-slate-500"
+            />
+          </div>
+          <div className="min-w-[140px]">
+            <label className="block text-[11px] font-medium text-slate-400">Ciudad</label>
+            <input
+              value={storeCity}
+              onChange={(e) => setStoreCity(e.target.value)}
+              placeholder="Montevideo"
+              className="mt-1 w-full rounded-lg border border-white/[0.12] bg-[#0D1117] px-3 py-1.5 text-xs text-slate-200 placeholder:text-slate-500"
+            />
+          </div>
+          <button
+            type="submit"
+            disabled={saving || !storeName.trim()}
+            className="rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-emerald-500 disabled:opacity-50"
+          >
+            {saving ? 'Guardando...' : 'Agregar tienda'}
+          </button>
+          {formMsg && <span className="text-xs text-slate-400">{formMsg}</span>}
+        </form>
       )}
     </div>
   );

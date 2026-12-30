@@ -61,7 +61,7 @@ export function OperationsModule() {
 
   useEffect(() => {
     void load();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+     
   }, []);
 
   const healthy = health?.status === 'healthy' || health?.status === 'ok';

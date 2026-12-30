@@ -72,7 +72,7 @@ export default function BillingContent() {
   // Preseleccionar tier según ?plan= de la URL
   useEffect(() => {
     setByeTier(checkoutPlanId === 'family-basic' ? 'basic' : 'premium');
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+     
   }, [checkoutPlanId]);
 
   // Cotización $BYE para el tier/ciclo elegidos
@@ -345,7 +345,7 @@ export default function BillingContent() {
       // Básico arranca en ciclo mensual (precio anunciado $/mes); Premium mantiene anual.
       handleUpgrade(checkoutPlanId === 'family-basic' ? 'monthly' : 'annual');
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+     
   }, [autoCheckout, isAuthenticated, checkoutPlanId]);
 
   if (!isAuthenticated) {

@@ -118,7 +118,7 @@ export function ConciergeLayer({ avatarId = 'neo' }: ConciergeLayerProps) {
     stopVoice();
     setReply(null);
     setChatOpen(false);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+     
   }, [action.intervention_id]);
 
   useEffect(() => {
