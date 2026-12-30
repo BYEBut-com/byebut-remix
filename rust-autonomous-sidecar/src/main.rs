@@ -219,6 +219,82 @@ async fn health_check() -> HttpResponse {
     })
 }
 
+fn harness_ticket_store() -> &'static std::sync::Mutex<std::collections::HashMap<String, rust_autonomous_sidecar::ticket_fsm::Ticket>> {
+    static STORE: std::sync::OnceLock<std::sync::Mutex<std::collections::HashMap<String, rust_autonomous_sidecar::ticket_fsm::Ticket>>> = std::sync::OnceLock::new();
+    STORE.get_or_init(|| std::sync::Mutex::new(std::collections::HashMap::new()))
+}
+
+async fn harness_list_tickets() -> HttpResponse {
+    let store = harness_ticket_store().lock().unwrap_or_else(|e| e.into_inner());
+    let mut tickets: Vec<_> = store.values().cloned().collect();
+    tickets.sort_by(|a, b| b.updated_at.cmp(&a.updated_at));
+    HttpResponse::Ok().json(serde_json::json!({ "tickets": tickets }))
+}
+
+async fn harness_create_ticket(body: web::Json<serde_json::Value>) -> HttpResponse {
+    use rust_autonomous_sidecar::ticket_fsm::{DoneWhen, Ticket};
+    let id = body
+        .get("id")
+        .and_then(|v| v.as_str())
+        .map(String::from)
+        .unwrap_or_else(|| format!("t-{}", uuid::Uuid::new_v4().simple()));
+    let source = body.get("source").and_then(|v| v.as_str()).unwrap_or("api:tickets");
+    let domain = body.get("domain").and_then(|v| v.as_str()).unwrap_or("code");
+    let is_mutating = body.get("is_mutating").and_then(|v| v.as_bool()).unwrap_or(false);
+    let write_paths: Vec<String> = body
+        .get("write_paths")
+        .and_then(|v| v.as_array())
+        .map(|arr| arr.iter().filter_map(|x| x.as_str().map(String::from)).collect())
+        .unwrap_or_default();
+    let required_grade = body
+        .get("required_grade")
+        .and_then(|v| v.as_str())
+        .and_then(|s| s.chars().next())
+        .unwrap_or('B');
+    let max_attempts = body
+        .get("max_attempts")
+        .and_then(|v| v.as_u64())
+        .map(|n| n.min(10) as u8)
+        .unwrap_or(2);
+    let done_when: Vec<DoneWhen> = body
+        .get("done_when")
+        .and_then(|v| serde_json::from_value(v.clone()).ok())
+        .unwrap_or_default();
+
+    let ticket = Ticket::new(id.clone(), source, domain, is_mutating, write_paths, required_grade, max_attempts, done_when);
+    let mut store = harness_ticket_store().lock().unwrap_or_else(|e| e.into_inner());
+    store.insert(id, ticket.clone());
+    HttpResponse::Created().json(ticket)
+}
+
+async fn harness_get_ticket(path: web::Path<String>) -> HttpResponse {
+    let id = path.into_inner();
+    let store = harness_ticket_store().lock().unwrap_or_else(|e| e.into_inner());
+    match store.get(&id) {
+        Some(t) => HttpResponse::Ok().json(t),
+        None => HttpResponse::NotFound().json(serde_json::json!({ "error": "ticket_not_found", "id": id })),
+    }
+}
+
+async fn harness_approve_ticket(
+    path: web::Path<String>,
+    body: web::Json<serde_json::Value>,
+) -> HttpResponse {
+    use rust_autonomous_sidecar::ticket_fsm::TicketState;
+    if !body.get("confirm").and_then(|v| v.as_bool()).unwrap_or(false) {
+        return HttpResponse::BadRequest().json(serde_json::json!({ "error": "confirm_required" }));
+    }
+    let id = path.into_inner();
+    let mut store = harness_ticket_store().lock().unwrap_or_else(|e| e.into_inner());
+    let Some(ticket) = store.get_mut(&id) else {
+        return HttpResponse::NotFound().json(serde_json::json!({ "error": "ticket_not_found", "id": id }));
+    };
+    match ticket.transition(TicketState::Gated, "human approved escalated ticket") {
+        Ok(_) => HttpResponse::Ok().json(ticket.clone()),
+        Err(e) => HttpResponse::Conflict().json(serde_json::json!({ "error": e.to_string(), "state": ticket.state })),
+    }
+}
+
 async fn liveness_check() -> HttpResponse {
     HttpResponse::Ok().json(serde_json::json!({
         "status": "alive",
@@ -7462,6 +7538,11 @@ async fn main() -> std::io::Result<()> {
             .route("/live", web::get().to(liveness_check))
             .route("/ready", web::get().to(health_check))
             .route("/health", web::get().to(health_check))
+            // Harness Kernel — Ticket FSM (sin LLM)
+            .route("/api/v1/tickets", web::get().to(harness_list_tickets))
+            .route("/api/v1/tickets", web::post().to(harness_create_ticket))
+            .route("/api/v1/tickets/{id}", web::get().to(harness_get_ticket))
+            .route("/api/v1/tickets/{id}/approve", web::post().to(harness_approve_ticket))
             // Rutas canónicas v1
             .route("/api/v1/autonomous/agents", web::get().to(list_agents))
             .route("/api/v1/autonomous/execute", web::post().to(execute_agent))

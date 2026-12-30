@@ -863,11 +863,12 @@ pub const CONTRACTS: &[AgentContract] = &[
     AgentContract {
         agent: "SimScenarioAgent",
         purpose: "What-ifs del oráculo: corre escenarios UniverseSim (:8087) con ensemble consult y reporta outcomes para cerrar el loop de aprendizaje.",
-        task_types: &["sim_scenario", "sim_run", "what_if", "sim_outcome"],
+        task_types: &["sim_scenario", "sim_run", "what_if", "sim_outcome", "oracle_call", "oracle_get", "oracle_post"],
         inputs: &[
             "preset (infra_resilience) | spec (ScenarioSpec custom)",
             "seed, consult_ensemble, live_health, domain",
             "sim_outcome: scenario_id, branch, actual_impact/outcomes{dim:actual}",
+            "oracle_call: endpoint ('/api/v1/...' — NO 'path': colisiona con file-scope del VC policy), method (GET default), body|params sueltos",
         ],
         outputs: &["reports[]", "diffs[]", "violations", "ensemble[]", "scenario_id", "prediction_ids[]"],
         limits: &[

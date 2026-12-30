@@ -207,6 +207,7 @@ async fn sidecar_api_key_guard(
     if matches!(req.path(), "/live" | "/ready" | "/health")
         || req.path().starts_with("/api/v1/factcheck")
         || req.path().starts_with("/api/v1/battery")
+        || req.path().starts_with("/api/v1/uy")
     {
         return next.call(req).await;
     }
@@ -332,6 +333,12 @@ async fn main() -> std::io::Result<()> {
     // ground-truth (Finance/Binance hoy). Predict → pending → resolve
     // con precio real → execution records medidos por dominio.
     rust_prediction_sidecar::api::outcome_oracles::spawn_scheduler();
+
+    // Niche Probe (:8087): scraping on-demand por nicho/URL → serie
+    // numérica → forecast verificable (rust-math-engine). learn:true
+    // crea pendientes que este scheduler resuelve re-scrapeando la
+    // misma fuente (auto ground truth, sin humano).
+    rust_prediction_sidecar::api::niche_oracle::spawn_scheduler();
 
     // AUTOPILOT (Option A — SHADOW por defecto): governance automático del
     // StrategyRegistry. Cada BYEBUT_AUTOPILOT_INTERVAL_SECS (default 6h)
@@ -550,9 +557,13 @@ async fn main() -> std::io::Result<()> {
                 rust_prediction_sidecar::api::configure_domain_predictors(cfg, tracker.clone())
             })
             .configure(rust_prediction_sidecar::api::configure_factcheck)
+            .configure(rust_prediction_sidecar::api::uy_public::configure_uy_public)
             .configure(rust_prediction_sidecar::api::configure_metrology)
             .configure(rust_prediction_sidecar::api::configure_business_oracle)
             .configure(rust_prediction_sidecar::api::configure_viability_oracle)
+            // Niche Probe — scope /api/v1/niche/* propio (sin colisión
+            // con /predictions/{id} UUID ni con scopes de ollama).
+            .configure(rust_prediction_sidecar::api::configure_niche_oracle)
             .configure(rust_prediction_sidecar::api::code_archive::configure_code_archive)
             // Billing legacy DESMONTADO: la fuente de verdad del dinero es
             // Express (:3102) — preapproval MP + webhook firmado →

@@ -584,7 +584,7 @@ pub fn required_grade(task_type: &str) -> &'static str {
 /// Escala de 6 grados (2026-12-27, directiva usuario): A/B/C se
 /// expandieron a A–F para que el gate distinga "mediocre" de "roto"
 /// en vez de lumpear todo lo <B en una sola C. Ranks: A=6 … F=1.
-fn grade_rank(g: &str) -> u8 {
+pub fn grade_rank(g: &str) -> u8 {
     match g {
         "A" => 6,
         "B" => 5,
@@ -594,6 +594,53 @@ fn grade_rank(g: &str) -> u8 {
         "F" => 1,
         _ => 0,
     }
+}
+
+/// Grado actual de un agente para un `task_type` (usa binning 2D por
+/// celda si tiene suficientes muestras; si no, grado global).
+/// Devuelve `"?"` si silicon está deshabilitado o sin muestras suficientes.
+pub fn agent_grade_for(agent: &str, task_type: &str) -> &'static str {
+    if !enabled() {
+        return "?";
+    }
+    let min_samples = env_usize("BYEBUT_BINNING_MIN_SAMPLES", 5) as u64;
+    let fam_key = task_family(task_type);
+    let s = state().lock().unwrap_or_else(|e| e.into_inner());
+    s.bins
+        .agents
+        .get(agent)
+        .map(|st| {
+            if let Some(fs) = st.by_family.get(&fam_key) {
+                if fs.samples() >= min_samples {
+                    return grade_from_counts(
+                        fs.tasks_ok,
+                        fs.tasks_fail,
+                        st.senescent,
+                        min_samples,
+                    );
+                }
+            }
+            compute_grade(st, min_samples)
+        })
+        .unwrap_or("?")
+}
+
+/// Indica si un agente cumple el piso silicon (`required_grade`) para
+/// `task_type`. `"?"` (sin muestras) se permite; `"X"` (senescente)
+/// se considera por debajo del piso.
+pub fn meets_floor(agent: &str, task_type: &str) -> bool {
+    if !enabled() {
+        return true;
+    }
+    let grade = agent_grade_for(agent, task_type);
+    if grade == "?" {
+        return true;
+    }
+    if grade == "X" {
+        return false;
+    }
+    let required = required_grade(task_type);
+    grade_rank(grade) >= grade_rank(required)
 }
 
 /// Grade del agente según su ficha técnica. "X" = senescente,
@@ -1986,5 +2033,47 @@ mod tests {
         let st = &s.bins.agents["ReviveTarget"];
         assert!(!st.senescent);
         assert_eq!(st.ewma_fail, 0.0);
+    }
+
+    #[test]
+    fn agent_grade_and_meets_floor_respect_threshold() {
+        let _g = TEST_LOCK.lock().unwrap();
+        let _d = setup();
+        {
+            let mut s = state().lock().unwrap();
+            s.bins.agents.insert(
+                "PatchAgent".to_string(),
+                AgentStats {
+                    tasks_ok: 52,
+                    tasks_fail: 8, // ~86.7% → B
+                    ..Default::default()
+                },
+            );
+            s.bins.agents.insert(
+                "WorkspaceWriterAgent".to_string(),
+                AgentStats {
+                    tasks_ok: 3,
+                    tasks_fail: 7, // 30% → D
+                    ..Default::default()
+                },
+            );
+            s.bins.agents.insert(
+                "SenescentWriter".to_string(),
+                AgentStats {
+                    tasks_ok: 10,
+                    tasks_fail: 2,
+                    senescent: true,
+                    ..Default::default()
+                },
+            );
+        }
+        assert_eq!(agent_grade_for("PatchAgent", "plan_step"), "B");
+        assert!(meets_floor("PatchAgent", "plan_step"));
+        assert_eq!(agent_grade_for("WorkspaceWriterAgent", "plan_step"), "D");
+        assert!(!meets_floor("WorkspaceWriterAgent", "plan_step"));
+        assert_eq!(agent_grade_for("SenescentWriter", "plan_step"), "X");
+        assert!(!meets_floor("SenescentWriter", "plan_step"));
+        assert_eq!(agent_grade_for("UnknownWriter", "plan_step"), "?");
+        assert!(meets_floor("UnknownWriter", "plan_step"));
     }
 }

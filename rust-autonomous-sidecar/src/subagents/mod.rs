@@ -2225,12 +2225,27 @@ impl SubagentOrchestrator {
                 }
             }
             if !rerouted {
-                return SubagentResult::failure(
-                    task.task_id.clone(),
-                    agent_name.clone(),
-                    format!("SILICON REJECTED: {}", reason),
-                    start.elapsed().as_millis() as u64,
-                );
+                let coach_mode = std::env::var("BYEBUT_SILICON_COACH_MODE")
+                    .map(|v| matches!(v.trim().to_lowercase().as_str(), "1" | "true" | "on" | "yes"))
+                    .unwrap_or(false);
+                if coach_mode
+                    && (reason.starts_with("bin_grade") || reason.starts_with("bin_risk"))
+                {
+                    tracing::warn!(
+                        agent = %agent_name,
+                        task_type = %task.task_type,
+                        reason = %reason,
+                        coaching_mode = true,
+                        "[SiliconCoach] permitiendo ejecución supervisada para recuperación de grado"
+                    );
+                } else {
+                    return SubagentResult::failure(
+                        task.task_id.clone(),
+                        agent_name.clone(),
+                        format!("SILICON REJECTED: {}", reason),
+                        start.elapsed().as_millis() as u64,
+                    );
+                }
             }
         }
 

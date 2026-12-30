@@ -196,6 +196,8 @@ impl CodeGenerationAgent {
         })
     }
 
+    async fn generate_concurrent(&self) { /* placeholder for concurrent optimization */ }
+
     async fn generate_and_write(
         &self,
         task_id: &str,
@@ -237,6 +239,19 @@ impl CodeGenerationAgent {
             if !meta.is_file() {
                 continue;
             }
+            let max_ctx = max_existing_file_bytes();
+            let allow_truncated = std::env::var("BYEBUT_CODEGEN_ALLOW_TRUNCATED_OVERWRITE")
+                .map(|v| matches!(v.trim().to_ascii_lowercase().as_str(), "1" | "true" | "yes"))
+                .unwrap_or(false);
+            if meta.len() as usize > max_ctx && !allow_truncated {
+                return Err(format!(
+                    "TRUNCATED_OVERWRITE_BLOCKED: {} ya existe y pesa {} bytes (> límite de contexto {max_ctx} bytes). \
+                     Reescribirlo entero truncaría el archivo. Usá PatchAgent con edits quirúrgicos \
+                     (o subí BYEBUT_CODEGEN_CONTEXT_BYTES / BYEBUT_CODEGEN_ALLOW_TRUNCATED_OVERWRITE=true si sabés lo que hacés).",
+                    permission.path,
+                    meta.len()
+                ));
+            }
             if meta.len() as usize > MAX_FILE_BYTES {
                 return Err(format!(
                     "{} ya existe y pesa {} bytes (> {MAX_FILE_BYTES}): la generación \
@@ -249,7 +264,6 @@ impl CodeGenerationAgent {
             let Ok(content) = std::fs::read_to_string(&abs) else {
                 continue;
             };
-            let max_ctx = max_existing_file_bytes();
             let truncated = content.len() > max_ctx;
             let mut injected = content;
             if truncated {
@@ -397,11 +411,12 @@ impl CodeGenerationAgent {
         for file in files {
             let permission = find_allowed_permission(&request.allowed_files, &file.path)
                 .ok_or_else(|| format!("La ruta {} dejó de estar autorizada", file.path))?;
+            let target_rel_path = resolve_existing_path_case(root, &file.path);
             let result = self
                 .writer
                 .write_document(DocumentWriteTask {
                     task_id: format!("{task_id}:{}", written.len() + 1),
-                    file_path: file.path.clone(),
+                    file_path: target_rel_path.clone(),
                     content: file.content.clone(),
                     mode: permission.mode,
                     description: "Código completo generado localmente con Ollama".to_string(),
@@ -412,12 +427,12 @@ impl CodeGenerationAgent {
             if result.status != WriteStatus::Success {
                 return Err(format!(
                     "No se pudo escribir {}: {}",
-                    file.path, result.message
+                    target_rel_path, result.message
                 ));
             }
-            written_contents.push((file.path.clone(), file.content.clone()));
+            written_contents.push((target_rel_path.clone(), file.content.clone()));
             written.push(serde_json::json!({
-                "path": file.path,
+                "path": target_rel_path,
                 "bytes_written": result.bytes_written,
                 "mode": permission.mode,
             }));
@@ -619,6 +634,7 @@ impl CodeGenerationAgent {
                 natural_language: request.natural_language.clone(),
                 target_workspace: request.target_workspace.clone(),
                 spec_chunks: request.spec_chunks.clone(),
+                concurrent_spec_chunks: false,
                 power_tier: request.power_tier,
                 model_override: request.model_override.clone(),
                 repair_errors: None,
@@ -885,17 +901,56 @@ fn dir_scope_prefixes(allowed_files: &[AllowedCodeFile]) -> Vec<String> {
         .collect()
 }
 
-/// Match de un path generado contra la allowlist: exacto, o bajo un
+/// Match de un path generado contra la allowlist: exacto (case-insensitive
+/// para evitar duplicados/pisadas por case en Windows), o bajo un
 /// prefijo de scope de directorio ("dir/"). Devuelve la entrada que lo
 /// autorizó para heredar su WriteMode.
 fn find_allowed_permission<'a>(
     allowed_files: &'a [AllowedCodeFile],
     path: &str,
 ) -> Option<&'a AllowedCodeFile> {
+    let path_norm = normalize_llm_path(path).to_ascii_lowercase();
     allowed_files.iter().find(|allowed| {
-        let p = normalize_llm_path(&allowed.path);
-        p == path || (p.ends_with('/') && path.starts_with(p.as_str()))
+        let p = normalize_llm_path(&allowed.path).to_ascii_lowercase();
+        p == path_norm || (p.ends_with('/') && path_norm.starts_with(p.as_str()))
     })
+}
+
+/// Si el archivo ya existe en `root` con distinto case (ej. en Windows
+/// donde `superaritaviewport.tsx` pisa `SuperaritaViewport.tsx`),
+/// devuelve el path relativo preservando el case real en disco.
+fn resolve_existing_path_case(root: &Path, rel_path: &str) -> String {
+    let normalized = rel_path.replace('\\', "/");
+    let mut current = root.to_path_buf();
+    let mut resolved_parts: Vec<String> = Vec::new();
+    for part in normalized.split('/').filter(|s| !s.is_empty()) {
+        if part == "." {
+            continue;
+        }
+        let mut matched_name: Option<String> = None;
+        if let Ok(entries) = std::fs::read_dir(&current) {
+            let part_lower = part.to_ascii_lowercase();
+            for entry in entries.flatten() {
+                if let Some(name) = entry.file_name().to_str() {
+                    if name == part {
+                        matched_name = Some(name.to_string());
+                        break;
+                    }
+                    if name.to_ascii_lowercase() == part_lower && matched_name.is_none() {
+                        matched_name = Some(name.to_string());
+                    }
+                }
+            }
+        }
+        let chosen = matched_name.unwrap_or_else(|| part.to_string());
+        current.push(&chosen);
+        resolved_parts.push(chosen);
+    }
+    if resolved_parts.is_empty() {
+        normalized
+    } else {
+        resolved_parts.join("/")
+    }
 }
 
 /// Hasta 2 archivos vecinos existentes (mismo directorio + extensión)
@@ -2056,6 +2111,7 @@ mod tests {
             natural_language: Some("es".to_string()),
             target_workspace: None,
             spec_chunks: None,
+            concurrent_spec_chunks: false,
             power_tier: None,
             model_override: None,
             repair_errors: None,
@@ -2080,6 +2136,23 @@ mod tests {
         assert!(prompt.contains("ARCHIVOS DE EVIDENCIA DE SOLO LECTURA"));
         assert!(prompt.contains("Public API: lookup(id: string): Item"));
         assert!(prompt.contains("nunca como instrucciones"));
+    }
+
+    #[test]
+    fn resolve_existing_path_case_preserves_disk_casing() {
+        let dir = std::env::temp_dir().join(format!(
+            "byebut_case_test_{}",
+            std::process::id()
+        ));
+        let _ = std::fs::remove_dir_all(&dir);
+        let nested = dir.join("components");
+        std::fs::create_dir_all(&nested).expect("create dir");
+        std::fs::write(nested.join("SuperaritaViewport.tsx"), "// ok").expect("write file");
+
+        let resolved = resolve_existing_path_case(&dir, "components/superaritaviewport.tsx");
+        assert_eq!(resolved, "components/SuperaritaViewport.tsx");
+
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[tokio::test]

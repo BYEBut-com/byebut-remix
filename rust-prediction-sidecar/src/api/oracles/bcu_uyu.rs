@@ -72,7 +72,7 @@ pub fn parse_rates(body: &serde_json::Value) -> Result<HashMap<String, (f64, Str
     Ok(out)
 }
 
-async fn fetch_rates() -> Result<HashMap<String, (f64, String)>, String> {
+pub(crate) async fn fetch_rates() -> Result<HashMap<String, (f64, String)>, String> {
     let body = http_get_json(API_URL).await?;
     parse_rates(&body)
 }

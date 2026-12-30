@@ -33,6 +33,10 @@ pub enum OutcomeStream {
     /// — el caller declara `method_id` propio; solo se estampa el código
     /// de stream, sin prefijar method_id (no es un productor conocido).
     External,
+    /// Niche Probe — outcomes de series scrapeadas on-demand
+    /// (`/api/v1/niche/*`): el "actual" se obtiene re-scrapeando la
+    /// misma fuente, no de una API de ground truth ni de reporte humano.
+    NicheProbe,
 }
 
 impl OutcomeStream {
@@ -44,6 +48,7 @@ impl OutcomeStream {
             OutcomeStream::SelfPlay => "self_play",
             OutcomeStream::Simulation => "simulation",
             OutcomeStream::External => "external",
+            OutcomeStream::NicheProbe => "niche_probe",
         }
     }
 
@@ -55,6 +60,7 @@ impl OutcomeStream {
             OutcomeStream::SelfPlay => 4.0,
             OutcomeStream::Simulation => 5.0,
             OutcomeStream::External => 6.0,
+            OutcomeStream::NicheProbe => 7.0,
         }
     }
 
@@ -65,7 +71,17 @@ impl OutcomeStream {
         !matches!(self, OutcomeStream::External)
     }
 
-    fn all() -> [OutcomeStream; 6] {
+    /// Inverso de `code()`: stream por `features["source_stream_code"]`.
+    pub fn from_code(code: f64) -> Option<OutcomeStream> {
+        OutcomeStream::all().into_iter().find(|s| s.code() == code)
+    }
+
+    /// Inverso de `as_str()`: stream por prefijo de `method_id`.
+    pub fn from_prefix(prefix: &str) -> Option<OutcomeStream> {
+        OutcomeStream::all().into_iter().find(|s| s.as_str() == prefix)
+    }
+
+    fn all() -> [OutcomeStream; 7] {
         [
             OutcomeStream::BusinessOracle,
             OutcomeStream::ViabilityOracle,
@@ -73,6 +89,7 @@ impl OutcomeStream {
             OutcomeStream::SelfPlay,
             OutcomeStream::Simulation,
             OutcomeStream::External,
+            OutcomeStream::NicheProbe,
         ]
     }
 }

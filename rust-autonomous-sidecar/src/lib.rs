@@ -29,6 +29,9 @@ pub mod cloud_patterns;
 pub mod code_training;
 pub mod concurrency_patterns;
 pub mod containment; // Contención del enjambre: halt global, budgets, depth cap, fail-streak (2026-12-11)
+pub mod context_packer; // Context Packer determinista en 3 capas sin LLM (2026-12-29)
+pub mod ticket_fsm; // Ticket FSM fail-closed con done_when verificables (2026-12-29)
+pub mod worktree_isolation; // Aislamiento por git worktree + merge gated vía GitAgent (2026-12-29)
 pub mod cryptography_patterns;
 pub mod data_structures;
 pub mod database_patterns;

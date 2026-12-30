@@ -105,6 +105,121 @@ async fn post_json(url: &str, payload: &Value) -> Result<Value, String> {
     Ok(body)
 }
 
+/// Request genérico autenticado a :8087 — same wake-on-demand + retry on
+/// connect error que post_json, pero acepta GET/POST y body opcional.
+async fn request_json(
+    method: &str,
+    url: &str,
+    payload: Option<&Value>,
+) -> Result<Value, String> {
+    let client = reqwest::Client::builder()
+        .timeout(std::time::Duration::from_secs(timeout_secs()))
+        .build()
+        .map_err(|e| format!("oracle client: {e}"))?;
+    crate::power::ensure_url(&sim_url()).await;
+    let send = |c: &reqwest::Client| {
+        let mut req = match method {
+            "GET" => c.get(url),
+            "POST" => c.post(url),
+            "PUT" => c.put(url),
+            _ => c.post(url),
+        };
+        if let Some(b) = payload {
+            req = req.json(b);
+        }
+        signed(req, url).send()
+    };
+    let mut resp_result = send(&client).await;
+    if matches!(&resp_result, Err(e) if e.is_connect()) {
+        crate::power::ensure_url(&sim_url()).await;
+        resp_result = send(&client).await;
+    }
+    let resp = resp_result.map_err(|e| format!("oracle unreachable: {e}"))?;
+    let status = resp.status();
+    let body: Value = resp
+        .json()
+        .await
+        .unwrap_or_else(|_| json!({"raw": "non-json response"}));
+    if !status.is_success() {
+        return Err(format!(
+            "oracle http {}: {}",
+            status,
+            body.get("error").and_then(|v| v.as_str()).unwrap_or("sin detalle")
+        ));
+    }
+    Ok(json!({"status": status.as_u16(), "path": url, "body": body}))
+}
+
+/// Allowlist de paths para `oracle_call` — el agente es proxy del oráculo
+/// :8087, no del servicio entero. GET: lectura amplia bajo /api/v1/.
+/// Escritura (POST/PUT): solo los loops de feedback/outcomes/simulación —
+/// nunca billing, admin, keys ni deploys.
+fn oracle_path_allowed(path: &str, method: &str) -> Result<(), String> {
+    if !path.starts_with("/api/v1/") || path.contains("..") || path.contains("://") {
+        return Err(format!("oracle_call path fuera de allowlist: '{path}'"));
+    }
+    if method == "GET" {
+        return Ok(());
+    }
+    const WRITE_OK: &[&str] = &[
+        "/api/v1/business/outcomes",
+        "/api/v1/viability/outcomes",
+        "/api/v1/predictions/feedback",
+        "/api/v1/predictions/dev-outcome",
+        "/api/v1/battery/record",
+        "/api/v1/battery/act",
+        "/api/v1/simulations/",
+        "/api/v1/validation/track",
+        "/api/v1/validation/actualize",
+    ];
+    let write_ok = WRITE_OK.iter().any(|p| path.starts_with(p));
+    if write_ok {
+        Ok(())
+    } else {
+        Err(format!(
+            "oracle_call {method} no permitido en '{path}' (allowlist: outcomes/feedback/record/act/simulations/validation)"
+        ))
+    }
+}
+
+async fn oracle_call(task: &Task) -> Result<Value, String> {
+    let p = &task.parameters;
+    let path = p
+        .get("path")
+        .or_else(|| p.get("endpoint"))
+        .and_then(|v| v.as_str())
+        .ok_or_else(|| "oracle_call requiere parameters.path ('/api/v1/...')".to_string())?;
+    let method = p
+        .get("method")
+        .and_then(|v| v.as_str())
+        .unwrap_or("GET")
+        .to_uppercase();
+    if !matches!(method.as_str(), "GET" | "POST" | "PUT") {
+        return Err(format!("oracle_call method no soportado: '{method}'"));
+    }
+    oracle_path_allowed(path, &method)?;
+    let url = format!("{}{}", sim_url(), path);
+    // El body viaja en `body` (objeto) o en los parameters sueltos
+    // (mismo convenio que sim_outcome: outcomes/actual_* pasan directo).
+    let payload = p.get("body").cloned().or_else(|| {
+        let mut m = serde_json::Map::new();
+        for (k, v) in p.iter() {
+            if !matches!(
+                k.as_str(),
+                "path" | "endpoint" | "method" | "nervio_intent" | "write_paths" | "timeout_secs"
+            ) {
+                m.insert(k.clone(), v.clone());
+            }
+        }
+        if m.is_empty() {
+            None
+        } else {
+            Some(Value::Object(m))
+        }
+    });
+    request_json(&method, &url, payload.as_ref()).await
+}
+
 /// Parameters → body del POST /scenarios. Acepta preset/spec/seed +
 /// consult_ensemble/live_health/domain. Defaults: preset
 /// infra_resilience, consult_ensemble+live_health ON (el punto de la
@@ -185,6 +300,22 @@ impl Subagent for SimScenarioAgent {
                 );
                 post_json(&url, &Value::Object(body)).await
             }
+            "oracle_call" | "oracle_get" | "oracle_post" => {
+                let method = if task.task_type == "oracle_get" {
+                    "GET".to_string()
+                } else if task.task_type == "oracle_post" {
+                    "POST".to_string()
+                } else {
+                    task.parameters
+                        .get("method")
+                        .and_then(|v| v.as_str())
+                        .unwrap_or("GET")
+                        .to_uppercase()
+                };
+                let mut t = task.clone();
+                t.parameters.insert("method".into(), json!(method));
+                oracle_call(&t).await
+            }
             other => Err(format!("task_type no soportado: '{other}'")),
         };
         match result {
@@ -203,7 +334,13 @@ impl Subagent for SimScenarioAgent {
     }
 
     fn capabilities(&self) -> Vec<String> {
-        vec!["sim_scenario".into(), "sim_outcome".into()]
+        vec![
+            "sim_scenario".into(),
+            "sim_outcome".into(),
+            "oracle_call".into(),
+            "oracle_get".into(),
+            "oracle_post".into(),
+        ]
     }
 
     fn priority(&self) -> u32 {

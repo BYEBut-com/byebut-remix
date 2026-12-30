@@ -18,6 +18,7 @@ pub mod market_research_engine;
 pub mod media_generation_predictor;
 pub mod ml_backend;
 pub mod multi_domain;
+pub mod niche_probe;
 pub mod neural_learning_types;
 pub mod outcome_bus;
 pub mod prediction_engine;

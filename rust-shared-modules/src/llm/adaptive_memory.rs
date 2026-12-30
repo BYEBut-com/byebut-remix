@@ -415,6 +415,32 @@ async fn maybe_refresh(base_url: &str, embed_model: &str) {
     });
 }
 
+/// Warmup manual del índice Adaptive Memory (POST /api/v1/battery/adaptive-memory/build).
+/// Resuelve base_url/embed_model igual que el path Ollama (BYEBUT_LLM_URL →
+/// BYEBUT_OLLAMA_URL → OLLAMA_URL, default :11434) y dispara maybe_refresh.
+/// Si no hay índice construido resetea el fingerprint para forzar el build;
+/// si ya existe, maybe_refresh skipea por fingerprint (no rebuild innecesario).
+/// El build es background (tokio::spawn dentro de maybe_refresh) — el endpoint
+/// responde inmediato y el índice tarda minutos la primera vez (embeddings).
+pub async fn warmup() {
+    let base_url = std::env::var("BYEBUT_LLM_URL")
+        .or_else(|_| std::env::var("BYEBUT_OLLAMA_URL"))
+        .or_else(|_| std::env::var("OLLAMA_URL"))
+        .unwrap_or_else(|_| "http://127.0.0.1:11434".to_string())
+        .trim_end_matches('/')
+        .to_string();
+    let embed_model = std::env::var("BYEBUT_EMBED_MODEL")
+        .unwrap_or_else(|_| "nomic-embed-text:latest".to_string());
+    {
+        let Ok(mut g) = state().write() else { return };
+        g.last_fp_check = 0;
+        if g.index.is_none() {
+            g.fingerprint = 0;
+        }
+    }
+    maybe_refresh(&base_url, &embed_model).await;
+}
+
 /// Construye/reconstruye el índice: carga records, resuelve vectores desde
 /// SemanticStore (persistente, incremental por hash) y embebe los faltantes.
 async fn build_index(base_url: &str, embed_model: &str) -> Result<(), String> {

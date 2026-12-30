@@ -181,6 +181,7 @@ async fn main() -> std::io::Result<()> {
             .allow_any_origin()
             .allow_any_method()
             .allow_any_header()
+            .supports_credentials()
             .max_age(3600);
         let meta_orchestrator_data = meta_orchestrator_clone.clone(); // Wave 4 Task 6.5b
 

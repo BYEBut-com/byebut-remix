@@ -155,6 +155,162 @@ fn default_true() -> bool {
     true
 }
 
+/// Resultado de selección del agente escritor según el piso de silicon.
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct WriterSelection {
+    agent: &'static str,
+    degraded: bool,
+    reason: Option<String>,
+}
+
+fn grade_meets_floor(grade: &str, required: &str) -> bool {
+    if grade == "?" {
+        return true;
+    }
+    if grade == "X" {
+        return false;
+    }
+    crate::silicon::grade_rank(grade) >= crate::silicon::grade_rank(required)
+}
+
+/// Selector puro de escritor por grado silicon.
+/// - Por defecto prioriza `PatchAgent` (edición quirúrgica / grado B).
+/// - Usa `WorkspaceWriterAgent` solo cuando es creación de archivo nuevo
+///   o cuando `PatchAgent` está bajo el piso y `WorkspaceWriterAgent`
+///   cumple el floor grade.
+/// - Si ambos están bajo el piso, devuelve degradación explícita
+///   (`degraded: true` + motivo) — nunca falla en silencio.
+fn select_writer_agent_with_grades(
+    is_new_file: bool,
+    patch_grade: &str,
+    workspace_grade: &str,
+    required_grade: &str,
+) -> WriterSelection {
+    let patch_ok = grade_meets_floor(patch_grade, required_grade);
+    let workspace_ok = grade_meets_floor(workspace_grade, required_grade);
+
+    if is_new_file {
+        if workspace_ok {
+            return WriterSelection {
+                agent: "WorkspaceWriterAgent",
+                degraded: false,
+                reason: None,
+            };
+        }
+        if !patch_ok {
+            return WriterSelection {
+                agent: "WorkspaceWriterAgent",
+                degraded: true,
+                reason: Some(format!(
+                    "ambos writers bajo piso {required_grade}: PatchAgent={patch_grade}, WorkspaceWriterAgent={workspace_grade} (creación de archivo nuevo)"
+                )),
+            };
+        }
+        // Creación de archivo nuevo: se permite WorkspaceWriterAgent
+        // aunque esté bajo el piso porque PatchAgent no crea archivos.
+        return WriterSelection {
+            agent: "WorkspaceWriterAgent",
+            degraded: false,
+            reason: None,
+        };
+    }
+
+    // Escritura por defecto (modificación/sobrescritura): priorizar PatchAgent.
+    if patch_ok {
+        return WriterSelection {
+            agent: "PatchAgent",
+            degraded: false,
+            reason: None,
+        };
+    }
+    if workspace_ok {
+        return WriterSelection {
+            agent: "WorkspaceWriterAgent",
+            degraded: false,
+            reason: None,
+        };
+    }
+
+    // Ambos bajo el piso: degradación explícita.
+    WriterSelection {
+        agent: "PatchAgent",
+        degraded: true,
+        reason: Some(format!(
+            "ambos writers bajo piso {required_grade}: PatchAgent={patch_grade}, WorkspaceWriterAgent={workspace_grade}"
+        )),
+    }
+}
+
+/// Resuelve el agente escritor usando el estado vivo de `silicon`.
+/// Emite logs estructurados cuando hay degradación o desvío de piso.
+fn select_writer_agent(is_new_file: bool, task_type: &str, context_label: &str) -> WriterSelection {
+    let required = crate::silicon::required_grade(task_type);
+    let patch_grade = crate::silicon::agent_grade_for("PatchAgent", task_type);
+    let workspace_grade = crate::silicon::agent_grade_for("WorkspaceWriterAgent", task_type);
+    let sel = select_writer_agent_with_grades(is_new_file, patch_grade, workspace_grade, required);
+    if sel.degraded {
+        tracing::warn!(
+            target: "goal_pipeline::silicon_writer",
+            context = %context_label,
+            selected_agent = sel.agent,
+            is_new_file = is_new_file,
+            required_grade = required,
+            patch_grade = patch_grade,
+            workspace_grade = workspace_grade,
+            degraded = true,
+            reason = sel.reason.as_deref().unwrap_or("both_below_floor"),
+            "degradación explícita de escritor: ambos candidatos bajo piso silicon"
+        );
+    } else if is_new_file && !grade_meets_floor(workspace_grade, required) {
+        tracing::warn!(
+            target: "goal_pipeline::silicon_writer",
+            context = %context_label,
+            selected_agent = sel.agent,
+            is_new_file = is_new_file,
+            required_grade = required,
+            patch_grade = patch_grade,
+            workspace_grade = workspace_grade,
+            degraded = false,
+            "WorkspaceWriterAgent bajo piso silicon pero seleccionado por creación de archivo nuevo"
+        );
+    } else {
+        tracing::info!(
+            target: "goal_pipeline::silicon_writer",
+            context = %context_label,
+            selected_agent = sel.agent,
+            is_new_file = is_new_file,
+            required_grade = required,
+            patch_grade = patch_grade,
+            workspace_grade = workspace_grade,
+            "escritor seleccionado según política silicon"
+        );
+    }
+    sel
+}
+
+/// Detecta si el texto del step pide crear un archivo nuevo (a diferencia
+/// de editar/actualizar/parchear un archivo existente).
+fn step_requests_new_file(step_text: &str, params: &serde_json::Map<String, serde_json::Value>) -> bool {
+    if let Some(mode) = params.get("mode").and_then(|v| v.as_str()) {
+        if mode.trim().eq_ignore_ascii_case("create") {
+            return true;
+        }
+    }
+    const NEW_FILE_MARKERS: &[&str] = &[
+        "crear archivo",
+        "crear nuevo",
+        "nuevo archivo",
+        "archivo nuevo",
+        "create file",
+        "create new",
+        "new file",
+        "from scratch",
+        "desde cero",
+        "scaffold",
+    ];
+    NEW_FILE_MARKERS.iter().any(|m| step_text.contains(m))
+}
+
 /// Convierte los `steps` de un `GeneratedPlan` (JSON serializado por
 /// PlanningAgent) en `PipelineStepRequest`s ejecutables.
 ///
@@ -282,16 +438,76 @@ pub fn plan_to_pipeline_steps(
                         })
                 })
                 .unwrap_or(false);
+            let mut writer_selected_by_silicon = false;
             if let Some(name) = agent_name.as_deref() {
                 if agent_is_read_only(name)
                     && step_requests_production(&step_text)
                     && !(step_is_exploratory(&step_text) && doc_deliverable)
                     && step_files.is_some()
                 {
-                    tracing::info!(
-                        "goal step {i}: '{name}' es read-only pero el step pide producir un entregable — reasignado a WorkspaceWriterAgent"
+                    let is_new_file = step_requests_new_file(&step_text, &parameters);
+                    let sel = select_writer_agent(
+                        is_new_file,
+                        "plan_step",
+                        &format!("goal step {i} (reassign from {name})"),
                     );
-                    agent_name = Some("WorkspaceWriterAgent".to_string());
+                    if sel.degraded {
+                        parameters.insert("silicon_degraded".to_string(), serde_json::json!(true));
+                        if let Some(ref reason) = sel.reason {
+                            parameters.insert(
+                                "silicon_degradation_reason".to_string(),
+                                serde_json::json!(reason),
+                            );
+                        }
+                    }
+                    tracing::info!(
+                        "goal step {i}: '{name}' es read-only pero el step pide producir un entregable — reasignado a {}",
+                        sel.agent
+                    );
+                    agent_name = Some(sel.agent.to_string());
+                    writer_selected_by_silicon = true;
+                }
+            }
+            // Prioridad de writer por silicon: si el planner asignó
+            // WorkspaceWriterAgent para una edición (no creación de archivo
+            // nuevo) y WorkspaceWriterAgent está bajo el piso mientras
+            // PatchAgent cumple (o ambos degradados), se redirige según
+            // `select_writer_agent`.
+            if let Some(name) = agent_name.as_deref() {
+                if name == "WorkspaceWriterAgent" && !goal_readonly && !writer_selected_by_silicon {
+                    let is_new_file = step_requests_new_file(&step_text, &parameters);
+                    if !is_new_file {
+                        let required = crate::silicon::required_grade("plan_step");
+                        let workspace_grade =
+                            crate::silicon::agent_grade_for("WorkspaceWriterAgent", "plan_step");
+                        if !grade_meets_floor(workspace_grade, required) {
+                            let sel = select_writer_agent(
+                                false,
+                                "plan_step",
+                                &format!("goal step {i} (WorkspaceWriterAgent below floor)"),
+                            );
+                            if sel.degraded {
+                                parameters.insert(
+                                    "silicon_degraded".to_string(),
+                                    serde_json::json!(true),
+                                );
+                                if let Some(ref reason) = sel.reason {
+                                    parameters.insert(
+                                        "silicon_degradation_reason".to_string(),
+                                        serde_json::json!(reason),
+                                    );
+                                }
+                            }
+                            if sel.agent != name {
+                                tracing::info!(
+                                    "goal step {i}: WorkspaceWriterAgent ({workspace_grade}<{required}) — redirigido a {}",
+                                    sel.agent
+                                );
+                                agent_name = Some(sel.agent.to_string());
+                                writer_selected_by_silicon = true;
+                            }
+                        }
+                    }
                 }
             }
             // Reasignación inversa: step puramente explorador/analítico
@@ -399,7 +615,7 @@ pub fn plan_to_pipeline_steps(
                     .and_then(|v| v.as_array())
                     .map(|a| !a.is_empty())
                     .unwrap_or(false);
-                if !has_edits {
+                if !has_edits && !writer_selected_by_silicon {
                     tracing::info!(
                         "goal step {i}: PatchAgent sin edits[] — reasignado a CodeGenerationAgent (greenfield)"
                     );
@@ -855,6 +1071,7 @@ pub fn plan_to_pipeline_steps(
             }
         })
         .collect();
+    serialize_overlapping_writers(&mut requests, &claimed_by_step);
     if !goal_readonly {
         ensure_deliverable_coverage(
             &mut requests,
@@ -869,6 +1086,112 @@ pub fn plan_to_pipeline_steps(
         ensure_verification_coverage(&mut requests, plan, base_id, step_parameters);
     }
     requests
+}
+
+/// Serializa writers que tocan paths solapados (case-insensitive para
+/// cubrir Windows). Si el planner omitió `dependencies` entre dos steps
+/// escritores que escriben el mismo archivo o prefijo de directorio,
+/// inyecta `depends_on` hacia el writer anterior para evitar conflictos
+/// de commitment en Nervio y truncados por writes concurrentes.
+fn serialize_overlapping_writers(
+    requests: &mut [PipelineStepRequest],
+    claimed_by_step: &[Vec<String>],
+) {
+    let normalize = |p: &str| p.replace('\\', "/").trim_start_matches("./").to_ascii_lowercase();
+    let step_write_paths = |i: usize, req: &PipelineStepRequest| -> Vec<String> {
+        let is_ro = req
+            .agent_name
+            .as_deref()
+            .map(agent_is_read_only)
+            .unwrap_or(false);
+        if is_ro {
+            return Vec::new();
+        }
+        let mut paths: Vec<String> = Vec::new();
+        if let Some(claimed) = claimed_by_step.get(i) {
+            for p in claimed {
+                let np = normalize(p);
+                if !np.is_empty() {
+                    paths.push(np);
+                }
+            }
+        }
+        if let Some(params) = &req.parameters {
+            for key in ["file_path", "target_path"] {
+                if let Some(s) = params.get(key).and_then(|v| v.as_str()) {
+                    let np = normalize(s);
+                    if !np.is_empty() {
+                        paths.push(np);
+                    }
+                }
+            }
+            if let Some(arr) = params.get("write_paths").and_then(|v| v.as_array()) {
+                for item in arr {
+                    if let Some(s) = item.as_str() {
+                        let np = normalize(s);
+                        if !np.is_empty() {
+                            paths.push(np);
+                        }
+                    }
+                }
+            }
+            if let Some(arr) = params.get("allowed_files").and_then(|v| v.as_array()) {
+                for item in arr {
+                    if let Some(s) = item.get("path").and_then(|v| v.as_str()) {
+                        let np = normalize(s);
+                        if !np.is_empty() {
+                            paths.push(np);
+                        }
+                    }
+                }
+            }
+        }
+        paths.sort();
+        paths.dedup();
+        paths
+    };
+
+    let all_paths: Vec<Vec<String>> = requests
+        .iter()
+        .enumerate()
+        .map(|(i, req)| step_write_paths(i, req))
+        .collect();
+
+    for i in 1..requests.len() {
+        if all_paths[i].is_empty() {
+            continue;
+        }
+        let mut added_deps: Vec<usize> = Vec::new();
+        for j in (0..i).rev() {
+            if all_paths[j].is_empty() {
+                continue;
+            }
+            let overlaps = all_paths[i].iter().any(|pi| {
+                all_paths[j].iter().any(|pj| {
+                    pi == pj
+                        || (pj.ends_with('/') && pi.starts_with(pj.as_str()))
+                        || (pi.ends_with('/') && pj.starts_with(pi.as_str()))
+                })
+            });
+            if overlaps {
+                added_deps.push(j);
+                break;
+            }
+        }
+        if !added_deps.is_empty() {
+            let deps = requests[i].depends_on.get_or_insert_with(Vec::new);
+            for j in added_deps {
+                if !deps.contains(&j) {
+                    tracing::info!(
+                        "goal serialize: step {i} comparte path de escritura con step {j} — agregando depends_on[{j}]"
+                    );
+                    deps.push(j);
+                }
+            }
+            deps.sort_unstable();
+            deps.dedup();
+        }
+    }
 }
 
 /// Pasada de cobertura de entregables: todo path de DOCUMENTO que el
@@ -1051,18 +1374,33 @@ fn ensure_deliverable_coverage(
         // WorkspaceWriterAgent (WriteEngine): el `content` lo resuelve la
         // cadena de content-providers (oráculo :8092) — CodeGenerationAgent
         // está en el banco de suplentes (silicon grade C).
+        let sel = select_writer_agent(
+            true,
+            "plan_step",
+            &format!("goal coverage:{path}"),
+        );
         let mut params = workspace_params_subset(step_parameters);
         params.insert("task_id".to_string(), serde_json::json!(format!("{base_id}-deliverable-{n}")));
         params.insert("file_path".to_string(), serde_json::json!(path));
         params.insert("mode".to_string(), serde_json::json!("Create"));
         params.insert("description".to_string(), serde_json::json!(format!("Entregable del goal: {goal_short}")));
         params.insert("instruction".to_string(), serde_json::json!(instruction));
+        if sel.degraded {
+            params.insert("silicon_degraded".to_string(), serde_json::json!(true));
+            if let Some(ref reason) = sel.reason {
+                params.insert(
+                    "silicon_degradation_reason".to_string(),
+                    serde_json::json!(reason),
+                );
+            }
+        }
         tracing::info!(
-            "goal coverage: entregable '{path}' sin step escritor — anexado WorkspaceWriterAgent sintético"
+            "goal coverage: entregable '{path}' sin step escritor — anexado {} sintético",
+            sel.agent
         );
         requests.push(PipelineStepRequest {
             task_id: Some(format!("{base_id}-deliverable-{n}")),
-            agent_name: Some("WorkspaceWriterAgent".to_string()),
+            agent_name: Some(sel.agent.to_string()),
             task_type: Some("plan_step".to_string()),
             task: None,
             parameters: Some(params),
@@ -4819,6 +5157,30 @@ mod tests {
     }
 
     #[test]
+    fn overlapping_writers_auto_serialized_case_insensitive() {
+        let plan = serde_json::json!({
+            "goal": "editar componente en dos pasos",
+            "steps": [
+                {
+                    "step_id": "w1",
+                    "title": "Primer patch",
+                    "description": "editar landing-next/src/components/Foo.tsx",
+                    "assigned_agent": "PatchAgent"
+                },
+                {
+                    "step_id": "w2",
+                    "title": "Segundo patch",
+                    "description": "editar landing-next/src/components/foo.tsx",
+                    "assigned_agent": "PatchAgent"
+                }
+            ]
+        });
+        let steps = plan_to_pipeline_steps(&plan, "gs", None);
+        assert_eq!(steps[0].depends_on, None);
+        assert_eq!(steps[1].depends_on, Some(vec![0]));
+    }
+
+    #[test]
     fn summary_excludes_skipped_steps_from_all_succeeded() {
         // Regresión: un PatchAgent "skipped: non_executable" dentro de
         // un goal cuyo writer SÍ entregó marcaba el goal como failed.
@@ -5278,5 +5640,54 @@ mod tests {
         let mut p = serde_json::Map::new();
         p.insert("mode".to_string(), serde_json::json!("read_only"));
         assert!(goal_declares_read_only("cualquier texto", Some(&p)));
+    }
+
+    #[test]
+    fn writer_selection_prioritizes_patch_agent_and_degrades_explicitly() {
+        // Default (edición): PatchAgent gana incluso si ambos están en B.
+        let s = select_writer_agent_with_grades(false, "B", "B", "B");
+        assert_eq!(s.agent, "PatchAgent");
+        assert!(!s.degraded);
+        assert!(s.reason.is_none());
+
+        // WorkspaceWriterAgent en D < B, PatchAgent en B → PatchAgent.
+        let s = select_writer_agent_with_grades(false, "B", "D", "B");
+        assert_eq!(s.agent, "PatchAgent");
+        assert!(!s.degraded);
+
+        // PatchAgent bajo piso y WorkspaceWriterAgent cumple piso → WorkspaceWriterAgent.
+        let s = select_writer_agent_with_grades(false, "D", "B", "B");
+        assert_eq!(s.agent, "WorkspaceWriterAgent");
+        assert!(!s.degraded);
+
+        // Creación de archivo nuevo → WorkspaceWriterAgent.
+        let s = select_writer_agent_with_grades(true, "B", "D", "B");
+        assert_eq!(s.agent, "WorkspaceWriterAgent");
+        assert!(!s.degraded);
+
+        // Ambos bajo piso → degradación explícita con razón estructurada.
+        let s = select_writer_agent_with_grades(false, "D", "E", "B");
+        assert_eq!(s.agent, "PatchAgent");
+        assert!(s.degraded);
+        let reason = s.reason.expect("debe incluir razón de degradación");
+        assert!(reason.contains("PatchAgent=D"));
+        assert!(reason.contains("WorkspaceWriterAgent=E"));
+
+        let s_new = select_writer_agent_with_grades(true, "D", "E", "B");
+        assert_eq!(s_new.agent, "WorkspaceWriterAgent");
+        assert!(s_new.degraded);
+        assert!(s_new.reason.is_some());
+    }
+
+    #[test]
+    fn step_requests_new_file_detects_create_markers() {
+        let mut p_create = serde_json::Map::new();
+        p_create.insert("mode".to_string(), serde_json::json!("Create"));
+        assert!(step_requests_new_file("editar algo", &p_create));
+
+        let empty = serde_json::Map::new();
+        assert!(step_requests_new_file("crear archivo nuevo docs/a.md", &empty));
+        assert!(step_requests_new_file("create new file src/x.rs", &empty));
+        assert!(!step_requests_new_file("actualizar docs/a.md con métricas", &empty));
     }
 }

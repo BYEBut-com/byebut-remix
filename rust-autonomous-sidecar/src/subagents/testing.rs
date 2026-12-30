@@ -21,7 +21,6 @@ use std::path::{Path, PathBuf};
 use crate::hidden_command::hidden_command;
 use std::process::Stdio;
 use std::time::{Duration, Instant};
-use wait_timeout::ChildExt;
 use walkdir::WalkDir;
 
 const MAX_OUTPUT_TAIL_BYTES: usize = 16 * 1024;
@@ -196,84 +195,9 @@ pub(crate) fn detect_test_command(dir: &Path, test_filter: Option<&str>) -> Opti
 
 /// Ejecuta el comando de tests con timeout, stdout+stderr a archivos temp.
 pub(crate) fn run_test_command(dir: &Path, prog: &str, args: &[String], timeout: Duration) -> Result<TestRunOutput, String> {
-    // Generamos archivos temporales para capturar stdout y stderr
-    let stdout_file = tempfile::Builder::new()
-        .prefix(&format!("test_stdout_{}_", std::process::id()))
-        .suffix(".log")
-        .tempfile()
-        .map_err(|e| format!("Failed to create stdout temp file: {}", e))?;
-    let stderr_file = tempfile::Builder::new()
-        .prefix(&format!("test_stderr_{}_", std::process::id()))
-        .suffix(".log")
-        .tempfile()
-        .map_err(|e| format!("Failed to create stderr temp file: {}", e))?;
-
-    // Construimos el comando
-    let mut cmd = std::process::Command::new(prog);
-    cmd.args(args)
-        .current_dir(dir)
-        .stdout(stdout_file.reopen().map_err(|e| format!("Stdout reopen: {}", e))?)
-        .stderr(stderr_file.reopen().map_err(|e| format!("Stderr reopen: {}", e))?)
-        .stdin(std::process::Stdio::null());
-
-    // Lanzamos y medimos duración
-    let start = Instant::now();
-    let mut child = cmd.spawn().map_err(|e| format!("Failed to spawn test command: {}", e))?;
-
-    // Esperamos con timeout usando wait_timeout (crate)
-    let timed_out = match child.wait_timeout(timeout).map_err(|e| format!("wait_timeout error: {}", e))? {
-        Some(status) => {
-            // Proceso terminó antes del timeout
-            false
-        }
-        None => {
-            // Timeout alcanzado: matamos el proceso
-            let _ = child.kill();
-            let _ = child.wait(); // reap
-            true
-        }
-    };
-
-    let duration_ms = start.elapsed().as_millis() as u64;
-
-    // Leemos la salida combinada (stdout + stderr) y la truncamos
-    let mut combined = String::new();
-    {
-        let mut out = std::fs::File::open(stdout_file.path()).map_err(|e| format!("Read stdout: {}", e))?;
-        let mut err = std::fs::File::open(stderr_file.path()).map_err(|e| format!("Read stderr: {}", e))?;
-        let mut buf = Vec::with_capacity(MAX_OUTPUT_TAIL_BYTES);
-        // Leemos solo los últimos bytes de cada archivo para no cargar todo en memoria
-        out.seek(std::io::SeekFrom::End(-(MAX_OUTPUT_TAIL_BYTES as i64).max(0)))
-            .ok();
-        err.seek(std::io::SeekFrom::End(-(MAX_OUTPUT_TAIL_BYTES as i64).max(0)))
-            .ok();
-        out.read_to_end(&mut buf).ok();
-        err.read_to_end(&mut buf).ok();
-        combined = String::from_utf8_lossy(&buf).to_string();
-    }
-    // Truncamos al máximo permitido para el mensaje de error
-    if combined.len() > MAX_OUTPUT_TAIL_BYTES {
-        let start_idx = combined.len() - MAX_OUTPUT_TAIL_BYTES;
-        combined = combined[start_idx..].to_string();
-    }
-
-    // Determinamos el código de salida solo si no hubo timeout
-    let exit_code = if timed_out {
-        None
-    } else {
-        match child.wait().map_err(|e| format!("Failed to wait child: {}", e))?.code() {
-            Some(code) => Some(code),
-            None => None,
-        }
-    };
-
-    Ok(TestRunOutput {
-        exit_code,
-        timed_out,
-        duration_ms,
-        combined_tail: combined,
-    })
-}
+    let nonce = std::process::id();
+    let nanos = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
         .map(|d| d.as_nanos())
         .unwrap_or(0);
     let out_path = std::env::temp_dir().join(format!("byebut_test_{}_{}.log", nonce, nanos));

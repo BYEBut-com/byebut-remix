@@ -1658,6 +1658,10 @@ pub fn configure_domain_predictors(
         "/api/v1/battery/adaptive-memory",
         web::get().to(battery_adaptive_memory_status),
     )
+    .route(
+        "/api/v1/battery/adaptive-memory/build",
+        web::post().to(battery_adaptive_memory_build),
+    )
     // Alloy 5d — sync multi-deployment del dataset canónico (pull-based).
     .route(
         "/api/v1/state/canonical/snapshot",
@@ -2627,6 +2631,19 @@ async fn battery_legitimacy(query: web::Query<RepoQuery>) -> impl Responder {
 /// hits/misses/shadow_hits y errores del último rebuild. Solo lectura.
 async fn battery_adaptive_memory_status() -> impl Responder {
     HttpResponse::Ok().json(rust_shared_modules::llm::adaptive_memory::status_json())
+}
+
+/// POST /api/v1/battery/adaptive-memory/build — warmup manual del índice
+/// Adaptive Memory. Sin este endpoint el índice solo se construye lazy en
+/// el primer consult del path Ollama (rag chat); en procesos que nunca
+/// consultan queda en records_total:0 para siempre. El build corre en
+/// background — poll GET /api/v1/battery/adaptive-memory para ver progreso.
+async fn battery_adaptive_memory_build() -> impl Responder {
+    rust_shared_modules::llm::adaptive_memory::warmup().await;
+    HttpResponse::Ok().json(serde_json::json!({
+        "ok": true,
+        "hint": "build en background — GET /api/v1/battery/adaptive-memory para building/records_total"
+    }))
 }
 
 /// GET /api/v1/battery/sense?hours=24 — los sentidos de la batería (Fase A):

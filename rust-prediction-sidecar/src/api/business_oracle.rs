@@ -53,6 +53,12 @@ const BUSINESS_METRICS: &[&str] = &[
     "arr_growth_pct",
     "conversion_rate_pct",
     "churn_rate_pct",
+    // M&A / exit valuation metrics (Flippa benchmark integration 2026-12-29)
+    "asking_usd",
+    "closing_usd",
+    "profit_multiple",
+    "revenue_multiple",
+    "time_to_sell_days",
 ];
 
 fn metric_allowed(metric: &str) -> bool {

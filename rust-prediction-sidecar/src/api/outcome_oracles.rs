@@ -737,24 +737,13 @@ pub async fn stream_stats() -> actix_web::HttpResponse {
             .method_id
             .as_deref()
             .and_then(|m| m.split(':').next())
-            .filter(|p| {
-                matches!(
-                    *p,
-                    "business_oracle" | "viability_oracle" | "dev_outcome" | "self_play"
-                )
-            })
-            .map(str::to_string)
+            .and_then(crate::prediction_modules::outcome_bus::OutcomeStream::from_prefix)
+            .map(|s| s.as_str().to_string())
             .or_else(|| {
-                r.features.get("source_stream_code").and_then(|c| {
-                    Some(match *c as i64 {
-                        1 => "business_oracle",
-                        2 => "viability_oracle",
-                        3 => "dev_outcome",
-                        4 => "self_play",
-                        _ => return None,
-                    }
-                    .to_string())
-                })
+                r.features
+                    .get("source_stream_code")
+                    .and_then(|c| crate::prediction_modules::outcome_bus::OutcomeStream::from_code(*c))
+                    .map(|s| s.as_str().to_string())
             })
             .unwrap_or_else(|| "unattributed".to_string());
 
