@@ -28,6 +28,7 @@ export default defineConfig({
       'server/utils/**/*.test.ts',
       'server/tests/unit/**/*.test.ts',
       'server/tests/*.test.ts',
+      'packages/studio-3d-client/**/*.test.ts',
       'landing-next/src/**/*.test.ts',
       'landing-next/src/**/*.test.tsx',
     ],

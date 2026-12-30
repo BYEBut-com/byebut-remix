@@ -18,10 +18,13 @@ import { Router, Response } from 'express';
 import { requireAuthDevBypass } from '../middleware/auth.js';
 import type { AuthenticatedRequest } from '../middleware/auth.js';
 import { supabaseAdmin } from '../services/supabaseClient.js';
+import {
+  VERTICAL_HUB_STATUSES,
+  type SessionOrg,
+  type VerticalHubStatus,
+} from '../../packages/contracts/src/index.js';
 
 const TABLE = 'vertical_hub_items';
-
-type SessionOrg = { id: string; name: string | null; role: string };
 
 async function memberOrgsForUser(userId: string): Promise<SessionOrg[]> {
   const [{ data: owned }, { data: memberships }] = await Promise.all([
@@ -95,10 +98,10 @@ async function resolveSessionOrg(
   return orgs[0] ?? null;
 }
 
-const VALID_STATUSES = new Set(['active', 'inactive', 'archived', 'pending']);
+const VALID_STATUSES = new Set<string>(VERTICAL_HUB_STATUSES);
 
-function cleanStatus(v: unknown): string {
-  return typeof v === 'string' && VALID_STATUSES.has(v) ? v : 'active';
+function cleanStatus(v: unknown): VerticalHubStatus {
+  return typeof v === 'string' && VALID_STATUSES.has(v) ? (v as VerticalHubStatus) : 'active';
 }
 
 function cleanNumber(v: unknown): number | null {

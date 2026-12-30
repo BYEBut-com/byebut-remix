@@ -64,6 +64,11 @@ import {
   SidecarUnavailableError,
 } from '../services/rustBridge.js';
 import { DATA_PRICING } from '../config/pricing.js';
+import {
+  BusinessValuationInputSchema,
+  buildBrokerAISuite,
+  computeBusinessValuation,
+} from '../services/businessValuation.js';
 import logger from '../services/logger.js';
 
 const router = Router();
@@ -1079,6 +1084,44 @@ router.get('/accuracy', async (req: Request, res: Response) => {
       15_000
     );
     res.json({ success: true, accuracy: stripInternalKeys(upstream) });
+  } catch (error) {
+    handleEngineError(res, error);
+  }
+});
+
+/**
+ * POST /api/v1/tasacion/business-valuation
+ * Tasación de activos digitales por múltiplos de benchmark (Flippa prior) +
+ * k-NN comps z-normalizado + modificadores observables + readiness score.
+ * Regla de caja negra: todo output pasa por stripInternalKeys.
+ */
+router.post('/business-valuation', predictRateLimiter, async (req: Request, res: Response) => {
+  try {
+    const body = BusinessValuationInputSchema.parse(req.body ?? {});
+    const valuation = computeBusinessValuation(body);
+    res.json({
+      success: true,
+      valuation: stripInternalKeys(valuation),
+      usage: usagePayload((req as any).apiKeyValidation ?? {}),
+    });
+  } catch (error) {
+    handleEngineError(res, error);
+  }
+});
+
+/**
+ * POST /api/v1/tasacion/broker-suite
+ * Suite "BrokerAI propio": P&L normalizado + CIM + Data Room hash-chained
+ * anclado al chain.jsonl y sensores S13/S14/S15.
+ */
+router.post('/broker-suite', predictRateLimiter, async (req: Request, res: Response) => {
+  try {
+    const body = BusinessValuationInputSchema.parse(req.body ?? {});
+    const suite = buildBrokerAISuite(body);
+    res.json({
+      ...(stripInternalKeys(suite) as Record<string, unknown>),
+      usage: usagePayload((req as any).apiKeyValidation ?? {}),
+    });
   } catch (error) {
     handleEngineError(res, error);
   }

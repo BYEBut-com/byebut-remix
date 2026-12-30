@@ -363,11 +363,19 @@ custodyRouter.post('/shipments/:id/events', async (req: AuthenticatedRequest, re
     parsed.actor_type = actor.actorType === 'api_key' ? 'api_key' : 'user';
     parsed.actor_id = actor.actorId;
 
-    const result = await ingestEventInternal(shipment, actor, parsed);
+    const idempotencyKey =
+      (typeof req.headers['idempotency-key'] === 'string' &&
+        req.headers['idempotency-key'].trim()) ||
+      (typeof req.body?.idempotency_key === 'string' && req.body.idempotency_key.trim()) ||
+      null;
+
+    const result = await ingestEventInternal(shipment, actor, parsed, {
+      idempotency_key: idempotencyKey,
+    });
     if ('error' in result) {
       return res.status(result.status).json({ error: result.error, anomalies: result.anomalies });
     }
-    return res.status(201).json(result);
+    return res.status(result.idempotent ? 200 : 201).json(result);
   } catch (e) {
     console.error('[custody] ingest event:', e);
     return res.status(500).json({ error: 'internal_error' });
@@ -391,14 +399,20 @@ custodyRouter.post(
       if ('error' in parsed) return res.status(400).json({ error: parsed.error });
       parsed.actor_type = actor.actorType === 'api_key' ? 'api_key' : 'user';
       parsed.actor_id = actor.actorId;
+      const idempotencyKey =
+        (typeof req.headers['idempotency-key'] === 'string' &&
+          req.headers['idempotency-key'].trim()) ||
+        (typeof b.idempotency_key === 'string' && b.idempotency_key.trim()) ||
+        null;
       const result = await ingestEventInternal(shipment, actor, parsed, {
         to_actor_id: b.to_actor_id ?? null,
         to_actor_type: b.to_actor_type ?? null,
+        idempotency_key: idempotencyKey,
       });
       if ('error' in result) {
         return res.status(result.status).json({ error: result.error });
       }
-      return res.status(201).json(result);
+      return res.status(result.idempotent ? 200 : 201).json(result);
     } catch (e) {
       console.error('[custody] transfer:', e);
       return res.status(500).json({ error: 'internal_error' });
@@ -481,6 +495,7 @@ interface IngestOk {
   anomalies: unknown[];
   seq: number;
   event_hash: string;
+  idempotent?: boolean;
 }
 interface IngestErr {
   error: string;
@@ -498,7 +513,11 @@ async function ingestEventInternal(
   },
   actor: CustodyActor,
   input: CustodyEventInput,
-  extra?: { to_actor_id?: string | null; to_actor_type?: string | null }
+  extra?: {
+    to_actor_id?: string | null;
+    to_actor_type?: string | null;
+    idempotency_key?: string | null;
+  }
 ): Promise<IngestOk | IngestErr> {
   const occurredAt =
     input.occurred_at && !Number.isNaN(Date.parse(input.occurred_at))
@@ -538,83 +557,80 @@ async function ingestEventInternal(
     occurredAt
   );
 
-  // Persistir evento
-  const { data: ev, error: evErr } = await supabaseAdmin
-    .from('custody_events')
-    .insert({
-      shipment_id: shipment.id,
-      seq: chain.seq,
-      event_type: input.event_type,
-      actor_type: input.actor_type,
-      actor_id: input.actor_id,
-      location: input.location ?? null,
-      section: input.section ?? null,
-      quantity: input.quantity ?? null,
-      condition: input.condition ?? null,
-      notes: input.notes ?? null,
-      payload_hash: chain.payload_hash,
-      prev_hash: chain.prev_hash,
-      event_hash: chain.event_hash,
-      anomalies: anomalies.length ? anomalies : [],
-      occurred_at: occurredAt,
-      // created_at = momento de INGESTA (reloj del server), no el
-      // occurred_at declarado por el cliente — si no, un actor podría
-      // backdatear eventos y romper la semántica de auditoría del schema.
-      created_at: new Date().toISOString(),
-    })
-    .select()
-    .single();
-
-  if (evErr) {
-    // Conflicto de seq (concurrencia) → el cliente reintenta
-    if (evErr.code === '23505') {
-      return { error: 'seq_conflict_retry', status: 409 };
-    }
-    throw evErr;
-  }
-
-  // Actualizar status + head_hash del shipment
-  const newStatus = check.newStatus;
-  await supabaseAdmin
-    .from('shipments')
-    .update({
-      status: newStatus,
-      head_hash: chain.event_hash,
-      updated_at: new Date().toISOString(),
-    })
-    .eq('id', shipment.id);
-
   // Flags de anomalías warn/crit (las info quedan solo en el evento)
   const flagRows = anomalies
     .filter((a) => a.severity !== 'info')
     .map((a) => ({
-      shipment_id: shipment.id,
-      event_id: ev.id,
       rule: a.rule,
       severity: a.severity,
-      detail: { ...a.detail, ...(extra ?? {}) },
+      detail: {
+        ...a.detail,
+        ...(extra?.to_actor_id
+          ? { to_actor_id: extra.to_actor_id, to_actor_type: extra.to_actor_type }
+          : {}),
+      },
     }));
-  if (flagRows.length) {
-    await supabaseAdmin.from('custody_flags').insert(flagRows);
+
+  // Persistir evento + actualizar shipment + flags en una sola transacción
+  // (advisory lock por shipment_id + idempotency_key opcional).
+  const newStatus = check.newStatus;
+  const { data: rpcResult, error: rpcErr } = await supabaseAdmin.rpc(
+    'custody_ingest_event_atomic',
+    {
+      p_shipment_id: shipment.id,
+      p_seq: chain.seq,
+      p_event_type: input.event_type,
+      p_actor_type: input.actor_type,
+      p_actor_id: input.actor_id,
+      p_location: input.location ?? null,
+      p_section: input.section ?? null,
+      p_quantity: input.quantity ?? null,
+      p_condition: input.condition ?? null,
+      p_notes: input.notes ?? null,
+      p_payload_hash: chain.payload_hash,
+      p_prev_hash: chain.prev_hash,
+      p_event_hash: chain.event_hash,
+      p_anomalies: anomalies.length ? anomalies : [],
+      p_occurred_at: occurredAt,
+      p_new_status: newStatus,
+      p_flags: flagRows,
+      p_to_actor_id: extra?.to_actor_id ?? null,
+      p_to_actor_type: extra?.to_actor_type ?? null,
+      p_idempotency_key: extra?.idempotency_key ?? null,
+    }
+  );
+
+  if (rpcErr) {
+    if (rpcErr.code === '23505') {
+      return { error: 'seq_conflict_retry', status: 409 };
+    }
+    throw rpcErr;
   }
 
-  // custody_transfer: metadata extra en notes ya va; registrar destinatario en flag info
-  if (extra?.to_actor_id) {
-    await supabaseAdmin.from('custody_flags').insert({
-      shipment_id: shipment.id,
-      event_id: ev.id,
-      rule: 'custody_transfer_recipient',
-      severity: 'info',
-      detail: { to_actor_id: extra.to_actor_id, to_actor_type: extra.to_actor_type },
-    });
+  const resObj = rpcResult as {
+    ok?: boolean;
+    error?: string;
+    idempotent?: boolean;
+    event?: Record<string, unknown>;
+    shipment_status?: ShipmentStatus;
+    seq?: number;
+    event_hash?: string;
+  };
+
+  if (!resObj?.ok) {
+    if (resObj?.error === 'seq_conflict_retry') {
+      return { error: 'seq_conflict_retry', status: 409 };
+    }
+    return { error: resObj?.error ?? 'internal_error', status: 500 };
   }
 
   return {
-    event: ev,
-    shipment_status: newStatus,
+    event: resObj.event ?? {},
+    shipment_status: resObj.shipment_status ?? newStatus,
     anomalies,
-    seq: chain.seq,
-    event_hash: chain.event_hash,
+    seq: resObj.seq ?? chain.seq,
+    event_hash: resObj.event_hash ?? chain.event_hash,
+    ...(resObj.idempotent ? { idempotent: true } : {}),
   };
 }
 

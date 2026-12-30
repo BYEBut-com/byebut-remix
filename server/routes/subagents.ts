@@ -1067,4 +1067,51 @@ router.post('/evolution/proposals/:id/decision', async (req, res) => {
   }
 });
 
+/**
+ * Harness Kernel — Ticket FSM (sin LLM).
+ * Proxy interno hacia rust-autonomous-sidecar /api/v1/tickets*
+ */
+router.get('/tickets', async (_req, res) => {
+  try {
+    const response = await proxySubagentRequest('get', '/api/v1/tickets');
+    res.status(response.status).json(response.data);
+  } catch (error: unknown) {
+    respondSidecarUnavailable(res, 'list harness tickets', error);
+  }
+});
+
+router.post('/tickets', async (req, res) => {
+  try {
+    const response = await proxySubagentRequest('post', '/api/v1/tickets', req.body);
+    res.status(response.status).json(response.data);
+  } catch (error: unknown) {
+    respondSidecarUnavailable(res, 'create harness ticket', error);
+  }
+});
+
+router.get('/tickets/:id', async (req, res) => {
+  try {
+    const response = await proxySubagentRequest(
+      'get',
+      `/api/v1/tickets/${encodeURIComponent(req.params.id)}`
+    );
+    res.status(response.status).json(response.data);
+  } catch (error: unknown) {
+    respondSidecarUnavailable(res, 'get harness ticket', error);
+  }
+});
+
+router.post('/tickets/:id/approve', async (req, res) => {
+  try {
+    const response = await proxySubagentRequest(
+      'post',
+      `/api/v1/tickets/${encodeURIComponent(req.params.id)}/approve`,
+      req.body
+    );
+    res.status(response.status).json(response.data);
+  } catch (error: unknown) {
+    respondSidecarUnavailable(res, 'approve harness ticket', error);
+  }
+});
+
 export default router;

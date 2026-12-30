@@ -55,7 +55,7 @@
 
 import { Router, Request, Response } from 'express';
 import { z } from 'zod';
-import rateLimit from 'express-rate-limit';
+import rateLimit, { ipKeyGenerator } from 'express-rate-limit';
 import { validateApiKey } from '../services/apiKeys.js';
 import { supabaseAdmin } from '../services/supabaseClient.js';
 import { organizationRateLimiter } from '../middleware/rateLimiter.js';
@@ -98,7 +98,7 @@ const appraisalRateLimit = rateLimit({
   legacyHeaders: false,
   keyGenerator: (req) => {
     const apiKeyData = (req as any).apiKeyData;
-    return apiKeyData?.organization_id || req.ip || 'anonymous';
+    return apiKeyData?.organization_id || (req.ip ? ipKeyGenerator(req.ip) : 'anonymous');
   },
 });
 

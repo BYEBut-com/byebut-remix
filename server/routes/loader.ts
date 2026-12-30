@@ -169,6 +169,8 @@ import generatorRoutes from './generator.js';
 import { studioRouter } from './studio.js';
 import factcheckKeysRouter from './factcheckKeys.js';
 import factcheckBillingRouter from './factcheckBilling.js';
+import factcheckVerifyRouter from './factcheckVerify.js';
+import uyPublicRouter from './uyPublic.js';
 import factcheckBotRouter from './factcheckBot.js';
 import { surgeonRouter } from './surgeon.js';
 import { previewRouter } from './preview.js';
@@ -245,6 +247,8 @@ import provenanceRoutes from './provenance.js';
 import glyphRoutes from './glyphs.js';
 import marketReportRoutes from './marketReports.js';
 import { custodyRouter, trackRouter } from './custody.js';
+import studio3dRoutes from './studio3d.js';
+import studio3dApiRoutes from './studio-3d-api.js';
 
 export function loadRoutes(app: Express) {
   // HMAC service-to-service: todo request axios que ya lleve x-sidecar-key
@@ -569,7 +573,19 @@ export function loadRoutes(app: Express) {
   apiV1Router.use('/generator', extractJWT(), authenticateUser(), previewRouter);
   apiV1Router.use('/generator', extractJWT(), authenticateUser(), appSecretsRouter);
   apiV1Router.use('/studio', extractJWT(), authenticateUser(), studioRouter);
+  apiV1Router.use('/studio3d', extractJWT(), authenticateUser(), studio3dRoutes);
+  // Studio 3D Public API (S3D-005): JWT requerido + rate limit global /api
+  // (100 req/min). Reusa el pipeline byebut-sculpt de model3dRoutes
+  // (/generate, /models/:id, /render, /status, /setup, /image-to-3d)
+  // más los endpoints propios de studio-3d-api (/parse-prompt, /templates, /textures).
+  apiV1Router.use('/studio-3d', extractJWT(), authenticateUser(), model3dRoutes, studio3dApiRoutes);
   apiV1Router.use('/factcheck-keys', extractJWT(), authenticateUser(), factcheckKeysRouter);
+  // Verify pública same-origin (:8087 factcheck*) — sin JWT: la auth es la
+  // API key de producto que reenvía el proxy. Rutas exactas: /billing/*
+  // sigue cayendo al billing router de abajo.
+  apiV1Router.use('/factcheck', factcheckVerifyRouter);
+  // Indicadores públicos UY (:8087 uy_public) — read-only, sin JWT.
+  apiV1Router.use('/uy', uyPublicRouter);
   apiV1Router.use('/factcheck', extractJWT(), authenticateUser(), factcheckBillingRouter);
   // FactCheck bot (WhatsApp/Telegram) — webhooks públicos: la auth es la
   // firma de Twilio / secret token de Telegram, no JWT. Kill-switch
@@ -634,6 +650,25 @@ export function loadRoutes(app: Express) {
   apiV1Router.use('/casino-limits', casinoLimitsRoutes);
   apiV1Router.use('/verticals', verticalStatusRoutes);
   apiV1Router.use('/verticals/:vertical', verticalSpecificsRoutes);
+  // Vertical Hub genérico (Tier-B) — /dashboard + /items con contrato
+  // title/category/status/value/description sobre vertical_hub_items.
+  // Se monta ANTES de officeMetricsRoutes, verticalSpecificsRoutes y de los
+  // routers dedicados (hospitality/legal/nonprofit/revenue/sales/service):
+  // - officeMetricsRoutes / verticalSpecificsRoutes aplicaban router.use(requireAuth)
+  //   estricto y devolvían 401 antes de llegar al factory (shadowing de auth).
+  // - Los routers dedicados clonados solo exponían el contrato viejo (name/data/revenue).
+  for (const v of TIER_B_VERTICALS) {
+    apiV1Router.use(`/${v}`, createVerticalHubRouter(v));
+  }
+  // Verticales con HubDashboard propio y mismo contrato items — antes
+  // tenían routers clonados con schema viejo (name/data/revenue) que la
+  // UI nunca pudo usar. energy_discovery sigue montado en /energy más
+  // arriba para los endpoints de laboratorio.
+  for (const v of HUB_CONTRACT_VERTICALS) {
+    apiV1Router.use(`/${v}`, createVerticalHubRouter(v));
+  }
+  // Métricas y specifics por vertical (rutas propias: /metrics y /specifics)
+  // Montados DESPUÉS del factory para no shadowear /dashboard ni /items.
   apiV1Router.use('/office', officeMetricsRoutes);
   apiV1Router.use('/office', verticalSpecificsRoutes);
   apiV1Router.use('/retail', officeMetricsRoutes);
@@ -654,22 +689,6 @@ export function loadRoutes(app: Express) {
     'pricing-intelligence',
   ]) {
     apiV1Router.use(`/${v}`, verticalSpecificsRoutes);
-  }
-  // Vertical Hub genérico (Tier-B) — /dashboard + /items con contrato
-  // title/category/status/value/description sobre vertical_hub_items.
-  // Se monta ANTES de los routers dedicados de hospitality/legal/nonprofit/
-  // revenue/sales/service: esos routers clonados solo exponían el contrato
-  // viejo (name/data/revenue) que TierBHubDashboard no entiende — sus items
-  // nunca se pudieron crear desde la UI (POST violaba NOT NULL de `name`).
-  for (const v of TIER_B_VERTICALS) {
-    apiV1Router.use(`/${v}`, createVerticalHubRouter(v));
-  }
-  // Verticales con HubDashboard propio y mismo contrato items — antes
-  // tenían routers clonados con schema viejo (name/data/revenue) que la
-  // UI nunca pudo usar. energy_discovery sigue montado en /energy más
-  // arriba para los endpoints de laboratorio.
-  for (const v of HUB_CONTRACT_VERTICALS) {
-    apiV1Router.use(`/${v}`, createVerticalHubRouter(v));
   }
   // Nuevos verticales (2026-12-01) — dashboards B2B por industria.
   // real-estate/fintech/energy/logistics/manufacturing quedan shadowed por

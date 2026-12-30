@@ -89,6 +89,7 @@ module.exports = {
         ENABLE_INTERNAL_IDE: 'true',
       },
       ...base,
+      max_memory_restart: '2G',
       ...logs('landing'),
     },
     {
@@ -134,6 +135,7 @@ module.exports = {
         ...(SIDECAR_API_KEY ? { SIDECAR_API_KEY } : {}),
       },
       ...base,
+      max_memory_restart: '1G',
       ...logs('api'),
     },
     // PHASE 1 MITIGATION (2026-12-28): Commented out non-critical sidecars to free ~200MB RAM
@@ -155,9 +157,9 @@ module.exports = {
     //     // Express bajo PM2 corre en :3102 (sin esto DRP usaba :3102 y flooded pm2-sidecar-l1.out.log).
     //     EXPRESS_URL: 'http://127.0.0.1:3102',
     //   },
-      ...base,
-      ...logs('sidecar-l1'),
-    },
+    //   ...base,
+    //   ...logs('sidecar-l1'),
+    // },
     {
       name: 'byebut-prediction-sidecar',
       cwd: path.join(ROOT, 'rust-prediction-sidecar'),
@@ -679,6 +681,20 @@ module.exports = {
         ...(SIDECAR_API_KEY ? { SIDECAR_API_KEY } : {}),
       },
       ...logs('prediction-calibration'),
+    },
+    {
+      // Keep-alive datosuruguay.com (Heroku free duerme a los ~30min idle):
+      // los oráculos uy_* y GET /api/v1/uy/indicators fetchean con timeout
+      // 10s y pierden la carrera de wake-up → ping cada 20min.
+      name: 'datosuruguay-warmer',
+      cwd: ROOT,
+      script: 'C:\\Program Files\\nodejs\\node.exe',
+      args: 'scripts/ops/datosuruguay-warmer.mjs',
+      interpreter: 'none',
+      cron_restart: '*/20 * * * *',
+      autorestart: false,
+      env: { ...cleanProxyEnv },
+      ...logs('datosuruguay-warmer'),
     },
     {
       name: 'capability-loop',

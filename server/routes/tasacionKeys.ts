@@ -47,6 +47,62 @@ router.use(requireAuthDevBypass);
 const DEFAULT_MONTHLY_LIMIT = 1000;
 const MAX_MONTHLY_LIMIT = 1_000_000;
 
+function readIdempotencyKey(req: Request): string | null {
+  const hdr = req.headers['idempotency-key'];
+  if (typeof hdr === 'string' && hdr.trim()) return hdr.trim().slice(0, 128);
+  const bodyKey = req.body?.idempotency_key;
+  if (typeof bodyKey === 'string' && bodyKey.trim()) return bodyKey.trim().slice(0, 128);
+  return null;
+}
+
+async function acquireCheckoutIdempotency(
+  scope: string,
+  orgId: string,
+  idempotencyKey: string
+): Promise<
+  | { action: 'acquired' }
+  | { action: 'replay'; response: Record<string, unknown> }
+  | { action: 'in_progress' }
+  | { action: 'unavailable' }
+> {
+  if (typeof supabaseAdmin.rpc !== 'function') return { action: 'unavailable' };
+  const { data, error } = await supabaseAdmin.rpc('checkout_acquire_idempotency_atomic', {
+    p_scope: scope,
+    p_org_id: orgId,
+    p_idempotency_key: idempotencyKey,
+  });
+  if (error || !data) {
+    logger.warn('[TasacionKeys] idempotency acquire RPC failed', { scope, orgId, error });
+    return { action: 'unavailable' };
+  }
+  const obj = data as { action?: string; response?: Record<string, unknown> };
+  if (obj.action === 'replay') return { action: 'replay', response: obj.response ?? {} };
+  if (obj.action === 'in_progress') return { action: 'in_progress' };
+  return { action: 'acquired' };
+}
+
+async function completeCheckoutIdempotency(
+  scope: string,
+  orgId: string,
+  idempotencyKey: string,
+  status: 'completed' | 'failed',
+  externalReference?: string,
+  responseJson?: Record<string, unknown>
+): Promise<void> {
+  if (typeof supabaseAdmin.rpc !== 'function') return;
+  const { error } = await supabaseAdmin.rpc('checkout_complete_idempotency_atomic', {
+    p_scope: scope,
+    p_org_id: orgId,
+    p_idempotency_key: idempotencyKey,
+    p_status: status,
+    p_external_reference: externalReference ?? null,
+    p_response_json: responseJson ?? null,
+  });
+  if (error) {
+    logger.warn('[TasacionKeys] idempotency complete RPC failed', { scope, orgId, error });
+  }
+}
+
 type OrgRole = { id: string; name: string | null; slug: string | null; role: string };
 
 /** Orgs donde el usuario es owner o member owner/admin aceptado. */
@@ -241,18 +297,50 @@ router.post('/checkout', async (req: AuthenticatedRequest, res: Response) => {
       return;
     }
 
-    // Un solo plan API activo por org — evita duplicar suscripciones MP.
+    // Idempotencia persistida con advisory lock por (scope, org_id) si el
+    // cliente envía Idempotency-Key / idempotency_key.
+    const idempotencyKey = readIdempotencyKey(req);
+    let acquiredIdempotency = false;
+    if (idempotencyKey) {
+      const idem = await acquireCheckoutIdempotency(
+        'tasacion_api_checkout',
+        org.id,
+        idempotencyKey
+      );
+      if (idem.action === 'replay') {
+        res.status(200).json({ ...idem.response, idempotent: true });
+        return;
+      }
+      if (idem.action === 'in_progress') {
+        res.status(409).json({
+          error: 'CHECKOUT_IN_PROGRESS',
+          message: 'Ya hay un checkout en curso con esa idempotency_key',
+        });
+        return;
+      }
+      acquiredIdempotency = idem.action === 'acquired';
+    }
+
+    // Un solo plan API activo o pendiente por org — evita duplicar suscripciones MP.
     const { data: activeSub } = await supabaseAdmin
       .from('data_analytics_subscriptions')
       .select('id, status')
       .eq('organization_id', org.id)
       .eq('service_type', 'api')
-      .eq('status', 'active')
+      .in('status', ['active', 'pending'])
       .maybeSingle();
     if (activeSub) {
+      if (acquiredIdempotency && idempotencyKey) {
+        await completeCheckoutIdempotency(
+          'tasacion_api_checkout',
+          org.id,
+          idempotencyKey,
+          'failed'
+        );
+      }
       res.status(409).json({
         error: 'ALREADY_SUBSCRIBED',
-        message: 'La organización ya tiene una suscripción API activa',
+        message: 'La organización ya tiene una suscripción API activa o pendiente',
         subscription_id: activeSub.id,
       });
       return;
@@ -275,6 +363,14 @@ router.post('/checkout', async (req: AuthenticatedRequest, res: Response) => {
       backUrl: `${baseUrl}/tasacion?payment_status=`,
     });
     if (!mpPlan.initPoint) {
+      if (acquiredIdempotency && idempotencyKey) {
+        await completeCheckoutIdempotency(
+          'tasacion_api_checkout',
+          org.id,
+          idempotencyKey,
+          'failed'
+        );
+      }
       res.status(502).json({ error: 'checkout_url_missing' });
       return;
     }
@@ -310,7 +406,7 @@ router.post('/checkout', async (req: AuthenticatedRequest, res: Response) => {
       externalReference,
     });
 
-    res.status(200).json({
+    const responsePayload = {
       success: true,
       checkout_url: mpPlan.initPoint,
       external_reference: externalReference,
@@ -320,7 +416,19 @@ router.post('/checkout', async (req: AuthenticatedRequest, res: Response) => {
         monthly_fee_usd: DATA_PRICING.apiAccess?.monthlyFeeUSD ?? null,
         api_calls_included: DATA_PRICING.apiAccess?.apiCallsIncluded ?? null,
       },
-    });
+    };
+    if (acquiredIdempotency && idempotencyKey) {
+      await completeCheckoutIdempotency(
+        'tasacion_api_checkout',
+        org.id,
+        idempotencyKey,
+        'completed',
+        externalReference,
+        responsePayload
+      );
+    }
+
+    res.status(200).json(responsePayload);
   } catch (error) {
     logger.error('[TasacionKeys] checkout failed', error);
     res.status(500).json({
@@ -489,6 +597,28 @@ router.post('/mediaforge/checkout', async (req: AuthenticatedRequest, res: Respo
       return;
     }
 
+    const idempotencyKey = readIdempotencyKey(req);
+    let acquiredIdempotency = false;
+    if (idempotencyKey) {
+      const idem = await acquireCheckoutIdempotency(
+        'mediaforge_plan_checkout',
+        org.id,
+        idempotencyKey
+      );
+      if (idem.action === 'replay') {
+        res.status(200).json({ ...idem.response, idempotent: true });
+        return;
+      }
+      if (idem.action === 'in_progress') {
+        res.status(409).json({
+          error: 'CHECKOUT_IN_PROGRESS',
+          message: 'Ya hay un checkout en curso con esa idempotency_key',
+        });
+        return;
+      }
+      acquiredIdempotency = idem.action === 'acquired';
+    }
+
     // Una sola suscripción MediaForge viva por org (pending o active).
     const { data: existing } = await supabaseAdmin
       .from('subscriptions')
@@ -499,6 +629,14 @@ router.post('/mediaforge/checkout', async (req: AuthenticatedRequest, res: Respo
       .limit(1)
       .maybeSingle();
     if (existing) {
+      if (acquiredIdempotency && idempotencyKey) {
+        await completeCheckoutIdempotency(
+          'mediaforge_plan_checkout',
+          org.id,
+          idempotencyKey,
+          'failed'
+        );
+      }
       res.status(409).json({
         error: 'ALREADY_SUBSCRIBED',
         message: 'La organización ya tiene una suscripción MediaForge vigente',
@@ -518,6 +656,14 @@ router.post('/mediaforge/checkout', async (req: AuthenticatedRequest, res: Respo
       backUrl: `${baseUrl}/dashboard/api?payment_status=`,
     });
     if (!mpPlan.initPoint) {
+      if (acquiredIdempotency && idempotencyKey) {
+        await completeCheckoutIdempotency(
+          'mediaforge_plan_checkout',
+          org.id,
+          idempotencyKey,
+          'failed'
+        );
+      }
       res.status(502).json({ error: 'checkout_url_missing' });
       return;
     }
@@ -553,7 +699,7 @@ router.post('/mediaforge/checkout', async (req: AuthenticatedRequest, res: Respo
       externalReference,
     });
 
-    res.status(200).json({
+    const responsePayload = {
       success: true,
       checkout_url: mpPlan.initPoint,
       external_reference: externalReference,
@@ -564,7 +710,19 @@ router.post('/mediaforge/checkout', async (req: AuthenticatedRequest, res: Respo
         monthly_credits: planCfg?.monthlyCredits ?? null,
         description: planCfg?.description ?? null,
       },
-    });
+    };
+    if (acquiredIdempotency && idempotencyKey) {
+      await completeCheckoutIdempotency(
+        'mediaforge_plan_checkout',
+        org.id,
+        idempotencyKey,
+        'completed',
+        externalReference,
+        responsePayload
+      );
+    }
+
+    res.status(200).json(responsePayload);
   } catch (error) {
     logger.error('[TasacionKeys] mediaforge checkout failed', error);
     res.status(500).json({

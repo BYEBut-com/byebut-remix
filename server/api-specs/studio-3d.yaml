@@ -1,0 +1,344 @@
+openapi: 3.0.3
+info:
+  title: ByeBut Studio 3D API
+  description: |
+    API autenticada para generación programática de modelos 3D con el motor
+    byebut-sculpt. Cubre generación desde lenguaje natural o spec Pipe,
+    catálogo de templates paramétricos, presets de material PBR y descarga
+    de modelos generados.
+
+    - Autenticación: JWT Bearer (extractJWT + authenticateUser).
+    - Rate limit: 100 req/min por IP (generalRateLimiter global de /api).
+    - Motores: byebut-sculpt (binario local) para specs; relief CPU para image-to-3d.
+  version: 1.0.0
+  contact:
+    name: ByeBut
+    url: https://byebut.com
+servers:
+  - url: /api/v1/studio-3d
+    description: API autenticada de Studio 3D
+
+security:
+  - bearerAuth: []
+
+paths:
+  /parse-prompt:
+    post:
+      summary: Compilar prompt en lenguaje natural a spec byebut-sculpt
+      description: Dry-run del compilador determinista NL → spec Pipe. No genera el modelo; usar el `spec` devuelto en POST /generate.
+      operationId: parsePrompt
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [prompt]
+              properties:
+                prompt:
+                  type: string
+                  minLength: 1
+                  maxLength: 2000
+                  example: una mesa de madera de 80 cm
+      responses:
+        '200':
+          description: Spec compilado
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean }
+                  spec: { type: string, description: Script byebut-sculpt Pipe }
+                  shape: { type: string }
+                  sizeMm: { type: number, nullable: true }
+                  unit: { type: string, enum: [mm] }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '422':
+          description: Prompt no interpretado
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+
+  /templates:
+    get:
+      summary: Listar templates paramétricos de modelos
+      description: Catálogo de specs Pipe con placeholders {{param}}. Sustituir y enviar a POST /generate.
+      operationId: listTemplates
+      responses:
+        '200':
+          description: Lista de templates
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean }
+                  count: { type: integer }
+                  templates:
+                    type: array
+                    items: { $ref: '#/components/schemas/Template' }
+                  usage: { type: string }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+
+  /textures:
+    get:
+      summary: Listar presets de material PBR
+      description: Espejo del catálogo del editor (SidebarTextures). Categorías y valores metallic/roughness listos para aplicar a sceneObjects.
+      operationId: listTextures
+      responses:
+        '200':
+          description: Presets de material
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean }
+                  count: { type: integer }
+                  categories: { type: array, items: { type: string } }
+                  presets:
+                    type: array
+                    items: { $ref: '#/components/schemas/TexturePreset' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+
+  /generate:
+    post:
+      summary: Generar modelo 3D (spec o prompt → GLB/STL/STEP/OBJ)
+      description: |
+        Genera un modelo con byebut-sculpt. Acepta `spec` Pipe explícita o
+        `prompt` en lenguaje natural (compilador determinista + fallback LLM
+        si SCULPT_LLM_FALLBACK no está off). El resultado se guarda por hash
+        sha256 (12 chars) con TTL de 24h.
+      operationId: generateModel
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                spec: { type: string, maxLength: 50000, description: Script Pipe explícito (alternativa a prompt) }
+                prompt: { type: string, maxLength: 2000, description: Prompt NL (alternativa a spec) }
+                unit: { type: string, enum: [mm, cm, m, in, ft], default: mm }
+                format: { type: string, enum: [glb, stl, step, obj], default: glb }
+                render: { type: boolean, default: false, description: Generar preview PNG }
+                renderView: { type: string, enum: [iso, front, top, quad], default: iso }
+      responses:
+        '200':
+          description: Modelo generado
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean }
+                  modelId: { type: string }
+                  format: { type: string }
+                  unit: { type: string }
+                  renderTime: { type: number }
+                  glbUrl: { type: string }
+                  pngPreviewUrl: { type: string, nullable: true }
+                  bytes: { type: integer }
+                  verification: { type: object }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '413': { $ref: '#/components/responses/BadRequest' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+
+  /models/{modelId}:
+    get:
+      summary: Descargar modelo generado
+      description: Sirve el archivo desde el storage local de modelos (hash sha256-12 o UUID de image-to-3d, extensión opcional).
+      operationId: getModel
+      parameters:
+        - name: modelId
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: '^([a-f0-9]{12}|[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12})(-preview)?(\.(glb|stl|step|obj|png))?$'
+          example: a1b2c3d4e5f6.glb
+      responses:
+        '200':
+          description: Archivo del modelo
+          content:
+            model/gltf-binary: {}
+            model/stl: {}
+            application/step: {}
+            model/obj: {}
+            image/png: {}
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+
+  /render:
+    post:
+      summary: Renderizar preview PNG de un spec
+      operationId: renderPreview
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [spec]
+              properties:
+                spec: { type: string, maxLength: 50000 }
+                unit: { type: string, enum: [mm, cm, m, in, ft], default: mm }
+                view: { type: string, enum: [iso, front, top, quad], default: iso }
+      responses:
+        '200':
+          description: PNG del preview
+          content:
+            image/png: {}
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+
+  /status:
+    get:
+      summary: Estado del motor byebut-sculpt
+      operationId: engineStatus
+      responses:
+        '200':
+          description: Disponibilidad del engine
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  available: { type: boolean }
+                  engine: { type: string }
+                  supportedFormats: { type: array, items: { type: string } }
+                  supportedUnits: { type: array, items: { type: string } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+
+  /setup:
+    get:
+      summary: Guía de instalación de byebut-sculpt
+      operationId: setupGuide
+      responses:
+        '200': { description: Guía de setup }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+
+  /image-to-3d:
+    post:
+      summary: Imagen → relieve 3D (CPU local)
+      description: Convierte PNG/JPG base64 a STL/OBJ macizo (relieve). Motor local, sin GPU.
+      operationId: imageTo3d
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [imageBase64]
+              properties:
+                imageBase64: { type: string }
+                format: { type: string, enum: [stl, obj], default: stl }
+                widthMm: { type: number, default: 80, minimum: 10, maximum: 300 }
+                maxHeightMm: { type: number, default: 8, minimum: 1, maximum: 50 }
+                baseMm: { type: number, default: 2, minimum: 0.5, maximum: 20 }
+                res: { type: integer, default: 96, minimum: 16, maximum: 256 }
+                invert: { type: boolean, default: false }
+      responses:
+        '200': { description: Modelo generado }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    Template:
+      type: object
+      properties:
+        id: { type: string }
+        name: { type: string }
+        category: { type: string, enum: [primitive, arquitectura, mecanico, texto] }
+        description: { type: string }
+        params:
+          type: array
+          items:
+            type: object
+            properties:
+              name: { type: string }
+              type: { type: string, enum: [number, string] }
+              default: {}
+              min: { type: number }
+              max: { type: number }
+              unit: { type: string }
+        spec:
+          type: string
+          description: "Template Pipe con placeholders {{param}}"
+    TexturePreset:
+      type: object
+      properties:
+        id: { type: string }
+        category: { type: string }
+        name: { type: string }
+        preview: { type: string, description: Color hex }
+        material:
+          type: object
+          properties:
+            color: { type: string }
+            metallic: { type: number }
+            roughness: { type: number }
+            opacity: { type: number }
+    Error:
+      type: object
+      properties:
+        error: { type: string }
+        error_code: { type: string }
+        hint: { type: string }
+  responses:
+    BadRequest:
+      description: Request inválido
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    Unauthorized:
+      description: JWT faltante o inválido
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    NotFound:
+      description: Recurso no encontrado
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    Unprocessable:
+      description: Prompt/spec no procesable
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    RateLimited:
+      description: Rate limit excedido (100 req/min)
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    Unavailable:
+      description: Motor byebut-sculpt no disponible
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    ServerError:
+      description: Error interno
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }

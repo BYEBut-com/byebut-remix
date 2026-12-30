@@ -57,6 +57,7 @@ const USER_RATE_WINDOW_MS = 60 * 1000; // 1 minute
 type RateLimitStore = RedisStore | undefined;
 
 const redisUrl = process.env[REDIS_ENV_VAR];
+const disableRedisStore = process.env.RATE_LIMIT_DISABLE_REDIS === 'true';
 
 // Circuit breaker: si Redis falla N veces seguidas, se abre el circuito y los
 // comandos fallan instantáneo durante COOLSelections — evita que cada request
@@ -78,7 +79,7 @@ function getRateLimitRedis(): Redis {
 }
 
 function createRedisStore(prefix: string): RateLimitStore {
-  if (!redisUrl) {
+  if (!redisUrl || disableRedisStore) {
     return undefined;
   }
 
@@ -119,12 +120,16 @@ function createRedisStore(prefix: string): RateLimitStore {
   });
 }
 
-if (redisUrl) {
+if (redisUrl && !disableRedisStore) {
   // Sin warm-up en module-load: conectar acá (durante la compilación tsx)
   // colgaba el connect() para siempre. La conexión se abre lazy en el primer
   // request, cuando el event loop ya está libre — mismo patrón que RedisCache.
   console.log(
     '[RateLimit] ✅ RedisStore initialized (ioredis canonical client, distributed rate limiting enabled)'
+  );
+} else if (disableRedisStore) {
+  console.log(
+    '[RateLimit] ℹ️ RATE_LIMIT_DISABLE_REDIS=true — using in-memory store for rate limiting.'
   );
 } else {
   emitServiceWarning(

@@ -792,6 +792,31 @@ router.post('/state/sync', async (req: Request, res: Response) => {
   await proxyToSidecar('/api/v1/predictions/state/sync', req, res, 'POST');
 });
 
+// ============ NICHE PROBE (scraping on-demand + forecast verificable) ============
+// Scope propio /api/v1/niche/* en el sidecar :8087. `assess` fetchea la
+// fuente en vivo (timeout interno 12s) y extrae una serie numérica —
+// timeout amplio para devolver el 200 honesto con status propio.
+// Body: {connector_id?|url?|niche?, param?, metric?, unit?, domain?,
+//        horizon_days?, learn?}
+router.post('/niche/assess', async (req: Request, res: Response) => {
+  await proxyToSidecar('/api/v1/niche/assess', req, res, 'POST', 25000);
+});
+
+// GET /api/v1/predictions/niche/connectors — catálogo de nichos curados.
+router.get('/niche/connectors', async (req: Request, res: Response) => {
+  await proxyToSidecar('/api/v1/niche/connectors', req, res);
+});
+
+// GET /api/v1/predictions/niche/pending — pendientes del modo learn.
+router.get('/niche/pending', async (req: Request, res: Response) => {
+  await proxyToSidecar('/api/v1/niche/pending', req, res);
+});
+
+// GET /api/v1/predictions/niche/status — salud del probe.
+router.get('/niche/status', async (req: Request, res: Response) => {
+  await proxyToSidecar('/api/v1/niche/status', req, res);
+});
+
 // POST /api/v1/predictions/analyze — análisis genérico.
 router.post('/analyze', async (req: Request, res: Response) => {
   await proxyToSidecar('/api/v1/predictions/analyze', req, res, 'POST');

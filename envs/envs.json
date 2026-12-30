@@ -2826,6 +2826,20 @@
       "notes": "Leída por rust-llm-sidecar/src/remote.rs como SAMBANOVA_API_KEY (env_prefix SAMBANOVA del provider 'sambanova'). Declarada 2026-11-29."
     },
     {
+      "key": "SCULPT_LLM_FALLBACK",
+      "kind": "config",
+      "targets": ["local-root", "railway-backend"],
+      "consumers": ["server"],
+      "notes": "Kill-switch del fallback LLM de specs Sculpt 3D; 'off' lo desactiva (default: activo). server/routes/model3d-generation.ts. Declarada 2026-12-30."
+    },
+    {
+      "key": "SCULPT_LLM_MODEL",
+      "kind": "config",
+      "targets": ["local-root", "railway-backend"],
+      "consumers": ["server"],
+      "notes": "Modelo LLM para generar specs .vzs de Studio 3D; default 'gemini-flash-lite-latest'. server/routes/model3d-generation.ts. Declarada 2026-12-30."
+    },
+    {
       "key": "SEARCH_CACHE_DB_PATH",
       "kind": "system",
       "targets": ["local-root"],

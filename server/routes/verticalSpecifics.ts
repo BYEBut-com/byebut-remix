@@ -13,7 +13,25 @@ const router = express.Router();
 router.use(requireAuth);
 
 async function resolveOrgId(userId: string, orgIdParam?: string): Promise<string | null> {
-  if (orgIdParam) return orgIdParam;
+  if (orgIdParam) {
+    // Real org-scoping: verify the authenticated user is a member or owner of orgIdParam
+    const { data: membership } = await supabaseAdmin
+      .from('organization_members')
+      .select('org_id')
+      .eq('org_id', orgIdParam)
+      .eq('user_id', userId)
+      .limit(1)
+      .maybeSingle();
+    if (membership?.org_id) return membership.org_id;
+    const { data: owned } = await supabaseAdmin
+      .from('organizations')
+      .select('id')
+      .eq('id', orgIdParam)
+      .eq('owner_user_id', userId)
+      .limit(1)
+      .maybeSingle();
+    return owned?.id ?? null;
+  }
   const { data: membership } = await supabaseAdmin
     .from('organization_members')
     .select('org_id')
@@ -169,6 +187,187 @@ router.get(
       return;
     }
     res.json({ ...data, organizationId: orgId });
+  })
+);
+
+const VALID_STORE_STATUSES = new Set(['active', 'inactive', 'archived']);
+const VALID_SALE_CHANNELS = new Set(['pos', 'online', 'phone', 'wholesale']);
+
+function isRetailRequest(req: Request): boolean {
+  return req.baseUrl.split('/').filter(Boolean).pop() === 'retail';
+}
+
+router.post(
+  '/specifics/stores',
+  asyncHandler(async (req: Request, res: Response) => {
+    if (!isRetailRequest(req)) {
+      res.status(404).json({ error: 'Escritura de specifics solo habilitada para retail' });
+      return;
+    }
+    const orgIdParam =
+      (req.body?.organization_id as string | undefined) ||
+      (req.query.organization_id as string | undefined);
+    const orgId = await resolveOrgId(req.user!.id, orgIdParam);
+    if (!orgId) {
+      res
+        .status(403)
+        .json({ error: 'Sin organización válida o sin permisos sobre la organización' });
+      return;
+    }
+    const name = typeof req.body?.name === 'string' ? req.body.name.trim() : '';
+    const city = typeof req.body?.city === 'string' ? req.body.city.trim() || null : null;
+    const status = typeof req.body?.status === 'string' ? req.body.status.trim() : 'active';
+    if (!name || name.length > 120) {
+      res.status(400).json({ error: 'name es requerido (1-120 caracteres)' });
+      return;
+    }
+    if (!VALID_STORE_STATUSES.has(status)) {
+      res.status(400).json({ error: 'status inválido (active | inactive | archived)' });
+      return;
+    }
+    const { data: store, error } = await supabaseAdmin
+      .from('retail_stores')
+      .insert({ org_id: orgId, name, city, status })
+      .select('id, org_id, name, city, status, created_at')
+      .single();
+    if (tableMissing(error)) {
+      res.status(503).json({ error: 'Tabla retail_stores pendiente de migración' });
+      return;
+    }
+    if (error) throw error;
+    res.status(201).json({ store });
+  })
+);
+
+router.patch(
+  '/specifics/stores/:id',
+  asyncHandler(async (req: Request, res: Response) => {
+    if (!isRetailRequest(req)) {
+      res.status(404).json({ error: 'Escritura de specifics solo habilitada para retail' });
+      return;
+    }
+    const orgIdParam =
+      (req.body?.organization_id as string | undefined) ||
+      (req.query.organization_id as string | undefined);
+    const orgId = await resolveOrgId(req.user!.id, orgIdParam);
+    if (!orgId) {
+      res
+        .status(403)
+        .json({ error: 'Sin organización válida o sin permisos sobre la organización' });
+      return;
+    }
+    const updates: Record<string, any> = {};
+    if (req.body?.name !== undefined) {
+      const name = typeof req.body.name === 'string' ? req.body.name.trim() : '';
+      if (!name || name.length > 120) {
+        res.status(400).json({ error: 'name inválido (1-120 caracteres)' });
+        return;
+      }
+      updates.name = name;
+    }
+    if (req.body?.city !== undefined) {
+      updates.city = typeof req.body.city === 'string' ? req.body.city.trim() || null : null;
+    }
+    if (req.body?.status !== undefined) {
+      const status = typeof req.body.status === 'string' ? req.body.status.trim() : '';
+      if (!VALID_STORE_STATUSES.has(status)) {
+        res.status(400).json({ error: 'status inválido (active | inactive | archived)' });
+        return;
+      }
+      updates.status = status;
+    }
+    if (Object.keys(updates).length === 0) {
+      res.status(400).json({ error: 'No hay campos válidos para actualizar' });
+      return;
+    }
+    const { data: store, error } = await supabaseAdmin
+      .from('retail_stores')
+      .update(updates)
+      .eq('id', req.params.id)
+      .eq('org_id', orgId)
+      .select('id, org_id, name, city, status, created_at')
+      .maybeSingle();
+    if (tableMissing(error)) {
+      res.status(503).json({ error: 'Tabla retail_stores pendiente de migración' });
+      return;
+    }
+    if (error) throw error;
+    if (!store) {
+      res.status(404).json({ error: 'Tienda no encontrada en esta organización' });
+      return;
+    }
+    res.json({ store });
+  })
+);
+
+router.post(
+  '/specifics/sales',
+  asyncHandler(async (req: Request, res: Response) => {
+    if (!isRetailRequest(req)) {
+      res.status(404).json({ error: 'Escritura de specifics solo habilitada para retail' });
+      return;
+    }
+    const orgIdParam =
+      (req.body?.organization_id as string | undefined) ||
+      (req.query.organization_id as string | undefined);
+    const orgId = await resolveOrgId(req.user!.id, orgIdParam);
+    if (!orgId) {
+      res
+        .status(403)
+        .json({ error: 'Sin organización válida o sin permisos sobre la organización' });
+      return;
+    }
+    const storeId = typeof req.body?.store_id === 'string' ? req.body.store_id.trim() : '';
+    const amount = Number(req.body?.amount);
+    const itemsCount = req.body?.items_count === undefined ? 1 : Number(req.body.items_count);
+    const channel = typeof req.body?.channel === 'string' ? req.body.channel.trim() : 'pos';
+    if (!storeId) {
+      res.status(400).json({ error: 'store_id es requerido' });
+      return;
+    }
+    if (!Number.isFinite(amount) || amount < 0) {
+      res.status(400).json({ error: 'amount debe ser un número >= 0' });
+      return;
+    }
+    if (!Number.isInteger(itemsCount) || itemsCount < 0) {
+      res.status(400).json({ error: 'items_count debe ser un entero >= 0' });
+      return;
+    }
+    if (!VALID_SALE_CHANNELS.has(channel)) {
+      res.status(400).json({ error: 'channel inválido (pos | online | phone | wholesale)' });
+      return;
+    }
+    // Verify store belongs to the authenticated user's org
+    const { data: store, error: storeErr } = await supabaseAdmin
+      .from('retail_stores')
+      .select('id')
+      .eq('id', storeId)
+      .eq('org_id', orgId)
+      .maybeSingle();
+    if (tableMissing(storeErr)) {
+      res.status(503).json({ error: 'Tabla retail_stores pendiente de migración' });
+      return;
+    }
+    if (storeErr) throw storeErr;
+    if (!store) {
+      res.status(404).json({ error: 'Tienda no encontrada en esta organización' });
+      return;
+    }
+    const soldAt =
+      typeof req.body?.sold_at === 'string' && !Number.isNaN(Date.parse(req.body.sold_at))
+        ? new Date(req.body.sold_at).toISOString()
+        : new Date().toISOString();
+    const { data: sale, error } = await supabaseAdmin
+      .from('retail_sales')
+      .insert({ store_id: storeId, amount, items_count: itemsCount, channel, sold_at: soldAt })
+      .select('id, store_id, amount, items_count, channel, sold_at, created_at')
+      .single();
+    if (tableMissing(error)) {
+      res.status(503).json({ error: 'Tabla retail_sales pendiente de migración' });
+      return;
+    }
+    if (error) throw error;
+    res.status(201).json({ sale });
   })
 );
 

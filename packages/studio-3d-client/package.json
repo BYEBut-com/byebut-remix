@@ -1,0 +1,39 @@
+{
+  "name": "@byebut/studio-3d-client",
+  "version": "0.1.0",
+  "description": "Typed TypeScript client for the ByeBut Studio 3D public API (/api/v1/studio-3d/*)",
+  "type": "module",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "require": "./dist/index.js",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "tsc",
+    "type-check": "tsc --noEmit"
+  },
+  "dependencies": {
+    "zod": "^4.4.3"
+  },
+  "devDependencies": {
+    "typescript": ">=5.8.2 <6"
+  },
+  "keywords": [
+    "byebut",
+    "studio-3d",
+    "cad",
+    "3d-models",
+    "byebut-sculpt"
+  ],
+  "license": "UNLICENSED",
+  "private": true
+}

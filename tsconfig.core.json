@@ -9,6 +9,7 @@
     "noPropertyAccessFromIndexSignature": false
   },
   "include": [
+    "packages/contracts/src/**/*.ts",
     "server/**/*.d.ts",
     "server/**/*.ts",
     "api/**/*.d.ts",
