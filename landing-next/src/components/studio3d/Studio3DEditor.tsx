@@ -83,8 +83,7 @@ export function Studio3DEditor({ initialModelUrl, onExport }: Studio3DEditorProp
 
       if (!res.ok) {
         const errBody = await res.json().catch(() => ({}));
-        const message =
-          errBody.error || errBody.message || `Error ${res.status} al exportar`;
+        const message = errBody.error || errBody.message || `Error ${res.status} al exportar`;
         setExportError(message);
         console.error('Error al exportar:', res.status, errBody);
         return;
@@ -112,7 +111,7 @@ export function Studio3DEditor({ initialModelUrl, onExport }: Studio3DEditorProp
   };
 
   return (
-    <div className="min-h-screen bg-[#0B0F19] text-slate-100 flex flex-col">
+    <div className="h-screen bg-[#0B0F19] text-slate-100 flex flex-col overflow-hidden">
       {/* Top Bar */}
       <header className="border-b border-slate-800/70 px-4 py-3 flex items-center justify-between bg-slate-900/40 backdrop-blur-sm sticky top-0 z-40">
         {/* Left side */}
@@ -211,10 +210,25 @@ export function Studio3DEditor({ initialModelUrl, onExport }: Studio3DEditorProp
       </header>
 
       {/* Main workspace */}
-      <div className="flex-1 grid gap-1 p-2" style={{ gridTemplateColumns: leftSidebarOpen ? '280px 1fr' : '1fr', gridTemplateRows: 'auto 1fr auto' }}>
+      <div
+        className="flex-1 min-h-0 grid gap-1 p-2"
+        style={{
+          gridTemplateColumns: [
+            leftSidebarOpen ? '280px' : null,
+            'minmax(0, 1fr)',
+            rightSidebarOpen ? '320px' : null,
+          ]
+            .filter(Boolean)
+            .join(' '),
+          gridTemplateRows: 'minmax(0, 1fr) auto',
+        }}
+      >
         {/* Left Sidebar */}
         {leftSidebarOpen && (
-          <div className="row-span-2 col-start-1 flex flex-col gap-2 overflow-hidden">
+          <div
+            className="flex flex-col gap-2 overflow-hidden min-h-0 min-w-0"
+            style={{ gridColumn: 1, gridRow: 1 }}
+          >
             {/* Tabs */}
             <div className="flex gap-1 px-1">
               <button
@@ -248,7 +262,13 @@ export function Studio3DEditor({ initialModelUrl, onExport }: Studio3DEditorProp
         )}
 
         {/* Center Viewport */}
-        <div className={`flex flex-col gap-2 overflow-hidden ${leftSidebarOpen ? 'col-start-2' : 'col-start-1'}`}>
+        <div
+          className="flex flex-col gap-2 overflow-hidden min-h-0 min-w-0"
+          style={{
+            gridColumn: leftSidebarOpen ? 2 : 1,
+            gridRow: 1,
+          }}
+        >
           {/* Toolbar */}
           <div className="flex flex-wrap items-center gap-2 px-3 py-2 rounded-lg border border-slate-800/60 bg-slate-900/40">
             <button
@@ -288,12 +308,9 @@ export function Studio3DEditor({ initialModelUrl, onExport }: Studio3DEditorProp
           </div>
 
           {/* Viewport */}
-          <div className="flex-1 rounded-lg border border-slate-800/60 bg-slate-950/40 overflow-hidden flex items-center justify-center">
+          <div className="flex-1 min-h-0 rounded-lg border border-slate-800/60 bg-slate-950/40 overflow-hidden flex items-center justify-center">
             {initialModelUrl ? (
-              <StudioModelViewport
-                url={initialModelUrl}
-                className="w-full h-full"
-              />
+              <StudioModelViewport url={initialModelUrl} className="w-full h-full" />
             ) : (
               <div className="text-center">
                 <Grid3X3 size={48} className="mx-auto mb-4 text-slate-500 opacity-50" />
@@ -305,13 +322,19 @@ export function Studio3DEditor({ initialModelUrl, onExport }: Studio3DEditorProp
 
         {/* Right Sidebar */}
         {rightSidebarOpen && (
-          <div className="col-start-2 row-start-1 w-80 flex flex-col gap-2 overflow-hidden">
+          <div
+            className="flex flex-col gap-2 overflow-hidden min-h-0 min-w-0"
+            style={{ gridColumn: '-2 / -1', gridRow: 1 }}
+          >
             <Inspector />
           </div>
         )}
 
         {/* Bottom Panel */}
-        <div className={`col-start-2 row-start-3 flex flex-col gap-2 h-56 ${rightSidebarOpen ? '' : ''}`}>
+        <div
+          className="flex flex-col gap-2 h-56 min-h-0 min-w-0"
+          style={{ gridColumn: `${leftSidebarOpen ? 2 : 1} / -1`, gridRow: 2 }}
+        >
           {/* Tabs */}
           <div className="flex gap-1 px-1">
             <button
@@ -357,18 +380,10 @@ export function Studio3DEditor({ initialModelUrl, onExport }: Studio3DEditorProp
       />
 
       {/* Settings Modal */}
-      <SettingsModal
-        open={settingsModalOpen}
-        onOpenChange={setSettingsModalOpen}
-      />
+      <SettingsModal open={settingsModalOpen} onOpenChange={setSettingsModalOpen} />
 
       {/* Hidden file input */}
-      <input
-        ref={fileInputRef}
-        type="file"
-        accept=".glb,.stl,.obj,.step,.dxf"
-        className="hidden"
-      />
+      <input ref={fileInputRef} type="file" accept=".glb,.stl,.obj,.step,.dxf" className="hidden" />
     </div>
   );
 }

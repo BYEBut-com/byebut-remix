@@ -52,14 +52,14 @@ export function OrgVerticalDashboard({ verticalLabel }: { verticalLabel: string 
   if (state === 'loading') {
     return (
       <div className="flex items-center justify-center py-16">
-        <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-cyan-500" />
+        <div className="animate-spin motion-reduce:animate-none rounded-full h-10 w-10 border-b-2 border-[#059669]" />
       </div>
     );
   }
 
   if (state === 'error') {
     return (
-      <div className="p-6 rounded-2xl bg-[#151B2E] border border-white/[0.08] text-center">
+      <div className="p-6 rounded-2xl bg-[var(--bb-bg-surface,#111827)] border border-[var(--bb-border-subtle,#1F2937)] text-center">
         <p className="text-sm text-slate-400">
           No se pudo verificar el estado de tu organización. Intentá de nuevo en unos segundos.
         </p>
@@ -69,8 +69,8 @@ export function OrgVerticalDashboard({ verticalLabel }: { verticalLabel: string 
 
   if (state === 'no-org' || !orgId) {
     return (
-      <div className="p-8 rounded-3xl bg-[#151B2E] border border-white/[0.08] text-center space-y-3">
-        <Building2 className="w-10 h-10 text-cyan-400 mx-auto" />
+      <div className="p-8 rounded-3xl bg-[var(--bb-bg-surface,#111827)] border border-[var(--bb-border-subtle,#1F2937)] text-center space-y-3">
+        <Building2 className="w-10 h-10 text-[#0d9488] mx-auto" />
         <h2 className="text-lg font-semibold text-white">
           Vinculá tu organización para ver métricas reales
         </h2>
@@ -80,7 +80,7 @@ export function OrgVerticalDashboard({ verticalLabel }: { verticalLabel: string 
         </p>
         <a
           href="/onboarding/enterprise"
-          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-cyan-500 text-slate-950 text-sm font-semibold hover:bg-cyan-400 transition-colors"
+          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#f97316] text-white text-sm font-semibold hover:bg-orange-600 transition-colors duration-[180ms] motion-reduce:transition-none"
         >
           Configurar organización
         </a>

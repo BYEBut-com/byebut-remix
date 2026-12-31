@@ -274,7 +274,7 @@ export function WidgetGrid({ initialWidgets = [], onLayoutChange, accountId }: W
     <div className="space-y-4">
       {/* Grid */}
       {visible.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-white/[0.1] bg-[#0D1117]/60 px-6 py-10 text-center">
+        <div className="rounded-xl border border-dashed border-[var(--bb-border-subtle,#1F2937)] bg-[var(--bb-bg-surface,#111827)]/60 px-6 py-10 text-center">
           <p className="text-sm text-slate-400 mb-1">No hay widgets activos.</p>
           <p className="text-xs text-slate-500">
             Agregá uno desde el botón de abajo o restaurá el diseño por defecto.
@@ -291,9 +291,9 @@ export function WidgetGrid({ initialWidgets = [], onLayoutChange, accountId }: W
               onDrop={(e) => onDrop(e, widget.id)}
               onDragEnd={onDragEnd}
               className={[
-                'rounded-lg transition-all',
+                'rounded-lg transition-all duration-[180ms] motion-reduce:transition-none',
                 dragOverId === widget.id
-                  ? 'ring-2 ring-emerald-500 ring-offset-2 ring-offset-[#0B0F19]'
+                  ? 'ring-2 ring-[#059669] ring-offset-2 ring-offset-[var(--bb-bg-canvas,#090D16)]'
                   : '',
               ].join(' ')}
             >
@@ -360,7 +360,7 @@ export function WidgetGrid({ initialWidgets = [], onLayoutChange, accountId }: W
             id="add-widget-panel"
             role="dialog"
             aria-label="Agregar un widget"
-            className="absolute left-0 top-full mt-2 z-20 w-64 rounded-lg border border-white/[0.1] bg-[#151B2E] shadow-lg p-3 space-y-1"
+            className="absolute left-0 top-full mt-2 z-20 w-64 rounded-lg border border-[var(--bb-border-subtle,#1F2937)] bg-[var(--bb-bg-surface,#111827)] shadow-lg p-3 space-y-1"
           >
             {availableToAdd.length === 0 ? (
               <p className="text-sm text-slate-400 px-2 py-1">

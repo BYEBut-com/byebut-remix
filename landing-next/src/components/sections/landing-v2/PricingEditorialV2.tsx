@@ -11,6 +11,7 @@
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { ArrowRight, Check } from 'lucide-react';
+import { InfoHint } from '@/components/ui/InfoHint';
 import type { Segment } from '@/lib/segments';
 import { FAMILY_PRICING } from '@/lib/pricing';
 import {
@@ -86,46 +87,63 @@ export function PricingEditorialV2({ segment = null }: PricingEditorialV2Props) 
 
           {audience === 'families' && (
             <div className="flex flex-wrap items-center justify-center gap-3">
-              <div
-                role="tablist"
-                aria-label="Ciclo de facturación"
-                className="inline-flex items-center rounded-full border border-[#DDD6C8] bg-[#EFEBE2] p-1"
-              >
-                {(['monthly', 'annual'] as const).map((c) => (
-                  <button
-                    key={c}
-                    type="button"
-                    role="tab"
-                    aria-selected={cycle === c}
-                    onClick={() => setCycle(c)}
-                    className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors ${
-                      cycle === c
-                        ? 'bg-[#E8451E] text-[#FAF8F4]'
-                        : 'text-[#5C564D] hover:text-[#141210]'
-                    }`}
-                  >
-                    {c === 'monthly'
-                      ? 'Mensual'
-                      : `Anual −${FAMILY_PRICING.premium.annualSavingsPct ?? 0}%`}
-                  </button>
-                ))}
+              <div className="inline-flex items-center gap-1.5">
+                <div
+                  role="tablist"
+                  aria-label="Ciclo de facturación"
+                  className="inline-flex items-center rounded-full border border-[#DDD6C8] bg-[#EFEBE2] p-1"
+                >
+                  {(['monthly', 'annual'] as const).map((c) => (
+                    <button
+                      key={c}
+                      type="button"
+                      role="tab"
+                      aria-selected={cycle === c}
+                      onClick={() => setCycle(c)}
+                      className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+                        cycle === c
+                          ? 'bg-[#E8451E] text-[#FAF8F4]'
+                          : 'text-[#5C564D] hover:text-[#141210]'
+                      }`}
+                    >
+                      {c === 'monthly'
+                        ? 'Mensual'
+                        : `Anual −${FAMILY_PRICING.premium.annualSavingsPct ?? 0}%`}
+                    </button>
+                  ))}
+                </div>
+                <InfoHint label="¿Cómo funciona el ciclo anual?" title="Facturación flexible">
+                  Pagás una vez al año con el descuento mostrado. Podés cancelar la renovación en
+                  cualquier momento desde tu panel.
+                </InfoHint>
               </div>
 
-              <div className="inline-flex items-center rounded-full border border-[#DDD6C8] bg-[#EFEBE2] p-1">
-                {(['USD', 'UYU'] as CurrencyCode[]).map((c) => (
-                  <button
-                    key={c}
-                    type="button"
-                    onClick={() => setCurrency(c)}
-                    className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors ${
-                      currency === c
-                        ? 'bg-[#141210] text-[#F6F3EC]'
-                        : 'text-[#5C564D] hover:text-[#141210]'
-                    }`}
-                  >
-                    {c}
-                  </button>
-                ))}
+              <div className="inline-flex items-center gap-1.5">
+                <div className="inline-flex items-center rounded-full border border-[#DDD6C8] bg-[#EFEBE2] p-1">
+                  {(['USD', 'UYU'] as CurrencyCode[]).map((c) => (
+                    <button
+                      key={c}
+                      type="button"
+                      onClick={() => setCurrency(c)}
+                      className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+                        currency === c
+                          ? 'bg-[#141210] text-[#F6F3EC]'
+                          : 'text-[#5C564D] hover:text-[#141210]'
+                      }`}
+                    >
+                      {c}
+                    </button>
+                  ))}
+                </div>
+                <InfoHint
+                  label="¿En qué moneda se cobra?"
+                  title="USD y UYU (Uruguay)"
+                  href="/pricing"
+                  linkLabel="Ver detalles de facturación"
+                >
+                  USD es la referencia internacional. En UYU ves el estimado local; el cobro en
+                  Uruguay se procesa por Mercado Pago.
+                </InfoHint>
               </div>
             </div>
           )}

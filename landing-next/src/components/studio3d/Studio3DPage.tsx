@@ -22,7 +22,7 @@ import ContextualTips from './tips/ContextualTips';
 import ChangelogModal from './changelog/ChangelogModal';
 
 // Importar el editor 3D real
-import Studio3DEditor from './Studio3DEditor';
+import { Studio3DEditor } from './Studio3DEditor';
 
 const CURRENT_VERSION = '1.2';
 const USER_ID = 'user-uuid'; // Obtener del contexto de auth en producción
@@ -68,59 +68,71 @@ export default function Studio3DPage({ userId = null }: Studio3DPageProps) {
   /**
    * Callback cuando el user envía un prompt
    */
-  const handlePromptSubmitted = useCallback((prompt: string) => {
-    telemetry.recordEvent({
-      event_type: 'studio_3d_prompt_submitted',
-      metadata: {
-        // Podrías hashear el prompt si es sensible
-      },
-    });
+  const handlePromptSubmitted = useCallback(
+    (prompt: string) => {
+      telemetry.recordEvent({
+        event_type: 'studio_3d_prompt_submitted',
+        metadata: {
+          // Podrías hashear el prompt si es sensible
+        },
+      });
 
-    setLastAction('prompt_submitted');
-  }, [telemetry]);
+      setLastAction('prompt_submitted');
+    },
+    [telemetry]
+  );
 
   /**
    * Callback cuando el modelo se genera exitosamente
    */
-  const handleModelGenerated = useCallback((success: boolean, duration: number) => {
-    telemetry.recordEvent({
-      event_type: 'studio_3d_model_generated',
-      metadata: {
-        success,
-        duration_ms: duration,
-      },
-    });
+  const handleModelGenerated = useCallback(
+    (success: boolean, duration: number) => {
+      telemetry.recordEvent({
+        event_type: 'studio_3d_model_generated',
+        metadata: {
+          success,
+          duration_ms: duration,
+        },
+      });
 
-    setLastAction('model_generated');
-  }, [telemetry]);
+      setLastAction('model_generated');
+    },
+    [telemetry]
+  );
 
   /**
    * Callback cuando se usa una herramienta
    */
-  const handleToolUsed = useCallback((toolName: string) => {
-    telemetry.recordEvent({
-      event_type: 'studio_3d_tool_used',
-      metadata: {
-        tool_name: toolName,
-      },
-    });
+  const handleToolUsed = useCallback(
+    (toolName: string) => {
+      telemetry.recordEvent({
+        event_type: 'studio_3d_tool_used',
+        metadata: {
+          tool_name: toolName,
+        },
+      });
 
-    setLastAction(`tool_used_${toolName}`);
-  }, [telemetry]);
+      setLastAction(`tool_used_${toolName}`);
+    },
+    [telemetry]
+  );
 
   /**
    * Callback cuando se ejecuta un comando
    */
-  const handleCommandExecuted = useCallback((command: string) => {
-    telemetry.recordEvent({
-      event_type: 'studio_3d_command_executed',
-      metadata: {
-        command,
-      },
-    });
+  const handleCommandExecuted = useCallback(
+    (command: string) => {
+      telemetry.recordEvent({
+        event_type: 'studio_3d_command_executed',
+        metadata: {
+          command,
+        },
+      });
 
-    setLastAction(`command_${command}`);
-  }, [telemetry]);
+      setLastAction(`command_${command}`);
+    },
+    [telemetry]
+  );
 
   /**
    * Callback cuando hay un error
@@ -184,14 +196,7 @@ export default function Studio3DPage({ userId = null }: Studio3DPageProps) {
       {/* Main content */}
       <main className="relative">
         {/* Editor 3D */}
-        <Studio3DEditor
-          onPromptSubmitted={handlePromptSubmitted}
-          onModelGenerated={handleModelGenerated}
-          onToolUsed={handleToolUsed}
-          onCommandExecuted={handleCommandExecuted}
-          onError={handleError}
-          onExport={handleExport}
-        />
+        <Studio3DEditor onExport={async (format) => handleExport(format, 0)} />
 
         {/* Componentes de UX */}
 
@@ -239,10 +244,7 @@ function TelemetryConsentBanner({
           </a>
         </p>
         <div className="flex gap-2">
-          <button
-            onClick={onDecline}
-            className="px-4 py-2 text-sm text-gray-300 hover:text-white"
-          >
+          <button onClick={onDecline} className="px-4 py-2 text-sm text-gray-300 hover:text-white">
             Rechazar
           </button>
           <button

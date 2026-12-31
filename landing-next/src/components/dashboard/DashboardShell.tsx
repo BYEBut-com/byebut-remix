@@ -242,18 +242,18 @@ export function DashboardShell({ children }: { children: ReactNode }) {
   return (
     <div
       data-vertical={activeVertical}
-      className="min-h-screen bg-[#070A12]"
+      className="min-h-screen bg-[var(--bb-bg-canvas,#090D16)]"
       style={{
         // Imagen de fondo sutil: overlay oscuro ~92% sobre quantum-hand-atom
         backgroundImage:
-          "linear-gradient(rgba(7,10,18,0.92), rgba(7,10,18,0.96)), url('/images/brand/quantum-hand-atom.jpg')",
+          "linear-gradient(rgba(9,13,22,0.92), rgba(9,13,22,0.96)), url('/images/brand/quantum-hand-atom.jpg')",
         backgroundSize: 'cover',
         backgroundPosition: 'center',
         backgroundAttachment: 'fixed',
       }}
     >
       {/* ── Top Navigation Bar ──────────────────────────────────────────── */}
-      <header className="sticky top-0 z-50 w-full border-b border-white/[0.08] bg-[#0A0E18]/95 backdrop-blur supports-[backdrop-filter]:bg-[#0A0E18]/60">
+      <header className="sticky top-0 z-50 w-full border-b border-[var(--bb-border-subtle,#1F2937)] bg-[var(--bb-bg-surface,#111827)]/95 backdrop-blur supports-[backdrop-filter]:bg-[var(--bb-bg-surface,#111827)]/80">
         <div aria-hidden="true" className="chronos-dashboard-accent-bar w-full" />
         <div className="container flex h-14 items-center">
           {/* Logo */}
@@ -274,7 +274,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
             <OrgSelector />
             <div className="relative" ref={userMenuRef}>
               <button
-                className="flex items-center space-x-2 rounded-md border border-white/[0.08] bg-[#151B2E] px-3 py-1.5 text-sm text-slate-300 transition-colors duration-150 hover:bg-white/[0.05] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/50"
+                className="flex items-center space-x-2 rounded-md border border-[var(--bb-border-subtle,#1F2937)] bg-[var(--bb-bg-surface,#111827)] px-3 py-1.5 text-sm text-slate-300 transition-colors duration-[180ms] hover:border-[var(--bb-border-active,rgba(5,150,105,0.45))] hover:bg-white/[0.05] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#059669]/60 motion-reduce:transition-none"
                 type="button"
                 aria-haspopup="true"
                 aria-expanded={isUserMenuOpen}
@@ -285,8 +285,8 @@ export function DashboardShell({ children }: { children: ReactNode }) {
               </button>
 
               {isUserMenuOpen && (
-                <div className="absolute left-0 top-full mt-1 z-50 min-w-[180px] origin-top-left animate-scaleIn rounded-md border border-white/[0.08] bg-[#151B2E] shadow-md py-1">
-                  <div className="px-3 py-2 text-xs text-slate-400 border-b border-white/[0.08] truncate">
+                <div className="absolute left-0 top-full mt-1 z-50 min-w-[180px] origin-top-left animate-scaleIn motion-reduce:animate-none rounded-md border border-[var(--bb-border-subtle,#1F2937)] bg-[var(--bb-bg-surface,#111827)] shadow-md py-1">
+                  <div className="px-3 py-2 text-xs text-slate-400 border-b border-[var(--bb-border-subtle,#1F2937)] truncate">
                     {user?.email ?? '—'}
                   </div>
                   <button
@@ -337,9 +337,9 @@ export function DashboardShell({ children }: { children: ReactNode }) {
             role="dialog"
             aria-modal="true"
             aria-label={t('navigation.dashboard')}
-            className="fixed inset-y-0 left-0 z-50 w-64 animate-fadeInLeft border-r border-white/[0.08] bg-[#0A0E18] shadow-xl flex flex-col md:hidden [animation-duration:280ms]"
+            className="fixed inset-y-0 left-0 z-50 w-64 animate-fadeInLeft motion-reduce:animate-none border-r border-[var(--bb-border-subtle,#1F2937)] bg-[var(--bb-bg-surface,#111827)] shadow-xl flex flex-col md:hidden [animation-duration:360ms]"
           >
-            <div className="flex items-center justify-between px-4 h-14 border-b border-white/[0.08] shrink-0">
+            <div className="flex items-center justify-between px-4 h-14 border-b border-[var(--bb-border-subtle,#1F2937)] shrink-0">
               <span className="font-bold text-xl text-white">ByeBut</span>
               <button
                 type="button"
@@ -377,7 +377,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
       {/* ── Main Layout ─────────────────────────────────────────────────── */}
       <div className="container flex-1 items-start md:grid md:grid-cols-[220px_minmax(0,1fr)] md:gap-6 lg:grid-cols-[240px_minmax(0,1fr)] lg:gap-10">
         {/* Desktop Sidebar */}
-        <aside className="fixed top-14 z-30 hidden h-[calc(100vh-3.5rem)] w-full shrink-0 md:sticky md:block border-r border-white/[0.08] bg-[#0A0E18]">
+        <aside className="fixed top-14 z-30 hidden h-[calc(100vh-3.5rem)] w-full shrink-0 md:sticky md:block border-r border-[var(--bb-border-subtle,#1F2937)] bg-[var(--bb-bg-surface,#111827)]/80">
           <nav className="flex flex-col space-y-1 p-4" aria-label={t('navigation.dashboard')}>
             {navItems.map((item) => {
               const Icon = ICON_MAP[item.icon];
@@ -412,7 +412,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
               suscripción se muestra loader (evita flash de contenido pago).
               key={pathname}: la entrada animada (dashboardPageIn) se
               re-dispara en cada navegación entre verticales. */}
-          <div key={pathname} className="animate-dashboardPageIn">
+          <div key={pathname} className="animate-dashboardPageIn motion-reduce:animate-none">
             {gatedLabelKey && subLoading ? (
               <div className="min-h-[40vh] flex items-center justify-center text-slate-400 text-sm">
                 Cargando…
@@ -450,8 +450,8 @@ function NavItem({
       onClick={onClick}
       aria-current={isActive ? 'page' : undefined}
       className={[
-        'group relative flex items-center space-x-3 rounded-md px-3 py-2 text-sm transition-colors duration-150',
-        'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/50',
+        'group relative flex items-center space-x-3 rounded-md px-3 py-2 text-sm transition-colors duration-[180ms] motion-reduce:transition-none',
+        'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#059669]/60',
         isActive
           ? 'bg-white/[0.08] text-white font-semibold'
           : 'font-medium text-slate-300 hover:bg-white/[0.05] hover:text-white',
@@ -461,15 +461,15 @@ function NavItem({
       <span
         aria-hidden="true"
         className={[
-          'absolute left-0 top-1/2 h-5 w-0.5 -translate-y-1/2 rounded-full bg-[var(--chronos-accent)] shadow-[0_0_10px_rgba(var(--chronos-accent-rgb),0.8)] transition-all duration-200',
+          'absolute left-0 top-1/2 h-5 w-0.5 -translate-y-1/2 rounded-full bg-[var(--chronos-accent,#059669)] shadow-[0_0_10px_rgba(var(--chronos-accent-rgb),0.8)] transition-all duration-[180ms] motion-reduce:transition-none',
           isActive ? 'opacity-100 scale-y-100' : 'opacity-0 scale-y-50',
         ].join(' ')}
       />
       <span
         className={[
-          'transition-transform duration-200',
+          'transition-transform duration-[180ms] motion-reduce:transition-none',
           isActive
-            ? 'text-[var(--chronos-accent)] scale-105'
+            ? 'text-[var(--chronos-accent,#0d9488)] scale-105'
             : 'text-slate-400 group-hover:text-slate-200 group-hover:scale-105',
         ].join(' ')}
       >

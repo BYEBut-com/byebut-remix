@@ -32,17 +32,14 @@ interface SettingsModalProps {
 }
 
 export function SettingsModal({ open, onOpenChange }: SettingsModalProps) {
-  const {
-    settings,
-    updateSection,
-    resetSection,
-    resetAll,
-    downloadSettings,
-    uploadSettings,
-  } = useSettings();
+  const { settings, updateSection, resetSection, resetAll, downloadSettings, uploadSettings } =
+    useSettings();
 
   const [activeTab, setActiveTab] = useState('general');
-  const [importMessage, setImportMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+  const [importMessage, setImportMessage] = useState<{
+    type: 'success' | 'error';
+    text: string;
+  } | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const handleImportClick = () => {
@@ -72,7 +69,9 @@ export function SettingsModal({ open, onOpenChange }: SettingsModalProps) {
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[90vh] w-full max-w-3xl overflow-y-auto bg-[#0B0F19] border-[#1a1f2e]">
         <DialogHeader className="border-b border-[#1a1f2e] pb-4">
-          <DialogTitle className="text-xl font-semibold text-white">Ajustes de Studio 3D</DialogTitle>
+          <DialogTitle className="text-xl font-semibold text-white">
+            Ajustes de Studio 3D
+          </DialogTitle>
           <DialogDescription className="text-[#8b92a9]">
             Personaliza tus preferencias, viewport, generación y exportación
           </DialogDescription>
@@ -118,9 +117,7 @@ export function SettingsModal({ open, onOpenChange }: SettingsModalProps) {
               <SettingGroup label="Unidades" tooltip="Unidad por defecto para medidas">
                 <Select
                   value={settings.general.units}
-                  onValueChange={(value: any) =>
-                    updateSection('general', { units: value })
-                  }
+                  onValueChange={(value: any) => updateSection('general', { units: value })}
                 >
                   <SelectTrigger className="w-full bg-[#1a1f2e] border-[#2a3142] text-white">
                     <SelectValue />
@@ -142,9 +139,7 @@ export function SettingsModal({ open, onOpenChange }: SettingsModalProps) {
               <SettingGroup label="Idioma" tooltip="Idioma de la interfaz">
                 <Select
                   value={settings.general.language}
-                  onValueChange={(value: any) =>
-                    updateSection('general', { language: value })
-                  }
+                  onValueChange={(value: any) => updateSection('general', { language: value })}
                 >
                   <SelectTrigger className="w-full bg-[#1a1f2e] border-[#2a3142] text-white">
                     <SelectValue />
@@ -163,9 +158,7 @@ export function SettingsModal({ open, onOpenChange }: SettingsModalProps) {
               <SettingGroup label="Tema" tooltip="Tema visual de la aplicación">
                 <Select
                   value={settings.general.theme}
-                  onValueChange={(value: any) =>
-                    updateSection('general', { theme: value })
-                  }
+                  onValueChange={(value: any) => updateSection('general', { theme: value })}
                 >
                   <SelectTrigger className="w-full bg-[#1a1f2e] border-[#2a3142] text-white">
                     <SelectValue />
@@ -188,9 +181,7 @@ export function SettingsModal({ open, onOpenChange }: SettingsModalProps) {
                 <div className="flex items-center gap-3">
                   <Switch
                     checked={settings.general.autoSave}
-                    onCheckedChange={(checked) =>
-                      updateSection('general', { autoSave: checked })
-                    }
+                    onCheckedChange={(checked) => updateSection('general', { autoSave: checked })}
                     className="bg-[#2a3142]"
                   />
                   <span className="text-sm text-[#8b92a9]">
@@ -264,7 +255,9 @@ export function SettingsModal({ open, onOpenChange }: SettingsModalProps) {
                 <Select
                   value={settings.viewport.gridSize}
                   onValueChange={(value) =>
-                    updateSection('viewport', { gridSize: value })
+                    updateSection('viewport', {
+                      gridSize: value as '1' | '5' | '10' | '50',
+                    })
                   }
                 >
                   <SelectTrigger className="w-full bg-[#1a1f2e] border-[#2a3142] text-white">
@@ -287,19 +280,22 @@ export function SettingsModal({ open, onOpenChange }: SettingsModalProps) {
                 </Select>
               </SettingGroup>
 
-              <SettingGroup label="Tamaño del gizmo" tooltip="Tamaño de los controles de transformación">
+              <SettingGroup
+                label="Tamaño del gizmo"
+                tooltip="Tamaño de los controles de transformación"
+              >
                 <div className="space-y-2">
                   <Slider
                     value={[settings.viewport.gizmoSize]}
-                    onValueChange={(value) =>
-                      updateSection('viewport', { gizmoSize: value[0] })
-                    }
+                    onValueChange={(value) => updateSection('viewport', { gizmoSize: value[0] })}
                     min={0.1}
                     max={5}
                     step={0.1}
                     className="w-full"
                   />
-                  <span className="text-xs text-[#8b92a9]">{settings.viewport.gizmoSize.toFixed(1)}</span>
+                  <span className="text-xs text-[#8b92a9]">
+                    {settings.viewport.gizmoSize.toFixed(1)}
+                  </span>
                 </div>
               </SettingGroup>
 
@@ -307,24 +303,22 @@ export function SettingsModal({ open, onOpenChange }: SettingsModalProps) {
                 <div className="space-y-2">
                   <Slider
                     value={[settings.viewport.gizmoOpacity]}
-                    onValueChange={(value) =>
-                      updateSection('viewport', { gizmoOpacity: value[0] })
-                    }
+                    onValueChange={(value) => updateSection('viewport', { gizmoOpacity: value[0] })}
                     min={0}
                     max={1}
                     step={0.05}
                     className="w-full"
                   />
-                  <span className="text-xs text-[#8b92a9]">{(settings.viewport.gizmoOpacity * 100).toFixed(0)}%</span>
+                  <span className="text-xs text-[#8b92a9]">
+                    {(settings.viewport.gizmoOpacity * 100).toFixed(0)}%
+                  </span>
                 </div>
               </SettingGroup>
 
               <SettingGroup label="Modo gizmo" tooltip="Local o Global">
                 <Select
                   value={settings.viewport.gizmoMode}
-                  onValueChange={(value: any) =>
-                    updateSection('viewport', { gizmoMode: value })
-                  }
+                  onValueChange={(value: any) => updateSection('viewport', { gizmoMode: value })}
                 >
                   <SelectTrigger className="w-full bg-[#1a1f2e] border-[#2a3142] text-white">
                     <SelectValue />
@@ -345,9 +339,7 @@ export function SettingsModal({ open, onOpenChange }: SettingsModalProps) {
                   <div className="space-y-2">
                     <Slider
                       value={[settings.viewport.cameraFOV]}
-                      onValueChange={(value) =>
-                        updateSection('viewport', { cameraFOV: value[0] })
-                      }
+                      onValueChange={(value) => updateSection('viewport', { cameraFOV: value[0] })}
                       min={45}
                       max={90}
                       step={1}
@@ -397,7 +389,9 @@ export function SettingsModal({ open, onOpenChange }: SettingsModalProps) {
                       step={0.05}
                       className="w-full"
                     />
-                    <span className="text-xs text-[#8b92a9]">{settings.viewport.ambientIntensity.toFixed(2)}</span>
+                    <span className="text-xs text-[#8b92a9]">
+                      {settings.viewport.ambientIntensity.toFixed(2)}
+                    </span>
                   </div>
                 </SettingGroup>
 
@@ -413,7 +407,9 @@ export function SettingsModal({ open, onOpenChange }: SettingsModalProps) {
                       step={0.05}
                       className="w-full"
                     />
-                    <span className="text-xs text-[#8b92a9]">{settings.viewport.directionalIntensity.toFixed(2)}</span>
+                    <span className="text-xs text-[#8b92a9]">
+                      {settings.viewport.directionalIntensity.toFixed(2)}
+                    </span>
                   </div>
                 </SettingGroup>
               </div>
@@ -423,17 +419,13 @@ export function SettingsModal({ open, onOpenChange }: SettingsModalProps) {
                   <Input
                     type="color"
                     value={settings.viewport.backgroundColor}
-                    onChange={(e) =>
-                      updateSection('viewport', { backgroundColor: e.target.value })
-                    }
+                    onChange={(e) => updateSection('viewport', { backgroundColor: e.target.value })}
                     className="w-16 h-10 bg-[#1a1f2e] border-[#2a3142] cursor-pointer"
                   />
                   <Input
                     type="text"
                     value={settings.viewport.backgroundColor}
-                    onChange={(e) =>
-                      updateSection('viewport', { backgroundColor: e.target.value })
-                    }
+                    onChange={(e) => updateSection('viewport', { backgroundColor: e.target.value })}
                     className="flex-1 bg-[#1a1f2e] border-[#2a3142] text-white text-xs"
                   />
                 </div>
@@ -457,9 +449,7 @@ export function SettingsModal({ open, onOpenChange }: SettingsModalProps) {
               <SettingGroup label="Resolución" tooltip="Calidad vs velocidad">
                 <Select
                   value={settings.generation.resolution}
-                  onValueChange={(value: any) =>
-                    updateSection('generation', { resolution: value })
-                  }
+                  onValueChange={(value: any) => updateSection('generation', { resolution: value })}
                 >
                   <SelectTrigger className="w-full bg-[#1a1f2e] border-[#2a3142] text-white">
                     <SelectValue />
@@ -644,7 +634,10 @@ export function SettingsModal({ open, onOpenChange }: SettingsModalProps) {
                       value={settings.export.step.angleTolerance}
                       onChange={(e) =>
                         updateSection('export', {
-                          step: { ...settings.export.step, angleTolerance: parseFloat(e.target.value) },
+                          step: {
+                            ...settings.export.step,
+                            angleTolerance: parseFloat(e.target.value),
+                          },
                         })
                       }
                       min="1"

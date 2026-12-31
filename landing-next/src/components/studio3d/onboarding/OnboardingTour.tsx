@@ -38,8 +38,10 @@ export default function OnboardingTour({ userId }: OnboardingTourProps) {
       return;
     }
 
+    const targetSelector = currentStep.target;
     const updateTargetPosition = () => {
-      const element = document.querySelector(currentStep.target);
+      if (!targetSelector) return;
+      const element = document.querySelector(targetSelector);
       if (element) {
         setTargetRect(element.getBoundingClientRect());
       }
@@ -81,12 +83,7 @@ export default function OnboardingTour({ userId }: OnboardingTourProps) {
       <div
         className="fixed z-50 bg-white rounded-lg shadow-2xl max-w-sm"
         style={{
-          top: targetRect
-            ? Math.min(
-                targetRect.bottom + 20,
-                window.innerHeight - 300
-              )
-            : '50%',
+          top: targetRect ? Math.min(targetRect.bottom + 20, window.innerHeight - 300) : '50%',
           left: '50%',
           transform:
             targetRect && targetRect.left + 500 < window.innerWidth
@@ -99,9 +96,7 @@ export default function OnboardingTour({ userId }: OnboardingTourProps) {
         {/* Header */}
         <div className="p-6 border-b border-gray-200">
           <div className="flex items-start justify-between mb-2">
-            <h3 className="text-lg font-semibold text-gray-900">
-              {currentStep.title}
-            </h3>
+            <h3 className="text-lg font-semibold text-gray-900">{currentStep.title}</h3>
             <button
               onClick={skipTour}
               className="text-gray-400 hover:text-gray-600 text-xl leading-none"
@@ -110,7 +105,7 @@ export default function OnboardingTour({ userId }: OnboardingTourProps) {
               ×
             </button>
           </div>
-          
+
           {/* Progress bar */}
           <div className="w-full bg-gray-200 rounded-full h-1 mt-3">
             <div
@@ -118,16 +113,12 @@ export default function OnboardingTour({ userId }: OnboardingTourProps) {
               style={{ width: `${progress * 100}%` }}
             />
           </div>
-          <p className="text-xs text-gray-500 mt-2">
-            {state.currentStep} de 6
-          </p>
+          <p className="text-xs text-gray-500 mt-2">{state.currentStep} de 6</p>
         </div>
 
         {/* Body */}
         <div className="p-6">
-          <p className="text-gray-700 text-sm leading-relaxed mb-4">
-            {currentStep.description}
-          </p>
+          <p className="text-gray-700 text-sm leading-relaxed mb-4">{currentStep.description}</p>
 
           {/* Skip/Don't show again checkbox */}
           {!isLastStep && (
@@ -153,7 +144,7 @@ export default function OnboardingTour({ userId }: OnboardingTourProps) {
               Anterior
             </button>
           )}
-          
+
           <button
             onClick={skipTour}
             className="flex-1 px-3 py-2 text-sm font-medium text-gray-700 bg-gray-100 rounded hover:bg-gray-200 transition"

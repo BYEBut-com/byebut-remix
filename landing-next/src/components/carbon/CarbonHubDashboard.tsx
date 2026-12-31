@@ -156,9 +156,9 @@ export function CarbonHubDashboard() {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <header className="flex flex-col justify-between gap-4 border-b border-slate-800 pb-6 lg:flex-row lg:items-center">
+      <header className="flex flex-col justify-between gap-4 border-b border-[var(--bb-border-subtle,#1F2937)] pb-6 lg:flex-row lg:items-center">
         <div>
-          <div className="mb-1 flex items-center gap-2 text-emerald-400">
+          <div className="mb-1 flex items-center gap-2 text-[#059669]">
             <Leaf className="h-5 w-5" />
             <span className="text-sm font-medium">Carbon Hub</span>
           </div>
@@ -179,7 +179,7 @@ export function CarbonHubDashboard() {
               setReloadKey((k) => k + 1);
             }}
             disabled={orgLoading || organizations.length === 0}
-            className="max-w-xs rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-white disabled:opacity-60"
+            className="max-w-xs rounded-lg border border-[var(--bb-border-subtle,#1F2937)] bg-[var(--bb-bg-surface,#111827)] px-3 py-2 text-sm text-white disabled:opacity-60"
           >
             <option value="">
               {orgLoading
@@ -198,7 +198,7 @@ export function CarbonHubDashboard() {
             type="button"
             onClick={() => setReloadKey((k) => k + 1)}
             disabled={!hasOrg}
-            className="inline-flex items-center gap-2 rounded-lg border border-slate-700 px-4 py-2 text-sm text-slate-300 hover:bg-slate-800 disabled:opacity-50"
+            className="inline-flex items-center gap-2 rounded-lg border border-[var(--bb-border-subtle,#1F2937)] bg-[var(--bb-bg-surface,#111827)] px-4 py-2 text-sm text-slate-300 transition-colors duration-[180ms] hover:border-[var(--bb-border-active,rgba(5,150,105,0.45))] disabled:opacity-50 motion-reduce:transition-none"
           >
             <RefreshCw className="h-4 w-4" />
             Actualizar
@@ -207,8 +207,8 @@ export function CarbonHubDashboard() {
       </header>
 
       {!orgLoading && organizations.length === 0 && (
-        <div className="rounded-2xl border border-slate-700 bg-slate-900/60 p-10 text-center space-y-3">
-          <Leaf className="mx-auto h-10 w-10 text-emerald-400" />
+        <div className="rounded-2xl border border-[var(--bb-border-subtle,#1F2937)] bg-[var(--bb-bg-surface,#111827)]/80 p-10 text-center space-y-3">
+          <Leaf className="mx-auto h-10 w-10 text-[#059669]" />
           <h2 className="text-lg font-semibold text-white">Vinculá tu organización</h2>
           <p className="mx-auto max-w-md text-sm text-slate-400">
             El panel de carbono trabaja sobre una organización (escuela, empresa, ONG). Creá una
@@ -216,7 +216,7 @@ export function CarbonHubDashboard() {
           </p>
           <Link
             href="/onboarding/enterprise"
-            className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-emerald-500"
+            className="inline-flex items-center gap-2 rounded-xl bg-[#f97316] px-5 py-2.5 text-sm font-semibold text-white transition-colors duration-[180ms] hover:bg-orange-600 motion-reduce:transition-none"
           >
             Configurar organización
             <ArrowRight className="h-4 w-4" />
@@ -225,7 +225,7 @@ export function CarbonHubDashboard() {
       )}
 
       {organizations.length > 1 && !hasOrg && !orgLoading && (
-        <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 text-sm text-amber-300">
+        <div className="rounded-xl border border-[#fbbf24]/30 bg-[#fbbf24]/10 p-4 text-sm text-[#fbbf24]">
           Tenés varias organizaciones — elegí una en el selector de arriba para ver sus datos.
         </div>
       )}
@@ -239,10 +239,10 @@ export function CarbonHubDashboard() {
                 key={id}
                 type="button"
                 onClick={() => setTab(id)}
-                className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-medium transition-colors ${
+                className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-medium transition-colors duration-[180ms] motion-reduce:transition-none ${
                   tab === id
-                    ? 'bg-emerald-600 text-white'
-                    : 'border border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-800'
+                    ? 'bg-[#059669] text-white'
+                    : 'border border-[var(--bb-border-subtle,#1F2937)] bg-[var(--bb-bg-surface,#111827)] text-slate-300 hover:border-[var(--bb-border-active,rgba(5,150,105,0.45))]'
                 }`}
               >
                 <Icon className="h-4 w-4" />

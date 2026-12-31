@@ -9,6 +9,7 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
+import { InfoHint } from '@/components/ui/InfoHint';
 
 interface SurfaceItem {
   id: string;
@@ -22,6 +23,9 @@ interface SurfaceItem {
   href: string;
   image: string;
   imageAlt: string;
+  hintTitle: string;
+  hintBody: string;
+  hintHref?: string;
 }
 
 const SURFACES: SurfaceItem[] = [
@@ -42,6 +46,10 @@ const SURFACES: SurfaceItem[] = [
     href: '/signup',
     image: '/images/landing-v2/showcase-cloud.jpg',
     imageAlt: 'Escritorio minimalista luminoso con laptop y taza terracota sobre pared crema',
+    hintTitle: 'También como App PWA',
+    hintBody:
+      'Podés instalar ByeBut directo desde tu navegador (sin APK ni Play Store/App Store) en celular o compu.',
+    hintHref: '/mobile',
   },
   {
     id: 'agent',
@@ -60,6 +68,10 @@ const SURFACES: SurfaceItem[] = [
     href: '/api/download/agent/windows',
     image: '/images/landing-v2/showcase-agent.jpg',
     imageAlt: 'Rincón de estudio luminoso con monitor y lámpara bermellón en hogar moderno',
+    hintTitle: '¿Qué corre en tu PC?',
+    hintBody:
+      'Un proceso liviano de escritorio que podés pausar o desinstalar en cualquier momento desde Windows.',
+    hintHref: '/security',
   },
   {
     id: 'cli',
@@ -78,6 +90,10 @@ const SURFACES: SurfaceItem[] = [
     href: '/developers',
     image: '/images/landing-v2/showcase-cli.jpg',
     imageAlt: 'Detalle de teclas mecánicas negro mate con línea sutil lima editorial',
+    hintTitle: 'Pensada para automatizar',
+    hintBody:
+      'Si no programás, no la necesitás: con ByeBut Cloud o la App PWA ya tenés todo lo visual.',
+    hintHref: '/developers',
   },
 ];
 
@@ -127,8 +143,15 @@ export function ProductSurfacesEditorial() {
                     </span>
                   </div>
 
-                  <h3 className="font-editorial text-3xl sm:text-4xl font-medium tracking-tight text-[#141210] mb-2">
-                    {surface.title}
+                  <h3 className="flex items-center gap-2 font-editorial text-3xl sm:text-4xl font-medium tracking-tight text-[#141210] mb-2">
+                    <span>{surface.title}</span>
+                    <InfoHint
+                      label={`Más información sobre ${surface.title}`}
+                      title={surface.hintTitle}
+                      href={surface.hintHref}
+                    >
+                      {surface.hintBody}
+                    </InfoHint>
                   </h3>
                   <p className="text-sm font-medium text-[#E8451E] mb-4">{surface.tagline}</p>
                   <p className="text-sm sm:text-base leading-relaxed text-[#5C564D] mb-6">

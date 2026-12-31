@@ -140,22 +140,22 @@ interface StatCardProps {
 
 function StatCard({ icon, title, value, description, trend, unavailable = false }: StatCardProps) {
   return (
-    <Card className="border-white/[0.08] bg-[#151B2E] hover:border-emerald-500/30 transition-colors">
+    <Card className="border-[var(--bb-border-subtle,#1F2937)] bg-[var(--bb-bg-surface,#111827)] hover:border-[var(--bb-border-active,rgba(5,150,105,0.45))] transition-colors duration-[180ms] motion-reduce:transition-none">
       <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
         <CardTitle className="text-sm font-medium text-slate-300">{title}</CardTitle>
-        <span className="text-slate-400">{icon}</span>
+        <span className="text-[#0d9488]">{icon}</span>
       </CardHeader>
       <CardContent>
         <div className="flex items-center gap-2">
           <p className="text-2xl font-bold text-white">{value}</p>
           {unavailable && (
-            <span className="inline-flex items-center rounded-full border border-white/[0.08] px-2 py-0.5 text-xs text-slate-500">
+            <span className="inline-flex items-center rounded-full border border-[var(--bb-border-subtle,#1F2937)] px-2 py-0.5 text-xs text-slate-500">
               Datos no disponibles
             </span>
           )}
         </div>
         <p className="text-xs text-slate-400 mt-1">{description}</p>
-        {trend && <p className="text-xs font-medium text-emerald-400 mt-1">{trend}</p>}
+        {trend && <p className="text-xs font-medium text-[#059669] mt-1">{trend}</p>}
       </CardContent>
     </Card>
   );

@@ -21,6 +21,11 @@ function Pulse() {
       .skeleton-pulse {
         animation: skeleton-pulse 1.5s ease-in-out infinite;
       }
+      @media (prefers-reduced-motion: reduce) {
+        .skeleton-pulse {
+          animation: none;
+        }
+      }
     `}</style>
   );
 }

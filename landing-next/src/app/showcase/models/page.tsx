@@ -20,8 +20,8 @@ interface GeneratedModel {
   spec: string;
   metadata: {
     unit: string;
-    primitives: number;
-    operations: number;
+    primitives: number | string;
+    operations: number | string;
     renderTime: string;
   };
 }

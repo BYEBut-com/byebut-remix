@@ -20,6 +20,7 @@
     "check:colors": "node scripts/check-colors.js",
     "check:english": "node scripts/check-english.js",
     "check:all": "npm run check:colors && npm run check:english",
+    "audit:generate": "node scripts/audit-snapshot.mjs",
     "swagger": "swagger-ui-express serve -p 8001 ../docs/api/video-streaming-openapi.yaml",
     "storybook": "storybook dev -p 6006",
     "build-storybook": "storybook build"
@@ -45,6 +46,8 @@
     "@radix-ui/react-tooltip": "^1.1.6",
     "@rainbow-me/rainbowkit": "^2.2.11",
     "@react-pdf/renderer": "^4.6.1",
+    "@react-three/drei": "^10.7.9",
+    "@react-three/fiber": "^9.8.2",
     "@supabase/ssr": "^0.12.3",
     "@supabase/supabase-js": "^2.110.8",
     "@tailwindcss/typography": "^0.5.20",
@@ -81,8 +84,6 @@
     "recharts": "^3.9.2",
     "tailwind-merge": "^2.6.0",
     "three": "^0.180.0",
-    "@react-three/fiber": "^8.16.6",
-    "@react-three/drei": "^9.100.0",
     "uuid": "^14.0.3",
     "viem": "^2.21.54",
     "wagmi": "^2.19.5",
@@ -137,6 +138,9 @@
   },
   "overrides": {
     "abitype": "^1.2.3",
-    "esbuild": "^0.25.0"
+    "esbuild": "^0.25.0",
+    "stats-gl": {
+      "three": "$three"
+    }
   }
 }

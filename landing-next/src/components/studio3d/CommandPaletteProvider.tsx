@@ -29,7 +29,9 @@ export function CommandPaletteProvider({
     // Archivo
     onNewProject: useCallback(() => {
       if (confirm('¿Crear nuevo proyecto? Los cambios sin guardar se perderán.')) {
-        editor.reset();
+        if ('reset' in editor && typeof (editor as { reset?: () => void }).reset === 'function') {
+          (editor as { reset: () => void }).reset();
+        }
       }
     }, [editor]),
 
@@ -196,7 +198,9 @@ export function CommandPaletteProvider({
 
     onResetViewport: useCallback(() => {
       console.log('Reset viewport');
-      editor.reset();
+      if ('reset' in editor && typeof (editor as { reset?: () => void }).reset === 'function') {
+        (editor as { reset: () => void }).reset();
+      }
     }, [editor]),
 
     onChangeUnits: useCallback(() => {

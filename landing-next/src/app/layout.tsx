@@ -63,7 +63,7 @@ const enhancedMetadata: Metadata = {
         alt: 'ByeBut - Controlá tu ecosistema digital y que te ahorre',
       },
     ],
-    locale: 'es_ES',
+    locale: 'es_UY',
     type: 'website',
     siteName: 'ByeBut',
   },

@@ -20,7 +20,7 @@ export function useCommandPalette(allCommands: Command[]) {
   });
 
   const fuseRef = useRef<Fuse<Command> | null>(null);
-  const searchTimeoutRef = useRef<NodeJS.Timeout>();
+  const searchTimeoutRef = useRef<NodeJS.Timeout | undefined>(undefined);
 
   // Inicializar Fuse.js para búsqueda fuzzy
   useEffect(() => {
@@ -52,10 +52,10 @@ export function useCommandPalette(allCommands: Command[]) {
   // Guardar en historial
   const addToHistory = useCallback((commandId: string) => {
     setState((prev) => {
-      const updated = [
-        commandId,
-        ...prev.recentCommands.filter((id) => id !== commandId),
-      ].slice(0, MAX_RECENT_COMMANDS);
+      const updated = [commandId, ...prev.recentCommands.filter((id) => id !== commandId)].slice(
+        0,
+        MAX_RECENT_COMMANDS
+      );
 
       if (typeof window !== 'undefined') {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
@@ -66,81 +66,80 @@ export function useCommandPalette(allCommands: Command[]) {
   }, []);
 
   // Filtrar comandos con fuzzy search
-  const handleSearch = useCallback((query: string) => {
-    setState((prev) => {
-      clearTimeout(searchTimeoutRef.current);
+  const handleSearch = useCallback(
+    (query: string) => {
+      setState((prev) => {
+        clearTimeout(searchTimeoutRef.current);
 
-      if (!query.trim()) {
-        // Si no hay búsqueda, mostrar comandos recientes primero
-        const recent = allCommands.filter((cmd) =>
-          prev.recentCommands.includes(cmd.id)
-        );
-        const others = allCommands.filter(
-          (cmd) => !prev.recentCommands.includes(cmd.id)
-        );
+        if (!query.trim()) {
+          // Si no hay búsqueda, mostrar comandos recientes primero
+          const recent = allCommands.filter((cmd) => prev.recentCommands.includes(cmd.id));
+          const others = allCommands.filter((cmd) => !prev.recentCommands.includes(cmd.id));
+          return {
+            ...prev,
+            searchQuery: query,
+            filteredCommands: [...recent, ...others],
+            selectedIndex: 0,
+          };
+        }
+
+        // Buscar con fuzzy search
+        searchTimeoutRef.current = setTimeout(() => {
+          if (fuseRef.current) {
+            const results = fuseRef.current.search(query);
+            const filtered = results.map((result) => result.item);
+
+            setState((innerPrev) => ({
+              ...innerPrev,
+              filteredCommands: filtered,
+              selectedIndex: 0,
+            }));
+          }
+        }, 100);
+
         return {
           ...prev,
           searchQuery: query,
-          filteredCommands: [...recent, ...others],
           selectedIndex: 0,
         };
-      }
-
-      // Buscar con fuzzy search
-      searchTimeoutRef.current = setTimeout(() => {
-        if (fuseRef.current) {
-          const results = fuseRef.current.search(query);
-          const filtered = results.map((result) => result.item);
-
-          setState((innerPrev) => ({
-            ...innerPrev,
-            filteredCommands: filtered,
-            selectedIndex: 0,
-          }));
-        }
-      }, 100);
-
-      return {
-        ...prev,
-        searchQuery: query,
-        selectedIndex: 0,
-      };
-    });
-  }, [allCommands]);
-
-  // Navegar con teclado
-  const handleKeyNavigation = useCallback(
-    (direction: 'up' | 'down') => {
-      setState((prev) => {
-        const max = prev.filteredCommands.length - 1;
-        let newIndex = prev.selectedIndex;
-
-        if (direction === 'up') {
-          newIndex = newIndex > 0 ? newIndex - 1 : max;
-        } else {
-          newIndex = newIndex < max ? newIndex + 1 : 0;
-        }
-
-        return { ...prev, selectedIndex: newIndex };
       });
     },
-    []
+    [allCommands]
   );
 
+  // Navegar con teclado
+  const handleKeyNavigation = useCallback((direction: 'up' | 'down') => {
+    setState((prev) => {
+      const max = prev.filteredCommands.length - 1;
+      let newIndex = prev.selectedIndex;
+
+      if (direction === 'up') {
+        newIndex = newIndex > 0 ? newIndex - 1 : max;
+      } else {
+        newIndex = newIndex < max ? newIndex + 1 : 0;
+      }
+
+      return { ...prev, selectedIndex: newIndex };
+    });
+  }, []);
+
   // Ejecutar comando seleccionado
-  const executeCommand = useCallback(async (command?: Command) => {
-    const cmd = command || state.filteredCommands[state.selectedIndex];
+  const executeCommand = useCallback(
+    async (command?: Command) => {
+      const cmd = command || state.filteredCommands[state.selectedIndex];
 
-    if (!cmd || cmd.disabled) return;
+      if (!cmd || cmd.disabled) return;
 
-    try {
-      addToHistory(cmd.id);
-      await Promise.resolve(cmd.action());
-      closeCommandPalette();
-    } catch (error) {
-      console.error('Error ejecutando comando:', error);
-    }
-  }, [state.filteredCommands, state.selectedIndex, addToHistory]);
+      try {
+        addToHistory(cmd.id);
+        await Promise.resolve(cmd.action());
+        closeCommandPalette();
+      } catch (error) {
+        console.error('Error ejecutando comando:', error);
+      }
+    },
+    [state.filteredCommands, state.selectedIndex, addToHistory]
+  );
 
   // Abrir/cerrar palette
   const openCommandPalette = useCallback(() => {

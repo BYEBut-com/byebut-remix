@@ -72,26 +72,53 @@ function PlanCard({
 }) {
   const className = `flex flex-col rounded-2xl border p-6 transition-colors ${
     highlight
-      ? 'border-emerald-500/50 bg-emerald-950/20'
-      : 'border-white/10 bg-white/[0.03] hover:border-white/20'
+      ? 'border-[var(--le-vermilion)] bg-[var(--le-obsidian)] text-[var(--le-obsidian-text)] shadow-sm'
+      : 'border-[var(--le-rule)] bg-[var(--le-card)] text-[var(--le-ink)] hover:border-[var(--le-rule-strong)]'
   }`;
   const btnClass =
     'mt-auto inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition-colors ' +
     (highlight
-      ? 'bg-emerald-500 text-zinc-950 hover:bg-emerald-400'
-      : 'bg-white/10 text-white hover:bg-white/20');
+      ? 'bg-[var(--le-vermilion)] text-white hover:bg-[var(--le-vermilion-hover)]'
+      : 'bg-[var(--le-obsidian)] text-[var(--le-obsidian-text)] hover:bg-[var(--le-ink-soft)]');
   const inner = (
     <>
-      <h3 className="text-lg font-semibold text-white">{name}</h3>
-      <p className="text-xs text-zinc-400 mt-1 mb-4">{description}</p>
-      <div className="mb-4">
-        <span className="text-3xl font-bold text-white">{price}</span>
-        {period && <span className="text-sm text-zinc-400">/{period}</span>}
+      <h3
+        className={`text-lg font-semibold ${highlight ? 'text-[var(--le-obsidian-text)]' : 'text-[var(--le-ink)]'}`}
+      >
+        {name}
+      </h3>
+      <p
+        className={`text-xs mt-1 mb-4 ${highlight ? 'text-[var(--le-obsidian-muted)]' : 'text-[var(--le-muted)]'}`}
+      >
+        {description}
+      </p>
+      <div className="mb-4 font-mono tabular-nums">
+        <span
+          className={`text-3xl font-bold ${highlight ? 'text-[var(--le-obsidian-text)]' : 'text-[var(--le-ink)]'}`}
+        >
+          {price}
+        </span>
+        {period && (
+          <span
+            className={`text-sm ${highlight ? 'text-[var(--le-obsidian-muted)]' : 'text-[var(--le-muted)]'}`}
+          >
+            /{period}
+          </span>
+        )}
       </div>
       <ul className="space-y-2 mb-6 flex-1">
         {features.map((f) => (
-          <li key={f} className="flex items-start gap-2 text-sm text-zinc-300">
-            <Check className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+          <li
+            key={f}
+            className={`flex items-start gap-2 text-sm ${
+              highlight ? 'text-[var(--le-obsidian-text)]/90' : 'text-[var(--le-ink-soft)]'
+            }`}
+          >
+            <Check
+              className={`w-4 h-4 shrink-0 mt-0.5 ${
+                highlight ? 'text-[var(--le-lime)]' : 'text-[var(--le-vermilion)]'
+              }`}
+            />
             {f}
           </li>
         ))}
@@ -130,12 +157,17 @@ function SectionTitle({
   return (
     <div className="mb-6">
       <div className="flex items-center gap-3 mb-2">
-        <div className="w-10 h-10 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center">
-          <Icon className="w-5 h-5 text-emerald-400" />
+        <div className="w-10 h-10 rounded-xl bg-[var(--le-vermilion-soft)] border border-[var(--le-vermilion)]/25 flex items-center justify-center">
+          <Icon className="w-5 h-5 text-[var(--le-vermilion)]" />
         </div>
-        <h2 className="text-2xl font-bold text-white">{title}</h2>
+        <h2
+          className="text-2xl font-bold text-[var(--le-ink)]"
+          style={{ fontFamily: 'var(--le-font-editorial)' }}
+        >
+          {title}
+        </h2>
       </div>
-      <p className="text-sm text-zinc-400 max-w-2xl">{subtitle}</p>
+      <p className="text-sm text-[var(--le-muted)] max-w-2xl">{subtitle}</p>
     </div>
   );
 }
@@ -193,14 +225,27 @@ export default function PricingPage() {
   const mfPlans = MEDIAFORGE_PRICING.plans;
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-zinc-950 via-zinc-900 to-zinc-950 text-white">
+    <div
+      className="min-h-screen antialiased"
+      style={{
+        backgroundColor: 'var(--le-paper)',
+        color: 'var(--le-ink)',
+        fontFamily: 'var(--le-font-sans)',
+      }}
+    >
       <div className="max-w-6xl mx-auto px-4 py-16 space-y-16">
         {/* Hero */}
         <div className="text-center space-y-4">
-          <h1 className="text-4xl sm:text-5xl font-bold tracking-tight">
+          <p className="text-xs font-mono uppercase tracking-widest text-[var(--le-vermilion)]">
+            Planes y licencias reales · Mercado Pago
+          </p>
+          <h1
+            className="text-4xl sm:text-5xl font-bold tracking-tight text-[var(--le-ink)]"
+            style={{ fontFamily: 'var(--le-font-editorial)' }}
+          >
             Precios claros. Ahorro que se nota.
           </h1>
-          <p className="text-zinc-400 max-w-2xl mx-auto">
+          <p className="text-[var(--le-muted)] max-w-2xl mx-auto">
             Cada plan se cobra por Mercado Pago — tarjeta de débito o crédito, y también podés pagar
             con saldo de tu cuenta MP. Probá 7 días gratis, sin tarjeta. Y en los modelos por
             resultado, pagás menos cuanto más ahorrás.
@@ -208,7 +253,7 @@ export default function PricingPage() {
         </div>
 
         {checkoutError && (
-          <div className="rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-300 text-center">
+          <div className="rounded-xl border border-[var(--le-vermilion)]/40 bg-[var(--le-vermilion-soft)] px-4 py-3 text-sm text-[var(--le-vermilion-hover)] text-center">
             {checkoutError}
           </div>
         )}
@@ -260,9 +305,9 @@ export default function PricingPage() {
               onClick={() => startCheckout('factcheck', FC_CHECKOUT, { plan: 'business' })}
             />
           </div>
-          <p className="text-xs text-zinc-500 mt-3">
+          <p className="text-xs text-[var(--le-muted)] mt-3">
             También podés comprar packs de créditos sueltos desde la landing de{' '}
-            <Link href="/factcheck" className="text-emerald-400 hover:underline">
+            <Link href="/factcheck" className="text-[var(--le-vermilion)] hover:underline">
               FactCheck
             </Link>
             .
@@ -296,9 +341,11 @@ export default function PricingPage() {
               onClick={() => startCheckout('api', API_CHECKOUT, {})}
               highlight
             />
-            <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-6 flex flex-col">
-              <h3 className="text-lg font-semibold text-white mb-1">Enterprise / Custom</h3>
-              <p className="text-xs text-zinc-400 mb-4">
+            <div className="rounded-2xl border border-[var(--le-rule)] bg-[var(--le-card)] p-6 flex flex-col">
+              <h3 className="text-lg font-semibold text-[var(--le-ink)] mb-1">
+                Enterprise / Custom
+              </h3>
+              <p className="text-xs text-[var(--le-muted)] mb-4">
                 Volúmenes, condiciones de servicio e integraciones sujetos a propuesta.
               </p>
               <ul className="space-y-2 mb-6 flex-1">
@@ -307,15 +354,15 @@ export default function PricingPage() {
                   'Condiciones documentadas por contrato',
                   'Integraciones a evaluar',
                 ].map((f) => (
-                  <li key={f} className="flex items-start gap-2 text-sm text-zinc-300">
-                    <Check className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+                  <li key={f} className="flex items-start gap-2 text-sm text-[var(--le-ink-soft)]">
+                    <Check className="w-4 h-4 text-[var(--le-vermilion)] shrink-0 mt-0.5" />
                     {f}
                   </li>
                 ))}
               </ul>
               <Link
                 href="/contact"
-                className="mt-auto inline-flex items-center justify-center gap-2 rounded-xl bg-white/10 px-4 py-2.5 text-sm font-semibold text-white hover:bg-white/20 transition-colors"
+                className="mt-auto inline-flex items-center justify-center gap-2 rounded-xl bg-[var(--le-obsidian)] px-4 py-2.5 text-sm font-semibold text-[var(--le-obsidian-text)] hover:bg-[var(--le-ink-soft)] transition-colors"
               >
                 Hablar con ventas <ArrowRight className="w-4 h-4" />
               </Link>
@@ -408,7 +455,7 @@ export default function PricingPage() {
               href="/signup?plan=family-premium"
             />
           </div>
-          <p className="text-xs text-zinc-500 mt-3">
+          <p className="text-xs text-[var(--le-muted)] mt-3">
             Cobro en UYU por Mercado Pago — débito o crédito. Consultá las condiciones de
             facturación y descuentos vigentes en el dashboard.
           </p>
@@ -472,9 +519,9 @@ export default function PricingPage() {
               return (
                 <div
                   key={suiteId}
-                  className="rounded-2xl border border-white/10 bg-white/[0.03] p-5 flex flex-col"
+                  className="rounded-2xl border border-[var(--le-rule)] bg-[var(--le-card)] p-5 flex flex-col"
                 >
-                  <h3 className="text-base font-semibold text-white mb-3">
+                  <h3 className="text-base font-semibold text-[var(--le-ink)] mb-3">
                     {SUITE_LABELS[suiteId]}
                   </h3>
                   <ul className="space-y-2 text-xs flex-1">
@@ -486,17 +533,17 @@ export default function PricingPage() {
                       return (
                         <li
                           key={v.vertical}
-                          className="flex items-center justify-between gap-2 border-b border-white/5 pb-1.5 last:border-0 last:pb-0"
+                          className="flex items-center justify-between gap-2 border-b border-[var(--le-rule)]/70 pb-1.5 last:border-0 last:pb-0"
                         >
                           <Link
                             href={href}
-                            className="font-medium text-zinc-200 hover:text-emerald-400 transition-colors capitalize"
+                            className="font-medium text-[var(--le-ink)] hover:text-[var(--le-vermilion)] transition-colors capitalize"
                           >
                             {v.vertical.replace(/-/g, ' ')}
                           </Link>
                           <span
-                            className={`text-[11px] text-right ${
-                              isPrep ? 'text-amber-300/90' : 'text-zinc-400'
+                            className={`text-[11px] text-right font-mono ${
+                              isPrep ? 'text-[var(--le-vermilion)]' : 'text-[var(--le-muted)]'
                             }`}
                           >
                             {v.monetizationLabel}
@@ -512,10 +559,10 @@ export default function PricingPage() {
         </section>
 
         {/* Nota final */}
-        <div className="text-center text-xs text-zinc-500 pb-8">
+        <div className="text-center text-xs text-[var(--le-muted)] pb-8">
           <Building2 className="w-4 h-4 inline mr-1 -mt-0.5" />
           ¿Sos organización?{' '}
-          <Link href="/contact" className="text-emerald-400 hover:underline">
+          <Link href="/contact" className="text-[var(--le-vermilion)] hover:underline">
             Escribinos
           </Link>{' '}
           — armamos una propuesta a medida.{user ? ` Sesión: ${user.email}` : ''}

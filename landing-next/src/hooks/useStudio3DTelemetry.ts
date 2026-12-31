@@ -49,7 +49,7 @@ const MAX_LOCAL_QUEUE = 500; // máximo eventos en queue local
  * Hook principal de telemetría
  */
 export function useStudio3DTelemetry(userId?: string | null) {
-  const [sessionId] = useState(() => crypto.getRandomUUID());
+  const [sessionId] = useState(() => crypto.randomUUID());
   const [hasConsent, setHasConsent] = useState(false);
   const queueRef = useRef<TelemetryEvent[]>([]);
   const batchTimerRef = useRef<NodeJS.Timeout | null>(null);

@@ -73,24 +73,22 @@ export function CommandPalette({
   );
 
   // Obtener icono de Lucide
-  const getIcon = (iconName: string) => {
-    const Icon =
-      LucideReact[iconName as keyof typeof LucideReact] || LucideReact.Zap;
-    return Icon;
+  const getIcon = (
+    iconName: string
+  ): React.ComponentType<{ size?: number; className?: string }> => {
+    const candidate = LucideReact[iconName as keyof typeof LucideReact];
+    if (candidate && (typeof candidate === 'function' || typeof candidate === 'object')) {
+      return candidate as React.ComponentType<{ size?: number; className?: string }>;
+    }
+    return LucideReact.Zap;
   };
 
   let flatIndex = 0;
 
   const content = (
-    <div
-      className="fixed inset-0 z-50 flex items-start justify-center pt-24"
-      onClick={onClose}
-    >
+    <div className="fixed inset-0 z-50 flex items-start justify-center pt-24" onClick={onClose}>
       {/* Backdrop */}
-      <div
-        className="absolute inset-0 bg-black/50 backdrop-blur-sm"
-        onClick={onClose}
-      />
+      <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" onClick={onClose} />
 
       {/* Palette Container */}
       <div
@@ -116,18 +114,11 @@ export function CommandPalette({
         </div>
 
         {/* Commands List */}
-        <div
-          ref={listRef}
-          className="max-h-96 overflow-y-auto divide-y divide-slate-700/30"
-        >
+        <div ref={listRef} className="max-h-96 overflow-y-auto divide-y divide-slate-700/30">
           {filteredCommands.length === 0 ? (
             <div className="px-4 py-12 text-center">
-              <div className="text-slate-500 text-sm mb-2">
-                No se encontraron comandos
-              </div>
-              <div className="text-xs text-slate-600">
-                Intenta con otra búsqueda o alias
-              </div>
+              <div className="text-slate-500 text-sm mb-2">No se encontraron comandos</div>
+              <div className="text-xs text-slate-600">Intenta con otra búsqueda o alias</div>
             </div>
           ) : (
             groupedCommands.map((group) => (
@@ -144,7 +135,7 @@ export function CommandPalette({
                   const isSelected = selectedIndex === flatIndex;
                   const Icon = getIcon(cmd.icon);
                   const isRecent = recentCommands.includes(cmd.id);
-                  
+
                   const result = (
                     <button
                       key={cmd.id}
@@ -155,11 +146,7 @@ export function CommandPalette({
                         isSelected
                           ? 'bg-indigo-500/20 text-indigo-100'
                           : 'text-slate-300 hover:bg-slate-800/60'
-                      } ${
-                        cmd.disabled
-                          ? 'opacity-50 cursor-not-allowed'
-                          : 'cursor-pointer'
-                      }`}
+                      } ${cmd.disabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}`}
                     >
                       {/* Icon */}
                       <div className="flex-shrink-0 text-slate-500">
@@ -177,9 +164,7 @@ export function CommandPalette({
                           )}
                         </div>
                         {cmd.description && (
-                          <div className="text-xs text-slate-500 truncate">
-                            {cmd.description}
-                          </div>
+                          <div className="text-xs text-slate-500 truncate">{cmd.description}</div>
                         )}
                       </div>
 
@@ -203,23 +188,15 @@ export function CommandPalette({
         {/* Footer */}
         <div className="border-t border-slate-700/50 px-4 py-2 bg-slate-800/30 flex items-center justify-between text-xs text-slate-500">
           <div className="flex gap-2">
-            <kbd className="px-2 py-1 rounded bg-slate-700/50 text-slate-400">
-              ↑↓
-            </kbd>
+            <kbd className="px-2 py-1 rounded bg-slate-700/50 text-slate-400">↑↓</kbd>
             <span>Navegar</span>
-            <kbd className="px-2 py-1 rounded bg-slate-700/50 text-slate-400">
-              Enter
-            </kbd>
+            <kbd className="px-2 py-1 rounded bg-slate-700/50 text-slate-400">Enter</kbd>
             <span>Ejecutar</span>
-            <kbd className="px-2 py-1 rounded bg-slate-700/50 text-slate-400">
-              Esc
-            </kbd>
+            <kbd className="px-2 py-1 rounded bg-slate-700/50 text-slate-400">Esc</kbd>
             <span>Cerrar</span>
           </div>
           <div>
-            <kbd className="px-2 py-1 rounded bg-slate-700/50 text-slate-400 font-mono">
-              Ctrl+P
-            </kbd>
+            <kbd className="px-2 py-1 rounded bg-slate-700/50 text-slate-400 font-mono">Ctrl+P</kbd>
           </div>
         </div>
       </div>

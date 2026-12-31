@@ -68,7 +68,7 @@ function GLTFModelLoader({
       const box = new (require('three').Box3)().setFromObject(groupRef.current);
       const size = box.getSize(new Vector3());
       const maxDim = Math.max(size.x, size.y, size.z);
-      const fov = camera.fov * (Math.PI / 180);
+      const fov = (('fov' in camera ? camera.fov : 45) as number) * (Math.PI / 180);
       let cameraZ = Math.abs(maxDim / 2 / Math.tan(fov / 2));
       cameraZ *= 1.5; // Add padding
 
@@ -239,7 +239,7 @@ export function Model3DViewer({
         {/* Controls */}
         <OrbitControls
           enableDamping
-          damping={0.05}
+          dampingFactor={0.05}
           autoRotate={autoRotate > 0}
           autoRotateSpeed={autoRotate}
         />

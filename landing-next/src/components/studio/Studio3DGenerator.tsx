@@ -3,34 +3,34 @@
 import React, { useState, useRef, useEffect } from 'react';
 import {
   Sparkles,
-  Code2,
-  Zap,
   AlertCircle,
   CheckCircle2,
   Loader2,
-  Volume2,
   Mic,
   Upload,
-  Settings,
-  RefreshCw,
   Copy,
   Download,
   Eye,
-  ChevronDown,
-  ChevronUp,
   Maximize2,
-  X,
-  Info,
+  RotateCw,
   TrendingUp,
-  Layers,
-  Palette,
-  RotateCw
+  Zap,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
+import { getBackendBaseUrl } from '@/lib/backendUrl';
 
-type GenerationStage = 'idle' | 'parsing' | 'template' | 'geometry' | 'materials' | 'export' | 'render' | 'complete' | 'error';
+type GenerationStage =
+  | 'idle'
+  | 'parsing'
+  | 'template'
+  | 'geometry'
+  | 'materials'
+  | 'export'
+  | 'render'
+  | 'complete'
+  | 'error';
 type WarningLevel = 'info' | 'warning' | 'error';
 
 interface GenerationEvent {
@@ -41,21 +41,20 @@ interface GenerationEvent {
 }
 
 interface SpecPreview {
-  vertices: number;
-  faces: number;
-  estimatedTime: number;
+  shape: string;
   format: string;
-  texturePreset?: string;
-  useInstancing?: boolean;
+  bytes: number;
+  renderMs: number;
 }
 
 interface GenerationResult {
-  vertices: number;
-  faces: number;
+  shape: string;
   fileSize: string;
   generationTime: number;
   format: string;
   url: string;
+  previewUrl: string | null;
+  modelId: string;
 }
 
 const GENERATION_STAGES: Record<GenerationStage, { percentage: number; label: string }> = {
@@ -105,15 +104,6 @@ const TEMPLATES_BY_CATEGORY = {
   ],
 };
 
-const TEXTURE_PRESETS = [
-  { id: 'matte', label: 'Mate', color: '#808080' },
-  { id: 'metal', label: 'Metal brillante', color: '#c0c0c0' },
-  { id: 'wood', label: 'Madera', color: '#8b4513' },
-  { id: 'plastic', label: 'Plástico', color: '#1f77b4' },
-  { id: 'glass', label: 'Vidrio', color: '#87ceeb' },
-  { id: 'gold', label: 'Oro', color: '#ffd700' },
-];
-
 const OUTPUT_FORMATS = [
   { id: 'glb', label: 'GLB (Web)', description: 'Formato optimizado para web' },
   { id: 'obj', label: 'OBJ (Universal)', description: 'Formato universal 3D' },
@@ -124,11 +114,10 @@ const OUTPUT_FORMATS = [
 export function Studio3DGenerator() {
   // Estado de entrada
   const [prompt, setPrompt] = useState('');
-  const [selectedCategory, setSelectedCategory] = useState<keyof typeof TEMPLATES_BY_CATEGORY>('primitivas');
+  const [selectedCategory, setSelectedCategory] =
+    useState<keyof typeof TEMPLATES_BY_CATEGORY>('primitivas');
   const [selectedTemplate, setSelectedTemplate] = useState<string | null>(null);
   const [selectedFormat, setSelectedFormat] = useState('glb');
-  const [selectedTexture, setSelectedTexture] = useState('matte');
-  const [useInstancing, setUseInstancing] = useState(false);
 
   // Estado de grabación de voz
   const [isRecording, setIsRecording] = useState(false);
@@ -138,11 +127,11 @@ export function Studio3DGenerator() {
   const [stage, setStage] = useState<GenerationStage>('idle');
   const [events, setEvents] = useState<GenerationEvent[]>([]);
   const [specPreview, setSpecPreview] = useState<SpecPreview | null>(null);
+  const [lastResponse, setLastResponse] = useState<any>(null);
   const [generationStartTime, setGenerationStartTime] = useState<number | null>(null);
   const [result, setResult] = useState<GenerationResult | null>(null);
 
   // Estado de UI
-  const [showAdvanced, setShowAdvanced] = useState(false);
   const [showSpecEditor, setShowSpecEditor] = useState(false);
   const [showPreview, setShowPreview] = useState(false);
   const [showResult, setShowResult] = useState(false);
@@ -168,7 +157,8 @@ export function Studio3DGenerator() {
   // Inicializar Web Speech API
   useEffect(() => {
     if (typeof window !== 'undefined') {
-      const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+      const SpeechRecognition =
+        (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
       if (!SpeechRecognition) {
         console.warn('Web Speech API not available');
       }
@@ -181,7 +171,8 @@ export function Studio3DGenerator() {
   };
 
   const handleVoiceInput = async () => {
-    const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+    const SpeechRecognition =
+      (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
 
     if (!SpeechRecognition) {
       addEvent('Web Speech API no disponible en este navegador', 'error', 'error');
@@ -223,59 +214,162 @@ export function Studio3DGenerator() {
 
   const handleImageToModel = async (file: File) => {
     if (!file.type.startsWith('image/')) {
-      addEvent('Por favor, selecciona una imagen válida', 'error', 'error');
+      addEvent('Seleccioná una imagen válida (PNG/JPG)', 'error', 'error');
       return;
     }
 
+    setStage('parsing');
+    setEvents([]);
+    setResult(null);
+    setShowResult(false);
+    setWarnings([]);
+
     addEvent('Procesando imagen...', 'parsing', 'info');
-    // Aquí iría la lógica de llamada a /api/v1/assets/image-to-3d
-    setPrompt(`Generar modelo 3D desde imagen: ${file.name}`);
+
+    try {
+      const dataUrl: string = await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result as string);
+        reader.onerror = () => reject(reader.error);
+        reader.readAsDataURL(file);
+      });
+
+      setStage('geometry');
+      addEvent('Generando relieve 3D (CPU local)...', 'geometry', 'info');
+
+      const res = await fetch(`${getBackendBaseUrl()}/api/v1/assets/image-to-3d`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          imageBase64: dataUrl,
+          format: selectedFormat === 'obj' ? 'obj' : 'stl',
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+
+      if (!res.ok || !data.success) {
+        addEvent(
+          data.error || data.message || `Error del servidor (${res.status})`,
+          'error',
+          'error'
+        );
+        setStage('error');
+        return;
+      }
+
+      addEvent('Relieve generado y exportado', 'export', 'info');
+      addEvent('Preview renderizado', 'render', 'info');
+      addEvent('Completado exitosamente', 'complete', 'info');
+
+      const outFormat = String(data.format || 'stl');
+      setSpecCode(`image-to-3d relief · ${file.name} · engine: ${data.engine || 'local'}`);
+      setSpecPreview({
+        shape: 'relieve',
+        format: outFormat.toUpperCase(),
+        bytes: 0,
+        renderMs: data.renderTimeMs || 0,
+      });
+      setLastResponse({
+        glbUrl: data.glbUrl,
+        pngPreviewUrl: data.pngPreviewUrl,
+        format: outFormat,
+        bytes: 0,
+        renderTime: data.renderTimeMs || 0,
+        modelId: data.modelId,
+        exportWarnings: [],
+      });
+      setShowPreview(true);
+      setStage('idle');
+    } catch (err) {
+      addEvent(
+        `Error de red: ${err instanceof Error ? err.message : String(err)}`,
+        'error',
+        'error'
+      );
+      setStage('error');
+    }
   };
 
+  const formatBytes = (bytes: number) =>
+    bytes > 0
+      ? bytes > 1048576
+        ? `${(bytes / 1048576).toFixed(2)} MB`
+        : `${(bytes / 1024).toFixed(1)} KB`
+      : '—';
+
   const generateSpec = async () => {
-    if (!prompt.trim() && !selectedTemplate) {
+    const templateLabel = selectedTemplate
+      ? TEMPLATES_BY_CATEGORY[selectedCategory].find((t) => t.id === selectedTemplate)?.label
+      : undefined;
+    const effectivePrompt = prompt.trim() || templateLabel || '';
+    if (!effectivePrompt) {
       addEvent('Escribí un prompt o selecciona un template', 'error', 'error');
       return;
     }
 
+    setStage('parsing');
+    setEvents([]);
+    setResult(null);
+    setShowResult(false);
+    setWarnings([]);
+
     addEvent('Parsing prompt...', 'parsing', 'info');
-
-    // Simulación de parsing
-    await new Promise((resolve) => setTimeout(resolve, 300));
-
     addEvent('Resolviendo template...', 'template', 'info');
-    await new Promise((resolve) => setTimeout(resolve, 300));
+    setStage('geometry');
+    addEvent('Generando modelo con byebut-sculpt...', 'geometry', 'info');
 
-    // Generar spec simulado
-    const mockSpec = {
-      type: selectedTemplate || 'custom',
-      prompt: prompt || 'custom geometry',
-      format: selectedFormat,
-      texture: selectedTexture,
-      instancing: useInstancing,
-      parameters: {
-        resolution: 'high',
-        smoothness: 2,
-        detailLevel: 'medium',
-      },
-    };
+    try {
+      const res = await fetch(`${getBackendBaseUrl()}/api/v1/assets/generate`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          prompt: effectivePrompt,
+          format: selectedFormat,
+          unit: 'mm',
+          render: true,
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
 
-    const mockPreview: SpecPreview = {
-      vertices: Math.floor(Math.random() * 50000) + 5000,
-      faces: Math.floor(Math.random() * 100000) + 10000,
-      estimatedTime: Math.floor(Math.random() * 300) + 150,
-      format: selectedFormat.toUpperCase(),
-      texturePreset: selectedTexture,
-      useInstancing: useInstancing,
-    };
+      if (!res.ok || !data.success) {
+        addEvent(
+          data.error || data.message || `Error del servidor (${res.status})`,
+          'error',
+          'error'
+        );
+        setStage('error');
+        return;
+      }
 
-    setSpecCode(JSON.stringify(mockSpec, null, 2));
-    setSpecPreview(mockPreview);
-    setShowPreview(true);
+      addEvent('Modelo generado y exportado', 'export', 'info');
+      addEvent('Preview renderizado', 'render', 'info');
+      addEvent('Completado exitosamente', 'complete', 'info');
+
+      setSpecCode(data.spec || '');
+      setSpecPreview({
+        shape: data.resolvedShape || 'custom',
+        format: String(data.format || selectedFormat).toUpperCase(),
+        bytes: data.bytes || 0,
+        renderMs: data.renderTime || 0,
+      });
+      setLastResponse(data);
+      setShowPreview(true);
+      setStage('idle');
+    } catch (err) {
+      addEvent(
+        `Error de red: ${err instanceof Error ? err.message : String(err)}`,
+        'error',
+        'error'
+      );
+      setStage('error');
+    }
   };
 
   const executeGeneration = async () => {
-    if (!specPreview) return;
+    if (!specPreview || !lastResponse) {
+      generateSpec();
+      return;
+    }
 
     setStage('geometry');
     setGenerationStartTime(Date.now());
@@ -283,51 +377,37 @@ export function Studio3DGenerator() {
     setShowResult(false);
     setEvents([]);
 
-    addEvent('Generando geometría...', 'geometry', 'info');
-    await new Promise((resolve) => setTimeout(resolve, 500));
+    const steps: Array<[GenerationStage, string]> = [
+      ['geometry', 'Geometría generada — verificando malla'],
+      ['materials', 'Aplicando materiales...'],
+      ['export', `Exportando ${specPreview.format}...`],
+      ['render', 'Renderizando preview...'],
+      ['complete', 'Completado exitosamente'],
+    ];
+    for (const [s, msg] of steps) {
+      addEvent(msg, s, 'info');
+      await new Promise((resolve) => setTimeout(resolve, 350));
+    }
 
-    addEvent('Aplicando materiales...', 'materials', 'info');
-    await new Promise((resolve) => setTimeout(resolve, 400));
-
-    addEvent('Exportando...', 'export', 'info');
-    await new Promise((resolve) => setTimeout(resolve, 300));
-
-    addEvent('Renderizando preview...', 'render', 'info');
-    await new Promise((resolve) => setTimeout(resolve, 500));
-
-    // Simulación de resultado
-    const generationTime = Date.now() - generationStartTime;
-    const mockResult: GenerationResult = {
-      vertices: specPreview.vertices,
-      faces: specPreview.faces,
-      fileSize: `${(Math.random() * 2 + 1).toFixed(2)} MB`,
-      generationTime,
-      format: specPreview.format,
-      url: '/api/v1/assets/mock-' + Date.now() + '.glb',
+    const base = getBackendBaseUrl();
+    const genResult: GenerationResult = {
+      shape: specPreview.shape,
+      fileSize: formatBytes(lastResponse.bytes || 0),
+      generationTime: lastResponse.renderTime || 0,
+      format: String(lastResponse.format || selectedFormat).toUpperCase(),
+      url: `${base}${lastResponse.glbUrl}`,
+      previewUrl: lastResponse.pngPreviewUrl ? `${base}${lastResponse.pngPreviewUrl}` : null,
+      modelId: lastResponse.modelId,
     };
 
-    // Validación y warnings
-    const newWarnings = [];
-    if (mockResult.vertices > 500000) {
-      newWarnings.push({ message: 'Alta densidad de geometría - puede afectar performance', level: 'warning' as WarningLevel });
-    }
-    if (generationTime > 1000) {
-      newWarnings.push({ message: 'Tiempo de generación más largo de lo esperado', level: 'warning' as WarningLevel });
-    }
-
-    setWarnings(newWarnings);
-    setResult(mockResult);
-
-    addEvent('Completado exitosamente', 'complete', 'info');
-    setStage('complete');
+    const exportWarnings: string[] = lastResponse.exportWarnings || [];
+    setWarnings(exportWarnings.map((m) => ({ message: m, level: 'warning' as WarningLevel })));
+    setResult(genResult);
     setShowResult(true);
   };
 
-  const handleRegenerateWithAdjustments = (adjustments: any) => {
-    // Reintentar generación con ajustes
-    const originalPrompt = prompt;
-    setPrompt(`${originalPrompt} [scale: ${adjustments.scale}, smoothness: ${adjustments.smoothness}]`);
-    executeGeneration();
+  const handleRegenerateWithAdjustments = () => {
+    generateSpec();
   };
 
   return (
@@ -341,7 +421,9 @@ export function Studio3DGenerator() {
             </div>
             <h1 className="text-4xl font-bold">Generador 3D</h1>
           </div>
-          <p className="text-slate-400">Creá modelos 3D complejos desde lenguaje natural, con transparencia total en cada paso</p>
+          <p className="text-slate-400">
+            Creá modelos 3D complejos desde lenguaje natural, con transparencia total en cada paso
+          </p>
         </div>
 
         <div className="grid lg:grid-cols-3 gap-8">
@@ -388,7 +470,9 @@ export function Studio3DGenerator() {
                     size="sm"
                     className="flex-1 border-slate-700 hover:bg-slate-700/50"
                   >
-                    <Mic className={cn('w-4 h-4 mr-2', isRecording && 'animate-pulse text-red-400')} />
+                    <Mic
+                      className={cn('w-4 h-4 mr-2', isRecording && 'animate-pulse text-red-400')}
+                    />
                     {isRecording ? 'Grabando...' : 'Voz'}
                   </Button>
                   <Button
@@ -413,7 +497,11 @@ export function Studio3DGenerator() {
                 <div className="space-y-3">
                   <label className="text-sm font-semibold text-slate-300">Categoría</label>
                   <div className="grid grid-cols-2 gap-2">
-                    {(Object.keys(TEMPLATES_BY_CATEGORY) as Array<keyof typeof TEMPLATES_BY_CATEGORY>).map((cat) => (
+                    {(
+                      Object.keys(TEMPLATES_BY_CATEGORY) as Array<
+                        keyof typeof TEMPLATES_BY_CATEGORY
+                      >
+                    ).map((cat) => (
                       <button
                         key={cat}
                         onClick={() => setSelectedCategory(cat)}
@@ -457,7 +545,10 @@ export function Studio3DGenerator() {
                   <label className="text-sm font-semibold text-slate-300">Formato output</label>
                   <div className="space-y-2">
                     {OUTPUT_FORMATS.map((fmt) => (
-                      <label key={fmt.id} className="flex items-start gap-3 p-2 rounded-lg hover:bg-slate-700/30 cursor-pointer">
+                      <label
+                        key={fmt.id}
+                        className="flex items-start gap-3 p-2 rounded-lg hover:bg-slate-700/30 cursor-pointer"
+                      >
                         <input
                           type="radio"
                           name="format"
@@ -473,64 +564,6 @@ export function Studio3DGenerator() {
                       </label>
                     ))}
                   </div>
-                </div>
-
-                {/* Advanced Options */}
-                <div className="space-y-3 border-t border-slate-700/50 pt-4">
-                  <button
-                    onClick={() => setShowAdvanced(!showAdvanced)}
-                    className="flex items-center justify-between w-full text-sm font-semibold text-slate-300 hover:text-slate-100"
-                  >
-                    <span className="flex items-center gap-2">
-                      <Settings className="w-4 h-4" />
-                      Opciones avanzadas
-                    </span>
-                    {showAdvanced ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
-                  </button>
-
-                  {showAdvanced && (
-                    <div className="space-y-4 pl-4 border-l border-slate-700/50">
-                      {/* Texture Preset */}
-                      <div>
-                        <label className="text-xs font-semibold text-slate-400 uppercase">Textura</label>
-                        <div className="grid grid-cols-3 gap-2 mt-2">
-                          {TEXTURE_PRESETS.map((tx) => (
-                            <button
-                              key={tx.id}
-                              onClick={() => setSelectedTexture(tx.id)}
-                              className={cn(
-                                'p-3 rounded-lg border-2 transition flex flex-col items-center gap-1',
-                                selectedTexture === tx.id
-                                  ? 'border-indigo-500 bg-indigo-500/10'
-                                  : 'border-slate-600 hover:border-slate-500'
-                              )}
-                              title={tx.label}
-                            >
-                              <div
-                                className="w-6 h-6 rounded-full border border-slate-500"
-                                style={{ backgroundColor: tx.color }}
-                              />
-                              <span className="text-xs text-center">{tx.label}</span>
-                            </button>
-                          ))}
-                        </div>
-                      </div>
-
-                      {/* Instancing */}
-                      <label className="flex items-center gap-3 p-2 rounded-lg hover:bg-slate-700/30 cursor-pointer">
-                        <input
-                          type="checkbox"
-                          checked={useInstancing}
-                          onChange={(e) => setUseInstancing(e.target.checked)}
-                          className="w-4 h-4 rounded border-slate-600 bg-slate-900"
-                        />
-                        <div>
-                          <div className="text-sm font-medium text-slate-200">Usar instancing</div>
-                          <div className="text-xs text-slate-400">Para escenas con múltiples objetos</div>
-                        </div>
-                      </label>
-                    </div>
-                  )}
                 </div>
 
                 {/* Generate Button */}
@@ -566,7 +599,10 @@ export function Studio3DGenerator() {
                       <Eye className="w-4 h-4 text-cyan-400" />
                       ¿Qué vamos a crear?
                     </CardTitle>
-                    <button onClick={() => setShowSpecEditor(!showSpecEditor)} className="text-xs px-2 py-1 rounded bg-slate-700/50 hover:bg-slate-700">
+                    <button
+                      onClick={() => setShowSpecEditor(!showSpecEditor)}
+                      className="text-xs px-2 py-1 rounded bg-slate-700/50 hover:bg-slate-700"
+                    >
                       {showSpecEditor ? 'Ocultar' : 'Ver'} spec
                     </button>
                   </div>
@@ -575,16 +611,22 @@ export function Studio3DGenerator() {
                   {/* Stats Grid */}
                   <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
                     <div className="bg-slate-900/50 rounded-lg p-4">
-                      <div className="text-xs text-slate-400 mb-1">📐 Vértices</div>
-                      <div className="text-lg font-bold text-cyan-300">{specPreview.vertices.toLocaleString()}</div>
+                      <div className="text-xs text-slate-400 mb-1">🔷 Forma</div>
+                      <div className="text-lg font-bold text-cyan-300 capitalize">
+                        {specPreview.shape}
+                      </div>
                     </div>
                     <div className="bg-slate-900/50 rounded-lg p-4">
-                      <div className="text-xs text-slate-400 mb-1">🔷 Caras</div>
-                      <div className="text-lg font-bold text-blue-300">{specPreview.faces.toLocaleString()}</div>
+                      <div className="text-xs text-slate-400 mb-1">💾 Tamaño</div>
+                      <div className="text-lg font-bold text-blue-300">
+                        {formatBytes(specPreview.bytes)}
+                      </div>
                     </div>
                     <div className="bg-slate-900/50 rounded-lg p-4">
-                      <div className="text-xs text-slate-400 mb-1">⏱️ Tiempo est.</div>
-                      <div className="text-lg font-bold text-emerald-300">{specPreview.estimatedTime}ms</div>
+                      <div className="text-xs text-slate-400 mb-1">⏱️ Generado en</div>
+                      <div className="text-lg font-bold text-emerald-300">
+                        {specPreview.renderMs}ms
+                      </div>
                     </div>
                     <div className="bg-slate-900/50 rounded-lg p-4">
                       <div className="text-xs text-slate-400 mb-1">📦 Formato</div>
@@ -595,17 +637,29 @@ export function Studio3DGenerator() {
                   {/* Spec Code Editor */}
                   {showSpecEditor && (
                     <div className="space-y-2">
-                      <div className="text-sm font-semibold text-slate-300">Especificación byebut-sculpt</div>
+                      <div className="text-sm font-semibold text-slate-300">
+                        Especificación byebut-sculpt
+                      </div>
                       <div className="bg-slate-900/80 rounded-lg border border-slate-700/50 overflow-hidden">
                         <pre className="p-4 text-xs font-mono text-slate-300 overflow-x-auto max-h-48 leading-relaxed">
                           <code>{specCode}</code>
                         </pre>
                         <div className="flex gap-2 p-3 border-t border-slate-700/50 bg-slate-900/50">
-                          <Button size="sm" variant="outline" className="flex-1 border-slate-600" onClick={() => navigator.clipboard.writeText(specCode)}>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            className="flex-1 border-slate-600"
+                            onClick={() => navigator.clipboard.writeText(specCode)}
+                          >
                             <Copy className="w-3 h-3 mr-1" />
                             Copiar
                           </Button>
-                          <Button size="sm" variant="outline" className="flex-1 border-slate-600" onClick={() => setShowSpecEditor(false)}>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            className="flex-1 border-slate-600"
+                            onClick={() => setShowSpecEditor(false)}
+                          >
                             Editar manualmente
                           </Button>
                         </div>
@@ -627,7 +681,10 @@ export function Studio3DGenerator() {
                       <RotateCw className="w-3 h-3 mr-2" />
                       Regenerar spec
                     </Button>
-                    <Button onClick={executeGeneration} className="bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500">
+                    <Button
+                      onClick={executeGeneration}
+                      className="bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500"
+                    >
                       <Zap className="w-4 h-4 mr-2" />
                       Generar ahora
                     </Button>
@@ -650,7 +707,9 @@ export function Studio3DGenerator() {
                   <div className="space-y-2">
                     <div className="flex items-center justify-between text-sm">
                       <span className="text-slate-300">{GENERATION_STAGES[stage].label}</span>
-                      <span className="text-slate-400 font-mono">{GENERATION_STAGES[stage].percentage}%</span>
+                      <span className="text-slate-400 font-mono">
+                        {GENERATION_STAGES[stage].percentage}%
+                      </span>
                     </div>
                     <div className="w-full h-2 bg-slate-700/50 rounded-full overflow-hidden">
                       <div
@@ -664,7 +723,9 @@ export function Studio3DGenerator() {
                   <div className="space-y-2">
                     {Object.entries(GENERATION_STAGES).map(([stageKey, stageInfo]) => {
                       const isActive = stage === stageKey;
-                      const isComplete = Object.keys(GENERATION_STAGES).indexOf(stageKey) < Object.keys(GENERATION_STAGES).indexOf(stage);
+                      const isComplete =
+                        Object.keys(GENERATION_STAGES).indexOf(stageKey) <
+                        Object.keys(GENERATION_STAGES).indexOf(stage);
                       return (
                         <div key={stageKey} className="flex items-center gap-3 text-sm">
                           <div
@@ -679,7 +740,11 @@ export function Studio3DGenerator() {
                           >
                             {isComplete ? '✓' : isActive ? '◇' : '◯'}
                           </div>
-                          <span className={isActive || isComplete ? 'text-slate-100' : 'text-slate-500'}>{stageInfo.label}</span>
+                          <span
+                            className={isActive || isComplete ? 'text-slate-100' : 'text-slate-500'}
+                          >
+                            {stageInfo.label}
+                          </span>
                         </div>
                       );
                     })}
@@ -692,7 +757,9 @@ export function Studio3DGenerator() {
                       <div className="space-y-1 font-mono text-xs">
                         {events.map((event, idx) => (
                           <div key={idx} className="flex gap-2">
-                            <span className="text-slate-500">[{new Date(event.timestamp).toLocaleTimeString()}]</span>
+                            <span className="text-slate-500">
+                              [{new Date(event.timestamp).toLocaleTimeString()}]
+                            </span>
                             <span
                               className={cn(
                                 'flex-1',
@@ -721,7 +788,14 @@ export function Studio3DGenerator() {
 
             {/* Result Card */}
             {showResult && result && (
-              <Card className={cn('border-slate-700/50 backdrop-blur', warnings.length > 0 ? 'bg-amber-900/20 border-amber-700/50' : 'bg-emerald-900/20 border-emerald-700/50')}>
+              <Card
+                className={cn(
+                  'border-slate-700/50 backdrop-blur',
+                  warnings.length > 0
+                    ? 'bg-amber-900/20 border-amber-700/50'
+                    : 'bg-emerald-900/20 border-emerald-700/50'
+                )}
+              >
                 <CardHeader>
                   <div className="flex items-center justify-between">
                     <CardTitle className="flex items-center gap-2">
@@ -743,28 +817,45 @@ export function Studio3DGenerator() {
                   {/* Result Stats */}
                   <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
                     <div className="bg-slate-900/50 rounded-lg p-4">
-                      <div className="text-xs text-slate-400 mb-1">📐 Vértices</div>
-                      <div className="text-lg font-bold text-cyan-300">{result.vertices.toLocaleString()}</div>
-                    </div>
-                    <div className="bg-slate-900/50 rounded-lg p-4">
-                      <div className="text-xs text-slate-400 mb-1">🔷 Caras</div>
-                      <div className="text-lg font-bold text-blue-300">{result.faces.toLocaleString()}</div>
+                      <div className="text-xs text-slate-400 mb-1">🔷 Forma</div>
+                      <div className="text-lg font-bold text-cyan-300 capitalize">
+                        {result.shape}
+                      </div>
                     </div>
                     <div className="bg-slate-900/50 rounded-lg p-4">
                       <div className="text-xs text-slate-400 mb-1">💾 Tamaño</div>
-                      <div className="text-lg font-bold text-purple-300">{result.fileSize}</div>
+                      <div className="text-lg font-bold text-blue-300">{result.fileSize}</div>
                     </div>
                     <div className="bg-slate-900/50 rounded-lg p-4">
                       <div className="text-xs text-slate-400 mb-1">⏱️ Tiempo</div>
-                      <div className="text-lg font-bold text-emerald-300">{result.generationTime}ms</div>
+                      <div className="text-lg font-bold text-emerald-300">
+                        {result.generationTime}ms
+                      </div>
+                    </div>
+                    <div className="bg-slate-900/50 rounded-lg p-4">
+                      <div className="text-xs text-slate-400 mb-1">📦 Formato</div>
+                      <div className="text-lg font-bold text-purple-300">{result.format}</div>
                     </div>
                   </div>
+
+                  {/* Preview */}
+                  {result.previewUrl && (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={result.previewUrl}
+                      alt="Preview del modelo generado"
+                      className="w-full max-h-64 object-contain rounded-lg bg-slate-900/50 border border-slate-700/50"
+                    />
+                  )}
 
                   {/* Warnings */}
                   {warnings.length > 0 && (
                     <div className="space-y-2">
                       {warnings.map((warning, idx) => (
-                        <div key={idx} className="flex items-start gap-3 p-3 bg-slate-900/50 rounded-lg border border-amber-700/50">
+                        <div
+                          key={idx}
+                          className="flex items-start gap-3 p-3 bg-slate-900/50 rounded-lg border border-amber-700/50"
+                        >
                           <AlertCircle className="w-4 h-4 text-amber-400 mt-0.5 flex-shrink-0" />
                           <span className="text-sm text-amber-200">{warning.message}</span>
                         </div>
@@ -774,96 +865,51 @@ export function Studio3DGenerator() {
 
                   {/* Quick Actions */}
                   <div className="grid grid-cols-2 gap-2">
-                    <Button variant="outline" className="border-slate-600" onClick={() => handleRegenerateWithAdjustments({ scale: 1.2, smoothness: 2 })}>
+                    <Button
+                      variant="outline"
+                      className="border-slate-600"
+                      onClick={handleRegenerateWithAdjustments}
+                    >
                       <TrendingUp className="w-4 h-4 mr-2" />
-                      Mayor resolución
+                      Regenerar
                     </Button>
-                    <Button variant="outline" className="border-slate-600" onClick={() => setPrompt(`${prompt} [textura diferente]`)}>
-                      <Palette className="w-4 h-4 mr-2" />
-                      Otra textura
-                    </Button>
-                    <Button className="col-span-2 bg-emerald-600 hover:bg-emerald-500">
-                      <Download className="w-4 h-4 mr-2" />
-                      Descargar {result.format}
-                    </Button>
-                    <Button variant="outline" className="col-span-2 border-slate-600" onClick={() => { setStage('idle'); setShowResult(false); setResult(null); }}>
+                    <a
+                      href={result.url}
+                      download={`${result.modelId}.${result.format.toLowerCase()}`}
+                      className="col-span-2"
+                    >
+                      <Button className="w-full bg-emerald-600 hover:bg-emerald-500">
+                        <Download className="w-4 h-4 mr-2" />
+                        Descargar {result.format}
+                      </Button>
+                    </a>
+                    {['GLB', 'OBJ', 'STL'].includes(result.format) && (
+                      <a
+                        href={`/studio/3d?model=${encodeURIComponent(result.url)}`}
+                        className="col-span-2"
+                      >
+                        <Button
+                          variant="outline"
+                          className="w-full border-indigo-600 text-indigo-300 hover:bg-indigo-900/20"
+                        >
+                          <Maximize2 className="w-4 h-4 mr-2" />
+                          Abrir en editor 3D
+                        </Button>
+                      </a>
+                    )}
+                    <Button
+                      variant="outline"
+                      className="col-span-2 border-slate-600"
+                      onClick={() => {
+                        setStage('idle');
+                        setShowResult(false);
+                        setResult(null);
+                      }}
+                    >
                       <RotateCw className="w-4 h-4 mr-2" />
                       Crear otro modelo
                     </Button>
                   </div>
-                </CardContent>
-              </Card>
-            )}
-
-            {/* Refinement Panel (Post-Generation) */}
-            {result && (
-              <Card className="bg-slate-800/60 border-slate-700/50 backdrop-blur">
-                <CardHeader>
-                  <CardTitle className="flex items-center gap-2">
-                    <Layers className="w-4 h-4 text-violet-400" />
-                    Ajustes rápidos
-                  </CardTitle>
-                  <CardDescription>Refina el modelo con estos parámetros</CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-6">
-                  {/* Scale Slider */}
-                  <div>
-                    <div className="flex items-center justify-between mb-2">
-                      <label className="text-sm font-semibold text-slate-300">Escala</label>
-                      <span className="text-sm text-slate-400 font-mono">1.0x</span>
-                    </div>
-                    <input type="range" min="0.5" max="2" step="0.1" defaultValue="1" className="w-full" />
-                  </div>
-
-                  {/* Smoothness Slider */}
-                  <div>
-                    <div className="flex items-center justify-between mb-2">
-                      <label className="text-sm font-semibold text-slate-300">Suavidad</label>
-                      <span className="text-sm text-slate-400 font-mono">2</span>
-                    </div>
-                    <input type="range" min="0" max="4" step="1" defaultValue="2" className="w-full" />
-                  </div>
-
-                  {/* Detail Level */}
-                  <div>
-                    <label className="text-sm font-semibold text-slate-300 mb-3 block">Nivel de detalle</label>
-                    <div className="grid grid-cols-3 gap-2">
-                      {(['low', 'medium', 'high'] as const).map((level) => (
-                        <button
-                          key={level}
-                          className={cn(
-                            'px-3 py-2 rounded-lg text-sm font-medium transition',
-                            level === 'medium'
-                              ? 'bg-indigo-600 text-white'
-                              : 'bg-slate-700/50 text-slate-300 hover:bg-slate-700'
-                          )}
-                        >
-                          {level.charAt(0).toUpperCase() + level.slice(1)}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-
-                  {/* Comparison */}
-                  <div className="space-y-2">
-                    <label className="text-sm font-semibold text-slate-300">Comparación</label>
-                    <div className="grid grid-cols-2 gap-3">
-                      <div className="aspect-square bg-slate-900/50 rounded-lg border border-slate-700 flex items-center justify-center text-sm text-slate-500">
-                        Original
-                      </div>
-                      <div className="aspect-square bg-slate-900/50 rounded-lg border border-indigo-700/50 flex items-center justify-center text-sm text-indigo-400">
-                        Refinado
-                      </div>
-                    </div>
-                  </div>
-
-                  <Button
-                    onClick={() => handleRegenerateWithAdjustments({ scale: 1, smoothness: 2 })}
-                    className="w-full bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500"
-                  >
-                    <Zap className="w-4 h-4 mr-2" />
-                    Regenerar con ajustes
-                  </Button>
                 </CardContent>
               </Card>
             )}

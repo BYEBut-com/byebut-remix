@@ -321,10 +321,10 @@ export function VerticalItemsDashboard({
   }, [items]);
 
   return (
-    <main className="min-h-screen space-y-8 bg-slate-950 p-6 text-slate-100 md:p-8">
-      <header className="flex flex-col justify-between gap-4 border-b border-slate-800 pb-6 md:flex-row md:items-center">
+    <main className="min-h-screen space-y-8 bg-[var(--bb-bg-canvas,#090D16)] p-6 text-slate-100 md:p-8">
+      <header className="flex flex-col justify-between gap-4 border-b border-[var(--bb-border-subtle,#1F2937)] pb-6 md:flex-row md:items-center">
         <div>
-          <div className="mb-1 flex items-center gap-2 text-cyan-400">
+          <div className="mb-1 flex items-center gap-2 text-[#0d9488]">
             <Building2 className="h-5 w-5" />
             <span className="text-sm font-medium">{title}</span>
           </div>
@@ -335,7 +335,7 @@ export function VerticalItemsDashboard({
           <button
             type="button"
             onClick={exportCsv}
-            className="inline-flex items-center gap-2 rounded-xl border border-slate-700 bg-slate-900 px-4 py-2 text-sm text-slate-200 hover:bg-slate-800"
+            className="inline-flex items-center gap-2 rounded-xl border border-[var(--bb-border-subtle,#1F2937)] bg-[var(--bb-bg-surface,#111827)] px-4 py-2 text-sm text-slate-200 transition-colors duration-[180ms] hover:border-[var(--bb-border-active,rgba(5,150,105,0.45))] motion-reduce:transition-none"
           >
             <Download className="h-4 w-4" />
             Exportar CSV
@@ -344,7 +344,7 @@ export function VerticalItemsDashboard({
             type="button"
             onClick={startCreate}
             disabled={!organizationId}
-            className="inline-flex items-center gap-2 rounded-xl bg-cyan-600 px-4 py-2 text-sm font-medium text-white hover:bg-cyan-500 disabled:cursor-not-allowed disabled:opacity-50"
+            className="inline-flex items-center gap-2 rounded-xl bg-[#f97316] px-4 py-2 text-sm font-medium text-white transition-colors duration-[180ms] hover:bg-orange-600 disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transition-none"
           >
             <Plus className="h-4 w-4" />
             Nuevo registro
@@ -415,7 +415,10 @@ export function VerticalItemsDashboard({
           { label: 'Registros activos', value: activeItems.toLocaleString('es-UY') },
           { label: 'Valor numérico almacenado', value: totalRevenue.toLocaleString('es-UY') },
         ].map((metric) => (
-          <div key={metric.label} className="rounded-xl border border-slate-800 bg-slate-900 p-5">
+          <div
+            key={metric.label}
+            className="rounded-xl border border-[var(--bb-border-subtle,#1F2937)] bg-[var(--bb-bg-surface,#111827)] p-5 transition-colors duration-[180ms] hover:border-[var(--bb-border-active,rgba(5,150,105,0.45))] motion-reduce:transition-none"
+          >
             <p className="text-sm text-slate-400">{metric.label}</p>
             <p className="mt-3 text-2xl font-semibold text-white">{loading ? '—' : metric.value}</p>
           </div>
@@ -434,7 +437,7 @@ export function VerticalItemsDashboard({
       {formOpen && (
         <form
           onSubmit={saveItem}
-          className="grid gap-3 rounded-xl border border-slate-800 bg-slate-900 p-5 md:grid-cols-2"
+          className="grid gap-3 rounded-xl border border-[var(--bb-border-subtle,#1F2937)] bg-[var(--bb-bg-surface,#111827)] p-5 md:grid-cols-2"
         >
           <label className="space-y-1 text-sm text-slate-300">
             Nombre del registro
@@ -486,7 +489,7 @@ export function VerticalItemsDashboard({
             <button
               type="submit"
               disabled={saving}
-              className="rounded-lg bg-cyan-600 px-4 py-2 text-sm font-medium text-white hover:bg-cyan-500 disabled:opacity-50"
+              className="rounded-lg bg-[#f97316] px-4 py-2 text-sm font-medium text-white transition-colors duration-[180ms] hover:bg-orange-600 disabled:opacity-50 motion-reduce:transition-none"
             >
               {saving ? 'Guardando…' : editingItem ? 'Guardar cambios' : 'Crear registro'}
             </button>
@@ -501,8 +504,8 @@ export function VerticalItemsDashboard({
         </form>
       )}
 
-      <section className="overflow-hidden rounded-xl border border-slate-800 bg-slate-900">
-        <div className="border-b border-slate-800 p-5">
+      <section className="overflow-hidden rounded-xl border border-[var(--bb-border-subtle,#1F2937)] bg-[var(--bb-bg-surface,#111827)]">
+        <div className="border-b border-[var(--bb-border-subtle,#1F2937)] p-5">
           <h2 className="font-semibold text-white">Registros de {title}</h2>
           <p className="mt-1 text-xs text-slate-400">{items.length} registros persistidos</p>
         </div>
@@ -540,7 +543,7 @@ export function VerticalItemsDashboard({
                     <td className="px-5 py-4">{item.revenue.toLocaleString('es-UY')}</td>
                     <td className="px-5 py-4">
                       <details>
-                        <summary className="cursor-pointer text-cyan-300">Ver JSON</summary>
+                        <summary className="cursor-pointer text-[#0d9488]">Ver JSON</summary>
                         <pre className="mt-2 max-w-sm overflow-auto whitespace-pre-wrap text-xs text-slate-400">
                           {JSON.stringify(item.data, null, 2)}
                         </pre>
