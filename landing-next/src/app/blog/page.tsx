@@ -99,7 +99,7 @@ export default function BlogPage() {
         <section className="relative pt-32 sm:pt-40 pb-12 sm:pb-16">
           <div className="max-w-5xl mx-auto px-5">
             <div className="max-w-2xl space-y-5">
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold uppercase tracking-widest text-emerald-400 bg-emerald-500/10 border border-emerald-500/30">
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold uppercase tracking-widest text-[#E8451E]-400 bg-[#E8451E]-500/10 border border-[#E8451E]-500/30">
                 <Sparkles className="w-3.5 h-3.5" />
                 <span>Blog</span>
               </div>
@@ -119,7 +119,7 @@ export default function BlogPage() {
                   onClick={() => setSegment(seg)}
                   className={`px-4 py-2 rounded-full text-sm font-medium transition-colors border ${
                     segment === seg
-                      ? 'bg-emerald-500 text-zinc-950 border-emerald-500 font-semibold'
+                      ? 'bg-[#E8451E]-500 text-zinc-950 border-[#E8451E]-500 font-semibold'
                       : 'bg-zinc-900 text-zinc-400 border-zinc-800 hover:text-zinc-200 hover:border-zinc-600'
                   }`}
                 >
@@ -141,7 +141,7 @@ export default function BlogPage() {
                 </p>
                 <button
                   onClick={() => setSegment('all')}
-                  className="mt-4 text-emerald-400 hover:text-emerald-300 font-medium transition-colors"
+                  className="mt-4 text-[#E8451E]-400 hover:text-[#E8451E]-300 font-medium transition-colors"
                 >
                   Ver todos los artículos →
                 </button>
@@ -167,12 +167,12 @@ export default function BlogPage() {
                 rel="noopener noreferrer"
                 className="group p-6 rounded-xl border border-zinc-800 bg-zinc-900/50 hover:border-zinc-600 transition-colors"
               >
-                <Rss className="w-6 h-6 text-emerald-400 mb-4" />
+                <Rss className="w-6 h-6 text-[#E8451E]-400 mb-4" />
                 <h3 className="font-display font-semibold text-zinc-100 mb-1.5">RSS Feed</h3>
                 <p className="text-zinc-500 text-sm">
                   Recibí los nuevos artículos en tu lector favorito.
                 </p>
-                <div className="mt-4 flex items-center gap-2 text-emerald-400 text-sm font-medium group-hover:gap-3 transition-all">
+                <div className="mt-4 flex items-center gap-2 text-[#E8451E]-400 text-sm font-medium group-hover:gap-3 transition-all">
                   <span>Abrir feed</span>
                   <ArrowRight className="w-4 h-4" />
                 </div>
@@ -182,12 +182,12 @@ export default function BlogPage() {
                 href="/pricing"
                 className="group p-6 rounded-xl border border-zinc-800 bg-zinc-900/50 hover:border-zinc-600 transition-colors"
               >
-                <Sparkles className="w-6 h-6 text-emerald-400 mb-4" />
+                <Sparkles className="w-6 h-6 text-[#E8451E]-400 mb-4" />
                 <h3 className="font-display font-semibold text-zinc-100 mb-1.5">Planes Premium</h3>
                 <p className="text-zinc-500 text-sm">
                   Desbloqueá funciones avanzadas con nuestros planes.
                 </p>
-                <div className="mt-4 flex items-center gap-2 text-emerald-400 text-sm font-medium group-hover:gap-3 transition-all">
+                <div className="mt-4 flex items-center gap-2 text-[#E8451E]-400 text-sm font-medium group-hover:gap-3 transition-all">
                   <span>Ver planes</span>
                   <ArrowRight className="w-4 h-4" />
                 </div>
@@ -197,12 +197,12 @@ export default function BlogPage() {
                 href="/signup"
                 className="group p-6 rounded-xl border border-zinc-800 bg-zinc-900/50 hover:border-zinc-600 transition-colors"
               >
-                <BookOpen className="w-6 h-6 text-emerald-400 mb-4" />
+                <BookOpen className="w-6 h-6 text-[#E8451E]-400 mb-4" />
                 <h3 className="font-display font-semibold text-zinc-100 mb-1.5">Empezar gratis</h3>
                 <p className="text-zinc-500 text-sm">
                   Creá tu cuenta y empezá a ordenar tu tiempo digital hoy.
                 </p>
-                <div className="mt-4 flex items-center gap-2 text-emerald-400 text-sm font-medium group-hover:gap-3 transition-all">
+                <div className="mt-4 flex items-center gap-2 text-[#E8451E]-400 text-sm font-medium group-hover:gap-3 transition-all">
                   <span>Crear cuenta</span>
                   <ArrowRight className="w-4 h-4" />
                 </div>

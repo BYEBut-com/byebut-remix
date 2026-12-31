@@ -60,7 +60,7 @@ export default function LandingPage() {
         {swarmParticles.map((p, i) => (
           <motion.div
             key={i}
-            className="absolute w-1 h-1 bg-emerald-500/30 rounded-full"
+            className="absolute w-1 h-1 bg-[#E8451E]-500/30 rounded-full"
             style={{ left: `${p.x}%`, top: `${p.y}%` }}
             animate={{
               scale: [1, 1.5, 1],
@@ -138,7 +138,7 @@ export default function LandingPage() {
               initial={{ scale: 0.8, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.8, opacity: 0 }}
-              className="max-w-4xl w-full mx-4 p-8 bg-[#FAF8F4]/50 rounded-xl border border-emerald-500/30"
+              className="max-w-4xl w-full mx-4 p-8 bg-[#FAF8F4]/50 rounded-xl border border-[#E8451E]-500/30"
             >
               <h2 className="text-4xl font-bold mb-6 text-[#E8451E]">Experience Convergence</h2>
               <p className="text-xl text-[#2B2723] mb-8">Your journey awaits. Choose your path.</p>
@@ -197,7 +197,7 @@ export default function LandingPage() {
                 onHoverStart={() => setHoveredCard(state.name)}
                 onHoverEnd={() => setHoveredCard(null)}
                 whileHover={{ scale: 1.05, y: -10 }}
-                className="bg-[#FAF8F4]/50 rounded-2xl p-8 border border-[#DDD6C8] hover:border-emerald-500/50 transition-all duration-300 cursor-pointer"
+                className="bg-[#FAF8F4]/50 rounded-2xl p-8 border border-[#DDD6C8] hover:border-[#E8451E]-500/50 transition-all duration-300 cursor-pointer"
               >
                 <div className="text-4xl mb-4">✨</div>
                 <h3 className="text-xl font-semibold mb-2 text-[#2B2723]">{state.name}</h3>
@@ -266,7 +266,7 @@ export default function LandingPage() {
                 viewport={{ once: true }}
                 transition={{ delay: index * 0.1 }}
                 whileHover={{ scale: 1.02, y: -5 }}
-                className="bg-[#FAF8F4]/50 rounded-xl p-8 border border-[#DDD6C8] hover:border-emerald-500/50 transition-all duration-300 cursor-pointer"
+                className="bg-[#FAF8F4]/50 rounded-xl p-8 border border-[#DDD6C8] hover:border-[#E8451E]-500/50 transition-all duration-300 cursor-pointer"
               >
                 <div className="text-5xl mb-4">{item.icon}</div>
                 <h3 className="text-2xl font-semibold mb-3 text-[#2B2723]">{item.title}</h3>

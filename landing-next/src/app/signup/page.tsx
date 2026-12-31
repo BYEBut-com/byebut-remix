@@ -18,8 +18,8 @@ export default function SignupPage() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-screen bg-zinc-950 flex items-center justify-center text-emerald-400">
-          <div className="w-8 h-8 border-2 border-emerald-500/40 border-t-emerald-400 rounded-full animate-spin" />
+        <div className="min-h-screen bg-zinc-950 flex items-center justify-center text-[#E8451E]-400">
+          <div className="w-8 h-8 border-2 border-[#E8451E]-500/40 border-t-emerald-400 rounded-full animate-spin" />
         </div>
       }
     >

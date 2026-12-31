@@ -295,9 +295,9 @@ export function AuthenticationForm({
   return (
     <div className="min-h-screen bg-zinc-950 text-zinc-100 flex flex-col justify-between p-4 relative overflow-hidden font-sans select-none">
       {/* Background ambient glowing spheres */}
-      <div className="absolute -top-32 -right-32 w-80 h-80 bg-emerald-500/20 rounded-full blur-3xl pointer-events-none" />
-      <div className="absolute -bottom-32 -left-32 w-80 h-80 bg-emerald-400/10 rounded-full blur-3xl pointer-events-none delay-1000" />
-      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-2xl h-80 bg-emerald-600/10 rounded-full blur-3xl pointer-events-none" />
+      <div className="absolute -top-32 -right-32 w-80 h-80 bg-[#E8451E]-500/20 rounded-full blur-3xl pointer-events-none" />
+      <div className="absolute -bottom-32 -left-32 w-80 h-80 bg-[#E8451E]-400/10 rounded-full blur-3xl pointer-events-none delay-1000" />
+      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-2xl h-80 bg-[#E8451E]-600/10 rounded-full blur-3xl pointer-events-none" />
 
       {/* Top Navbar */}
       <header className="relative z-10 max-w-4xl mx-auto w-full py-4 flex items-center justify-between">
@@ -306,7 +306,7 @@ export function AuthenticationForm({
         </Link>
         <Link
           href="/"
-          className="text-xs text-zinc-400 hover:text-emerald-400 transition-colors font-medium"
+          className="text-xs text-zinc-400 hover:text-[#E8451E]-400 transition-colors font-medium"
         >
           ← Volver al inicio
         </Link>
@@ -319,18 +319,18 @@ export function AuthenticationForm({
           {referralCode && authMode === 'register' && !referralBannerDismissed && (
             <div className="mb-5 relative overflow-hidden rounded-xl border border-zinc-800 bg-zinc-900 p-4">
               {/* Ambient glow */}
-              <div className="absolute -top-4 -right-4 w-24 h-24 bg-emerald-500/20 rounded-full blur-2xl pointer-events-none" />
+              <div className="absolute -top-4 -right-4 w-24 h-24 bg-[#E8451E]-500/20 rounded-full blur-2xl pointer-events-none" />
               <div className="flex items-start gap-3">
-                <div className="shrink-0 w-9 h-9 rounded-lg bg-emerald-500 flex items-center justify-center">
+                <div className="shrink-0 w-9 h-9 rounded-lg bg-[#E8451E]-500 flex items-center justify-center">
                   <ShieldCheck className="w-4.5 h-4.5 text-zinc-950" />
                 </div>
                 <div className="flex-1 min-w-0">
-                  <p className="text-emerald-400 text-xs font-semibold mb-0.5">
+                  <p className="text-[#E8451E]-400 text-xs font-semibold mb-0.5">
                     Referidos temporalmente pausados
                   </p>
                   <p className="text-zinc-100 text-sm font-bold leading-tight">
                     El código{' '}
-                    <span className="font-mono text-emerald-300 bg-emerald-500/10 px-1.5 py-0.5 rounded-md">
+                    <span className="font-mono text-[#E8451E]-300 bg-[#E8451E]-500/10 px-1.5 py-0.5 rounded-md">
                       {referralCode}
                     </span>{' '}
                     no se aplicará. Puedes quitarlo para registrarte sin beneficios de referido.
@@ -353,8 +353,8 @@ export function AuthenticationForm({
 
           {/* Card Header */}
           <div className="text-center mb-6">
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs font-semibold mb-3">
-              <Sparkles className="w-3.5 h-3.5 text-emerald-300" />
+            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#E8451E]-500/10 border border-[#E8451E]-500/30 text-[#E8451E]-400 text-xs font-semibold mb-3">
+              <Sparkles className="w-3.5 h-3.5 text-[#E8451E]-300" />
               {authMode === 'login'
                 ? 'Bienvenido de nuevo'
                 : authMode === 'register'
@@ -391,15 +391,15 @@ export function AuthenticationForm({
                       onClick={() => setUserType(type)}
                       className={`p-2.5 rounded-xl border text-left transition-all cursor-pointer flex flex-col justify-between ${
                         isSelected
-                          ? 'bg-emerald-500/15 border-emerald-500/60 text-emerald-300'
+                          ? 'bg-[#E8451E]-500/15 border-[#E8451E]-500/60 text-[#E8451E]-300'
                           : 'bg-zinc-900 border-zinc-800 text-zinc-400 hover:border-zinc-700 hover:text-zinc-200'
                       }`}
                     >
                       <div className="flex items-center justify-between w-full mb-1">
                         <Icon
-                          className={`w-4 h-4 ${isSelected ? 'text-emerald-400' : 'text-zinc-500'}`}
+                          className={`w-4 h-4 ${isSelected ? 'text-[#E8451E]-400' : 'text-zinc-500'}`}
                         />
-                        {isSelected && <Check className="w-3.5 h-3.5 text-emerald-400" />}
+                        {isSelected && <Check className="w-3.5 h-3.5 text-[#E8451E]-400" />}
                       </div>
                       <div>
                         <p className="text-xs font-bold text-zinc-100">{label}</p>
@@ -414,9 +414,9 @@ export function AuthenticationForm({
 
           {/* Plan Info Badge (solo en Registro — llega de ?plan= en /pricing) */}
           {authMode === 'register' && (
-            <div className="mb-5 p-3 rounded-2xl bg-zinc-950/60 border border-emerald-500/25 flex items-center justify-between">
+            <div className="mb-5 p-3 rounded-2xl bg-zinc-950/60 border border-[#E8451E]-500/25 flex items-center justify-between">
               <div className="flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-xl bg-emerald-500/15 border border-emerald-400/35 flex items-center justify-center text-emerald-300">
+                <div className="w-8 h-8 rounded-xl bg-[#E8451E]-500/15 border border-[#E8451E]-400/35 flex items-center justify-center text-[#E8451E]-300">
                   <CreditCard className="w-4 h-4" />
                 </div>
                 <div>
@@ -426,7 +426,7 @@ export function AuthenticationForm({
                   </p>
                 </div>
               </div>
-              <span className="text-xs font-bold text-emerald-300 font-mono px-2.5 py-1 rounded-lg bg-emerald-500/10 border border-emerald-400/25">
+              <span className="text-xs font-bold text-[#E8451E]-300 font-mono px-2.5 py-1 rounded-lg bg-[#E8451E]-500/10 border border-[#E8451E]-400/25">
                 {selectedPlan.price}
               </span>
             </div>
@@ -448,7 +448,7 @@ export function AuthenticationForm({
                   name="country"
                   value={country}
                   onChange={(e) => setCountry(e.target.value)}
-                  className="w-full pl-10 pr-4 py-2.5 bg-zinc-900 border border-zinc-800 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 rounded-lg text-sm text-zinc-100 outline-none transition-all appearance-none cursor-pointer"
+                  className="w-full pl-10 pr-4 py-2.5 bg-zinc-900 border border-zinc-800 focus:border-[#E8451E]-500 focus:ring-2 focus:ring-emerald-500/20 rounded-lg text-sm text-zinc-100 outline-none transition-all appearance-none cursor-pointer"
                   disabled={actionLoading}
                 >
                   {COUNTRY_OPTIONS.map((code) => (
@@ -500,7 +500,7 @@ export function AuthenticationForm({
               <button
                 type="button"
                 onClick={retryReferralClaim}
-                className="text-emerald-300 underline underline-offset-2"
+                className="text-[#E8451E]-300 underline underline-offset-2"
               >
                 Reintentar referido
               </button>
@@ -516,8 +516,8 @@ export function AuthenticationForm({
 
           {/* Success Message */}
           {actionSuccess && (
-            <div className="mb-4 p-3 rounded-xl bg-emerald-950/40 border border-emerald-500/40 flex items-center gap-2.5 text-emerald-200 text-xs animate-in fade-in">
-              <Check className="w-4 h-4 text-emerald-400 shrink-0" />
+            <div className="mb-4 p-3 rounded-xl bg-[#E8451E]-950/40 border border-[#E8451E]-500/40 flex items-center gap-2.5 text-[#E8451E]-200 text-xs animate-in fade-in">
+              <Check className="w-4 h-4 text-[#E8451E]-400 shrink-0" />
               <span>
                 {authMode === 'forgot'
                   ? 'Enlace de recuperación enviado. Revisa tu casilla de correo.'
@@ -551,7 +551,7 @@ export function AuthenticationForm({
                     placeholder="tu@email.com"
                     aria-label="Email"
                     autoComplete="email"
-                    className="w-full pl-10 pr-4 py-2.5 bg-zinc-900 border border-zinc-800 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 rounded-lg text-sm text-zinc-100 placeholder:text-zinc-600 outline-none transition-all"
+                    className="w-full pl-10 pr-4 py-2.5 bg-zinc-900 border border-zinc-800 focus:border-[#E8451E]-500 focus:ring-2 focus:ring-emerald-500/20 rounded-lg text-sm text-zinc-100 placeholder:text-zinc-600 outline-none transition-all"
                     {...loginForm.register('email')}
                     disabled={actionLoading}
                   />
@@ -577,7 +577,7 @@ export function AuthenticationForm({
                       setAuthMode('forgot');
                       clearActionState();
                     }}
-                    className="text-[11px] text-emerald-400 hover:underline cursor-pointer"
+                    className="text-[11px] text-[#E8451E]-400 hover:underline cursor-pointer"
                   >
                     ¿Olvidaste tu contraseña?
                   </button>
@@ -590,7 +590,7 @@ export function AuthenticationForm({
                     placeholder="••••••••"
                     autoComplete="current-password"
                     aria-label="Contraseña"
-                    className="w-full pl-10 pr-10 py-2.5 bg-zinc-900 border border-zinc-800 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 rounded-lg text-sm text-zinc-100 placeholder:text-zinc-600 outline-none transition-all"
+                    className="w-full pl-10 pr-10 py-2.5 bg-zinc-900 border border-zinc-800 focus:border-[#E8451E]-500 focus:ring-2 focus:ring-emerald-500/20 rounded-lg text-sm text-zinc-100 placeholder:text-zinc-600 outline-none transition-all"
                     {...loginForm.register('password')}
                     disabled={actionLoading}
                   />
@@ -612,7 +612,7 @@ export function AuthenticationForm({
               <button
                 type="submit"
                 disabled={actionLoading}
-                className="w-full mt-2 py-3 bg-emerald-500 hover:bg-emerald-400 text-zinc-950 text-sm font-bold rounded-lg transition-colors flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+                className="w-full mt-2 py-3 bg-[#E8451E]-500 hover:bg-[#E8451E]-400 text-zinc-950 text-sm font-bold rounded-lg transition-colors flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
               >
                 {actionLoading ? (
                   <>
@@ -654,7 +654,7 @@ export function AuthenticationForm({
                     type="text"
                     placeholder="Ej. Juan Pérez"
                     autoComplete="name"
-                    className="w-full pl-10 pr-4 py-2.5 bg-zinc-900 border border-zinc-800 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 rounded-lg text-sm text-zinc-100 placeholder:text-zinc-600 outline-none transition-all"
+                    className="w-full pl-10 pr-4 py-2.5 bg-zinc-900 border border-zinc-800 focus:border-[#E8451E]-500 focus:ring-2 focus:ring-emerald-500/20 rounded-lg text-sm text-zinc-100 placeholder:text-zinc-600 outline-none transition-all"
                     {...registerForm.register('fullName')}
                     disabled={actionLoading}
                   />
@@ -680,7 +680,7 @@ export function AuthenticationForm({
                     type="email"
                     placeholder="tu@email.com"
                     autoComplete="email"
-                    className="w-full pl-10 pr-4 py-2.5 bg-zinc-900 border border-zinc-800 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 rounded-lg text-sm text-zinc-100 placeholder:text-zinc-600 outline-none transition-all"
+                    className="w-full pl-10 pr-4 py-2.5 bg-zinc-900 border border-zinc-800 focus:border-[#E8451E]-500 focus:ring-2 focus:ring-emerald-500/20 rounded-lg text-sm text-zinc-100 placeholder:text-zinc-600 outline-none transition-all"
                     {...registerForm.register('email')}
                     disabled={actionLoading}
                   />
@@ -706,7 +706,7 @@ export function AuthenticationForm({
                     type={showPassword ? 'text' : 'password'}
                     placeholder="Mínimo 8 caracteres"
                     autoComplete="new-password"
-                    className="w-full pl-10 pr-10 py-2.5 bg-zinc-900 border border-zinc-800 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 rounded-lg text-sm text-zinc-100 placeholder:text-zinc-600 outline-none transition-all"
+                    className="w-full pl-10 pr-10 py-2.5 bg-zinc-900 border border-zinc-800 focus:border-[#E8451E]-500 focus:ring-2 focus:ring-emerald-500/20 rounded-lg text-sm text-zinc-100 placeholder:text-zinc-600 outline-none transition-all"
                     {...registerForm.register('password')}
                     disabled={actionLoading}
                   />
@@ -751,11 +751,11 @@ export function AuthenticationForm({
                 />
                 <span className="text-[11px] leading-relaxed text-zinc-400">
                   Acepto los{' '}
-                  <Link href="/terms" className="text-emerald-400 hover:underline">
+                  <Link href="/terms" className="text-[#E8451E]-400 hover:underline">
                     Términos de Servicio
                   </Link>{' '}
                   y la{' '}
-                  <Link href="/privacy" className="text-emerald-400 hover:underline">
+                  <Link href="/privacy" className="text-[#E8451E]-400 hover:underline">
                     Política de Privacidad
                   </Link>
                   .
@@ -765,7 +765,7 @@ export function AuthenticationForm({
               <button
                 type="submit"
                 disabled={actionLoading}
-                className="w-full mt-2 py-3 bg-emerald-500 hover:bg-emerald-400 text-zinc-950 text-sm font-bold rounded-lg transition-colors flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+                className="w-full mt-2 py-3 bg-[#E8451E]-500 hover:bg-[#E8451E]-400 text-zinc-950 text-sm font-bold rounded-lg transition-colors flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
               >
                 {actionLoading ? (
                   <>
@@ -807,7 +807,7 @@ export function AuthenticationForm({
                     type="email"
                     placeholder="tu@email.com"
                     autoComplete="email"
-                    className="w-full pl-10 pr-4 py-2.5 bg-zinc-900 border border-zinc-800 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 rounded-lg text-sm text-zinc-100 placeholder:text-zinc-600 outline-none transition-all"
+                    className="w-full pl-10 pr-4 py-2.5 bg-zinc-900 border border-zinc-800 focus:border-[#E8451E]-500 focus:ring-2 focus:ring-emerald-500/20 rounded-lg text-sm text-zinc-100 placeholder:text-zinc-600 outline-none transition-all"
                     {...forgotForm.register('email')}
                     disabled={actionLoading}
                   />
@@ -822,7 +822,7 @@ export function AuthenticationForm({
               <button
                 type="submit"
                 disabled={actionLoading}
-                className="w-full mt-2 py-3 bg-emerald-500 hover:bg-emerald-400 text-zinc-950 text-sm font-bold rounded-lg transition-colors flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+                className="w-full mt-2 py-3 bg-[#E8451E]-500 hover:bg-[#E8451E]-400 text-zinc-950 text-sm font-bold rounded-lg transition-colors flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
               >
                 {actionLoading ? (
                   <>
@@ -848,7 +848,7 @@ export function AuthenticationForm({
                   setAuthMode('login');
                   clearActionState();
                 }}
-                className="text-emerald-400 font-bold hover:underline cursor-pointer"
+                className="text-[#E8451E]-400 font-bold hover:underline cursor-pointer"
               >
                 ¿Ya tienes cuenta? Iniciar Sesión
               </button>
@@ -859,7 +859,7 @@ export function AuthenticationForm({
                   setAuthMode('register');
                   clearActionState();
                 }}
-                className="text-emerald-400 font-bold hover:underline cursor-pointer"
+                className="text-[#E8451E]-400 font-bold hover:underline cursor-pointer"
               >
                 ¿No tienes cuenta? Regístrate
               </button>
@@ -870,7 +870,7 @@ export function AuthenticationForm({
                   setAuthMode('login');
                   clearActionState();
                 }}
-                className="text-emerald-400 font-bold hover:underline cursor-pointer"
+                className="text-[#E8451E]-400 font-bold hover:underline cursor-pointer"
               >
                 ← Volver al inicio de sesión
               </button>
