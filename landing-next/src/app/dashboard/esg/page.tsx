@@ -16,6 +16,7 @@ import EsgSkeletonLoader from './components/EsgSkeletonLoader';
 import { ComplianceDisclaimer } from '@/components/legal/ComplianceDisclaimer';
 import EsgCertificatesTable from './components/EsgCertificatesTable';
 import EsgStandardsBanner from './components/EsgStandardsBanner';
+import { ModuleErrorBoundary } from '@/components/error-boundary';
 import { Leaf, RefreshCw, AlertCircle, BarChart3, FileCheck2, BookOpen } from 'lucide-react';
 
 type Tab = 'overview' | 'certificates' | 'standards';
@@ -183,12 +184,14 @@ export default function EsgDashboardPage() {
       </div>
 
       {/* ── Metrics Grid ─────────────────────────────────────────────── */}
-      <EsgMetricsGrid
-        co2_saved_tonnes={data.total_co2_saved_tonnes}
-        total_kwh_avoided={data.total_kwh_avoided}
-        esg_score={data.esg_score}
-        equivalent_trees={data.equivalent_trees}
-      />
+      <ModuleErrorBoundary moduleName="Métricas ESG">
+        <EsgMetricsGrid
+          co2_saved_tonnes={data.total_co2_saved_tonnes}
+          total_kwh_avoided={data.total_kwh_avoided}
+          esg_score={data.esg_score}
+          equivalent_trees={data.equivalent_trees}
+        />
+      </ModuleErrorBoundary>
 
       {/* ── Tabs ─────────────────────────────────────────────────────── */}
       <div
@@ -225,28 +228,34 @@ export default function EsgDashboardPage() {
           className="space-y-6"
         >
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <Co2TrendChart
-              total_co2_saved_tonnes={data.total_co2_saved_tonnes}
-              events_verified={data.events_verified}
-            />
-            <EsgRadarChart
-              esg_score={data.esg_score}
-              total_co2_saved_tonnes={data.total_co2_saved_tonnes}
-              total_kwh_avoided={data.total_kwh_avoided}
-              equivalent_trees={data.equivalent_trees}
-              events_verified={data.events_verified}
-            />
+            <ModuleErrorBoundary moduleName="Tendencia de CO₂">
+              <Co2TrendChart
+                total_co2_saved_tonnes={data.total_co2_saved_tonnes}
+                events_verified={data.events_verified}
+              />
+            </ModuleErrorBoundary>
+            <ModuleErrorBoundary moduleName="Radar ESG">
+              <EsgRadarChart
+                esg_score={data.esg_score}
+                total_co2_saved_tonnes={data.total_co2_saved_tonnes}
+                total_kwh_avoided={data.total_kwh_avoided}
+                equivalent_trees={data.equivalent_trees}
+                events_verified={data.events_verified}
+              />
+            </ModuleErrorBoundary>
           </div>
 
-          <MerkleRootDisplay
-            merkle_root={data.merkle_root}
-            report_hash={data.report_hash}
-            events_verified={data.events_verified}
-            is_auditable={data.is_auditable && !isSimulated}
-            onCopy={() =>
-              toast({ title: '¡Copiado!', description: 'Merkle Root copiado al portapapeles.' })
-            }
-          />
+          <ModuleErrorBoundary moduleName="Verificación Merkle">
+            <MerkleRootDisplay
+              merkle_root={data.merkle_root}
+              report_hash={data.report_hash}
+              events_verified={data.events_verified}
+              is_auditable={data.is_auditable && !isSimulated}
+              onCopy={() =>
+                toast({ title: '¡Copiado!', description: 'Merkle Root copiado al portapapeles.' })
+              }
+            />
+          </ModuleErrorBoundary>
 
           <KeyAchievementsSection achievements={data.key_achievements} />
 
@@ -257,7 +266,9 @@ export default function EsgDashboardPage() {
       {/* ── Tab: Certificates ────────────────────────────────────────── */}
       {activeTab === 'certificates' && (
         <div id="esg-panel-certificates" role="tabpanel" aria-labelledby="esg-tab-certificates">
-          <EsgCertificatesTable certificates={certificates} />
+          <ModuleErrorBoundary moduleName="Certificados ESG">
+            <EsgCertificatesTable certificates={certificates} />
+          </ModuleErrorBoundary>
         </div>
       )}
 

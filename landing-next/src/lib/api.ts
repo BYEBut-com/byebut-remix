@@ -10,6 +10,14 @@
 
 import { supabase } from './supabase';
 import { useAuthStore } from '@/contexts/auth-store';
+import {
+  ClientCircuitBreaker,
+  DEFAULT_FAST_TIMEOUT_MS,
+  OfflineOutboxQueue,
+  generateIdempotencyKey,
+  type CircuitState,
+  type OutboxFlushResult,
+} from './resilience';
 import type { AppSegmentType } from '../types';
 import type { SwarmAutonomyLevel, SwarmDecision } from '../types/swarm';
 // Local development defaults to Express; deployments may configure a backend URL.
@@ -34,6 +42,8 @@ export interface ApiResponse<T = unknown> {
   data: T | null;
   error: string | null;
   status: number;
+  queued?: boolean;
+  idempotencyKey?: string;
 }
 
 export interface Organization {
@@ -268,6 +278,55 @@ interface RequestOptions {
   queryParams?: Record<string, string | number>;
   cache?: boolean; // Enable caching for GET requests
   cacheTTL?: number; // Custom cache TTL in milliseconds
+  offlineQueue?: boolean; // Opt-in: enqueue failed mutations for idempotent replay
+  idempotencyKey?: string; // Stable key sent as Idempotency-Key header
+  fastFail?: boolean; // Use 800ms timeout and circuit-breaker gating
+}
+
+const apiCircuitBreaker = new ClientCircuitBreaker({
+  failureThreshold: 3,
+  successThreshold: 1,
+  cooldownMs: 15_000,
+});
+
+const offlineOutbox = new OfflineOutboxQueue();
+
+export function getApiCircuitState(): CircuitState {
+  return apiCircuitBreaker.getState();
+}
+
+export function resetApiCircuitBreaker(): void {
+  apiCircuitBreaker.reset();
+}
+
+export function getPendingOutboxCount(): number {
+  return offlineOutbox.size();
+}
+
+export async function flushOfflineOutbox(): Promise<OutboxFlushResult> {
+  return offlineOutbox.flush(async (entry) => {
+    const res = await request(entry.method, entry.path, entry.body, {
+      tenantId: entry.tenantId,
+      idempotencyKey: entry.idempotencyKey,
+      offlineQueue: false,
+      retries: 0,
+      timeout: DEFAULT_FAST_TIMEOUT_MS * 4,
+    });
+    return { status: res.status };
+  });
+}
+
+if (typeof window !== 'undefined') {
+  offlineOutbox.attachOnlineSync(async (entry) => {
+    const res = await request(entry.method, entry.path, entry.body, {
+      tenantId: entry.tenantId,
+      idempotencyKey: entry.idempotencyKey,
+      offlineQueue: false,
+      retries: 0,
+      timeout: DEFAULT_FAST_TIMEOUT_MS * 4,
+    });
+    return { status: res.status };
+  });
 }
 
 interface RequestLog {
@@ -351,9 +410,43 @@ export async function request<T = unknown>(
   reqOptions?: RequestOptions
 ): Promise<ApiResponse<T>> {
   const startTime = Date.now();
-  const timeout = reqOptions?.timeout || 30000; // 30s default
-  const maxRetries = reqOptions?.retries || 2;
+  const timeout = reqOptions?.timeout ?? (reqOptions?.fastFail ? DEFAULT_FAST_TIMEOUT_MS : 30000);
+  const maxRetries = reqOptions?.retries ?? (reqOptions?.offlineQueue ? 0 : 2);
+  const isMutation = method !== 'GET' && method !== 'HEAD';
+  const idempotencyKey =
+    reqOptions?.idempotencyKey ??
+    (reqOptions?.offlineQueue && isMutation ? generateIdempotencyKey() : undefined);
   let lastError: Error | null = null;
+
+  const enqueueOffline = (): ApiResponse<T> | null => {
+    if (!reqOptions?.offlineQueue || !isMutation || !idempotencyKey) {
+      return null;
+    }
+    offlineOutbox.enqueue({
+      idempotencyKey,
+      method,
+      path,
+      body,
+      tenantId: reqOptions.tenantId,
+    });
+    return {
+      data: null,
+      error: 'queued_offline',
+      status: 202,
+      queued: true,
+      idempotencyKey,
+    };
+  };
+
+  if (reqOptions?.offlineQueue && !apiCircuitBreaker.canRequest()) {
+    const queued = enqueueOffline();
+    if (queued) return queued;
+    return {
+      data: null,
+      error: 'circuit_open',
+      status: 503,
+    };
+  }
 
   // Check cache for GET requests
   if (method === 'GET' && reqOptions?.cache !== false) {
@@ -375,6 +468,9 @@ export async function request<T = unknown>(
       const headers = await getAuthHeaders();
       if (reqOptions?.tenantId) {
         headers['X-Tenant-ID'] = reqOptions.tenantId;
+      }
+      if (idempotencyKey) {
+        headers['Idempotency-Key'] = idempotencyKey;
       }
 
       // Build URL with query params
@@ -431,6 +527,13 @@ export async function request<T = unknown>(
       };
       logRequest(logEntry);
 
+      // Track circuit breaker health
+      if (response.status >= 500) {
+        apiCircuitBreaker.recordFailure();
+      } else {
+        apiCircuitBreaker.recordSuccess();
+      }
+
       // Retry on 5xx errors with exponential backoff
       if (!response.ok && response.status >= 500 && attempt < maxRetries) {
         const backoffMs = Math.min(1000 * Math.pow(2, attempt), 5000);
@@ -439,6 +542,11 @@ export async function request<T = unknown>(
         );
         await sleep(backoffMs);
         continue;
+      }
+
+      if (!response.ok && response.status >= 500) {
+        const queued = enqueueOffline();
+        if (queued) return queued;
       }
 
       // Store successful GET requests in cache
@@ -458,6 +566,7 @@ export async function request<T = unknown>(
       };
     } catch (error) {
       lastError = error instanceof Error ? error : new Error('Unknown error');
+      apiCircuitBreaker.recordFailure();
 
       // Retry on network errors with exponential backoff
       if (attempt < maxRetries) {
@@ -471,6 +580,9 @@ export async function request<T = unknown>(
       }
     }
   }
+
+  const queued = enqueueOffline();
+  if (queued) return queued;
 
   // All retries exhausted
   const duration = Date.now() - startTime;
