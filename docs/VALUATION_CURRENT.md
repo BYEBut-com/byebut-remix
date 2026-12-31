@@ -1,29 +1,29 @@
 # VALUATION_CURRENT — generado por ground-truth engine
-> 2026-12-30T23:01:37.160Z · git `02361f6b` · corrida `2026-12-30_8cdf01ee`
+> 2026-12-30T23:47:28.210Z · git `c822de9e` · corrida `2026-12-30_70121f03`
 > **Regla**: solo métricas `verified` entran a las fórmulas. Todo lo demás está etiquetado.
 
 ## Headline
 | Métrica | USD |
 |---|---|
-| Piso (costo de replicación, LOC wired) | **$9,638,334** (rango $6,425,556–$12,851,112) |
+| Piso (costo de replicación, LOC wired) | **$9,651,222** (rango $6,434,148–$12,868,296) |
 | Valor realizable hoy (DCF wedges) | **$1,895,828** (rango $147,643–$7,339,769) |
-| Escenario seed (piso + negocio si hay GTM) | **$11,534,162** |
+| Escenario seed (piso + negocio si hay GTM) | **$11,547,050** |
 | ARR real medido | **$0 — medido en cero** |
 
 ## Repo (verified, disco)
-- **2,169,060 líneas** en 4,427 archivos de código
-- LOC por área: rust-workspace=611,121 · server-express=238,830 · frontend-next=1,202,358 · packages=2,361 · scripts=89,447 · contracts-solidity=1,555 · specs=19,348 · generated-apps=4,040 · crates-extra=0
-- Archivos de test: 271
+- **2,172,067 líneas** en 4,431 archivos de código
+- LOC por área: rust-workspace=612,404 · server-express=239,913 · frontend-next=1,202,896 · packages=2,371 · scripts=89,540 · contracts-solidity=1,555 · specs=19,348 · generated-apps=4,040 · crates-extra=0
+- Archivos de test: 273
 - Wiring: `reports/wiring-audit-2026-12-30.json`
-- Runtime: 10/11 servicios UP (landing-next, express-server, rust-dev-core-gateway, rust-sidecar, rust-media-sidecar, ws-server, rust-prediction-sidecar, rust-game-dev-sidecar, rust-sidecar-core, rust-llm-sidecar)
+- Runtime: 11/11 servicios UP (landing-next, express-server, rust-dev-core-gateway, rust-sidecar, rust-media-sidecar, rust-autonomous-sidecar, ws-server, rust-prediction-sidecar, rust-game-dev-sidecar, rust-sidecar-core, rust-llm-sidecar)
 - Billing live: undefined (sin detalle)
 
 ## Censo de superficie (S12 — todo conteo verified)
 - **Frontend**: 232 páginas (63 dashboard en 47 verticales, 45 admin, 5 IDE) · 737 componentes · 43 hooks
 - **Backend**: 322 route files · ~1668 endpoints Express · 1263 route defs Rust · 298 services
-- **Datos**: 132 migraciones · ~322 CREATE TABLE · canonical battery 532MB / 158 archivos
+- **Datos**: 134 migraciones · ~323 CREATE TABLE · canonical battery 534MB / 158 archivos
 - **Agentes**: 83 módulos subagentes · 17 skills · 11 sidecars
-- **Tests/deps/docs**: 272 test files · 1299 docs · 740 scripts · 447 markers TODO/FIXME
+- **Tests/deps/docs**: 273 test files · 1299 docs · 740 scripts · 447 markers TODO/FIXME
 
 ## Deuda Técnica y Riesgo (S13)
 - **Score agregado**: 45/100 (severity: high)
@@ -31,7 +31,7 @@
 - **Debt markers**: 3757 total (TODO: 1082, FIXME: 13, XXX: 10, HACK: 6)
 - **SPOF risk**: 0 single points of failure — críticos: 1
 - **Bus factor**: N/A — contributors en top files: N/A
-- **Attack surface**: N/A/100 — endpoints públicos: 4098, external deps: 0
+- **Attack surface**: N/A/100 — endpoints públicos: 4128, external deps: 0
 
 ## Auditoría de Claims (S14)
 - **Total claims**: 1523 detectados en docs/
