@@ -2194,7 +2194,8 @@
       "key": "NEXT_PUBLIC_GTM_ID",
       "kind": "public",
       "targets": ["vercel-landing"],
-      "consumers": ["landing-next"]
+      "consumers": ["landing-next"],
+      "value": "GTM-59NWCZ9P"
     },
     {
       "key": "NEXT_PUBLIC_LLM_SIDECAR_URL",
