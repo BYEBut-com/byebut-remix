@@ -43,21 +43,21 @@ export function VideoStudioDistributionPanel() {
   return (
     <section
       aria-labelledby="video-studio-distribution-title"
-      className="mt-10 rounded-2xl border border-white/10 bg-zinc-900/60 p-6 backdrop-blur-sm"
+      className="mt-10 rounded-2xl border border-[#DDD6C8] bg-[#2B2723]/60 p-6 backdrop-blur-sm"
     >
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <p className="mb-1 flex items-center gap-2 text-xs font-medium uppercase tracking-wider text-emerald-400">
+          <p className="mb-1 flex items-center gap-2 text-xs font-medium uppercase tracking-wider text-[#E8451E]">
             <Radio className="h-3.5 w-3.5" />
             Hub de Distribución
           </p>
           <h2
             id="video-studio-distribution-title"
-            className="font-display text-xl font-semibold text-zinc-100"
+            className="font-display text-xl font-semibold text-[#FAF8F4]"
           >
             Preparar salida y tracking UTM por red
           </h2>
-          <p className="mt-1 text-sm text-zinc-400">
+          <p className="mt-1 text-sm text-[#5C564D]">
             Copiá el enlace con atribución UTM para cada canal. La publicación automática queda
             desactivada hasta configurar credenciales y aprobar cada envío.
           </p>
@@ -66,7 +66,7 @@ export function VideoStudioDistributionPanel() {
         <button
           type="button"
           onClick={() => setShowAll((prev) => !prev)}
-          className="self-start rounded-lg border border-white/10 bg-zinc-950/70 px-3 py-1.5 text-xs font-medium text-zinc-300 transition-colors hover:border-emerald-500/40 hover:text-emerald-300 sm:self-center"
+          className="self-start rounded-lg border border-[#DDD6C8] bg-[#141210]/70 px-3 py-1.5 text-xs font-medium text-[#FAF8F4] transition-colors hover:border-[#E8451E]/40 hover:text-[#E8451E] sm:self-center"
         >
           {showAll
             ? 'Ver solo canales principales (4)'
@@ -83,17 +83,17 @@ export function VideoStudioDistributionPanel() {
           return (
             <div
               key={preset.id}
-              className="flex flex-col justify-between rounded-xl border border-white/10 bg-zinc-950/60 p-4"
+              className="flex flex-col justify-between rounded-xl border border-[#DDD6C8] bg-[#141210]/60 p-4"
             >
               <div>
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-sm font-semibold text-zinc-100">{preset.label}</span>
-                  <span className="rounded bg-white/5 px-1.5 py-0.5 font-mono text-[10px] text-zinc-400">
+                  <span className="text-sm font-semibold text-[#FAF8F4]">{preset.label}</span>
+                  <span className="rounded bg-[#FAF8F4]/5 px-1.5 py-0.5 font-mono text-[10px] text-[#5C564D]">
                     {preset.ratio}
                   </span>
                 </div>
-                <p className="mt-1.5 text-xs leading-relaxed text-zinc-400">{preset.format}</p>
-                <p className="mt-2 font-mono text-[10px] text-zinc-500">
+                <p className="mt-1.5 text-xs leading-relaxed text-[#5C564D]">{preset.format}</p>
+                <p className="mt-2 font-mono text-[10px] text-[#5C564D]/70">
                   {isConfigured
                     ? `Canal configurado · ${channel?.automationMode}`
                     : `Pendiente env: ${channel?.envKey}`}
@@ -104,7 +104,7 @@ export function VideoStudioDistributionPanel() {
                 <button
                   type="button"
                   onClick={() => copyUtm(preset.id, preset.campaign)}
-                  className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1.5 text-xs font-medium text-emerald-300 transition-colors hover:bg-emerald-500/20"
+                  className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-[#E8451E]/30 bg-[#E8451E]/10 px-2.5 py-1.5 text-xs font-medium text-[#E8451E] transition-colors hover:bg-[#E8451E]/20"
                 >
                   {copiedId === preset.id ? (
                     <>
@@ -131,7 +131,7 @@ export function VideoStudioDistributionPanel() {
                     target="_blank"
                     rel="noopener noreferrer"
                     title={`Compartir en ${preset.label}`}
-                    className="inline-flex items-center justify-center rounded-lg border border-white/10 bg-zinc-900 p-1.5 text-zinc-300 transition-colors hover:border-emerald-500/40 hover:text-emerald-300"
+                    className="inline-flex items-center justify-center rounded-lg border border-[#DDD6C8] bg-[#2B2723] p-1.5 text-[#FAF8F4] transition-colors hover:border-[#E8451E]/40 hover:text-[#E8451E]"
                   >
                     <Share2 className="h-3.5 w-3.5" />
                     <span className="sr-only">Compartir en {preset.label}</span>

@@ -50,13 +50,13 @@ export function VideoSearch({ onSearch, onClear }: VideoSearchProps) {
     <div className="space-y-4 mb-6">
       {/* Search Input */}
       <div className="relative">
-        <Search className="absolute left-3 top-3 w-5 h-5 text-gray-400" />
+        <Search className="absolute left-3 top-3 w-5 h-5 text-[#5C564D]" />
         <input
           type="text"
           placeholder="Buscar videos por título, descripción..."
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          className="w-full pl-10 pr-4 py-2 border border-zinc-700 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+          className="w-full pl-10 pr-4 py-2 border border-[#DDD6C8] rounded-lg focus:ring-2 focus:ring-[#E8451E] focus:border-transparent bg-[#FAF8F4] text-[#141210]"
         />
       </div>
 
@@ -65,8 +65,8 @@ export function VideoSearch({ onSearch, onClear }: VideoSearchProps) {
         onClick={() => setShowFilters(!showFilters)}
         className={`flex items-center gap-2 px-4 py-2 rounded-lg border transition-colors ${
           showFilters
-            ? 'border-emerald-500 bg-blue-50 text-blue-700'
-            : 'border-zinc-700 bg-zinc-900 hover:bg-zinc-950'
+            ? 'border-[#E8451E] bg-[#E8451E]/10 text-[#E8451E]'
+            : 'border-[#DDD6C8] bg-[#FAF8F4] hover:bg-[#F6F3EC] text-[#141210]'
         }`}
       >
         <Filter className="w-4 h-4" />
@@ -75,17 +75,17 @@ export function VideoSearch({ onSearch, onClear }: VideoSearchProps) {
 
       {/* Filters Panel */}
       {showFilters && (
-        <div className="p-4 bg-zinc-950 border border-zinc-800 rounded-lg space-y-4">
+        <div className="p-4 bg-[#FAF8F4] border border-[#DDD6C8] rounded-lg space-y-4">
           {/* Status Filter */}
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2" htmlFor="fld-estado">
+            <label className="block text-sm font-medium text-[#141210] mb-2" htmlFor="fld-estado">
               Estado
             </label>
             <select
               id="fld-estado"
               value={status}
               onChange={(e) => setStatus(e.target.value)}
-              className="w-full px-4 py-2 border border-zinc-700 rounded-lg focus:ring-2 focus:ring-blue-500"
+              className="w-full px-4 py-2 border border-[#DDD6C8] rounded-lg focus:ring-2 focus:ring-[#E8451E] bg-[#FAF8F4] text-[#141210]"
             >
               <option value="">Todos los estados</option>
               <option value="draft">Borrador</option>
@@ -99,33 +99,33 @@ export function VideoSearch({ onSearch, onClear }: VideoSearchProps) {
           {/* Date Range Filter */}
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2" htmlFor="fld-desde">
+              <label className="block text-sm font-medium text-[#141210] mb-2" htmlFor="fld-desde">
                 Desde
               </label>
               <div className="relative">
-                <Calendar className="absolute left-3 top-3 w-4 h-4 text-gray-400" />
+                <Calendar className="absolute left-3 top-3 w-4 h-4 text-[#5C564D]" />
                 <input
                   id="fld-desde"
                   type="date"
                   value={dateFrom}
                   onChange={(e) => setDateFrom(e.target.value)}
-                  className="w-full pl-10 pr-4 py-2 border border-zinc-700 rounded-lg"
+                  className="w-full pl-10 pr-4 py-2 border border-[#DDD6C8] rounded-lg bg-[#FAF8F4] text-[#141210]"
                 />
               </div>
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2" htmlFor="fld-hasta">
+              <label className="block text-sm font-medium text-[#141210] mb-2" htmlFor="fld-hasta">
                 Hasta
               </label>
               <div className="relative">
-                <Calendar className="absolute left-3 top-3 w-4 h-4 text-gray-400" />
+                <Calendar className="absolute left-3 top-3 w-4 h-4 text-[#5C564D]" />
                 <input
                   id="fld-hasta"
                   type="date"
                   value={dateTo}
                   onChange={(e) => setDateTo(e.target.value)}
-                  className="w-full pl-10 pr-4 py-2 border border-zinc-700 rounded-lg"
+                  className="w-full pl-10 pr-4 py-2 border border-[#DDD6C8] rounded-lg bg-[#FAF8F4] text-[#141210]"
                 />
               </div>
             </div>
@@ -148,30 +148,33 @@ export function VideoSearch({ onSearch, onClear }: VideoSearchProps) {
       {hasFilters && (
         <div className="flex flex-wrap gap-2">
           {query && (
-            <span className="inline-flex items-center gap-2 px-3 py-1 bg-blue-100 text-blue-700 rounded-full text-sm">
+            <span className="inline-flex items-center gap-2 px-3 py-1 bg-[#E8451E]/10 text-[#E8451E] rounded-full text-sm">
               📝 {query}
-              <button onClick={() => setQuery('')} className="ml-1 hover:text-blue-900 font-bold">
+              <button onClick={() => setQuery('')} className="ml-1 hover:text-[#141210] font-bold">
                 ×
               </button>
             </span>
           )}
           {status && (
-            <span className="inline-flex items-center gap-2 px-3 py-1 bg-green-100 text-green-700 rounded-full text-sm">
+            <span className="inline-flex items-center gap-2 px-3 py-1 bg-emerald-100 text-emerald-700 rounded-full text-sm">
               {status}
-              <button onClick={() => setStatus('')} className="ml-1 hover:text-green-900 font-bold">
+              <button
+                onClick={() => setStatus('')}
+                className="ml-1 hover:text-emerald-900 font-bold"
+              >
                 ×
               </button>
             </span>
           )}
           {(dateFrom || dateTo) && (
-            <span className="inline-flex items-center gap-2 px-3 py-1 bg-purple-100 text-purple-700 rounded-full text-sm">
+            <span className="inline-flex items-center gap-2 px-3 py-1 bg-violet-100 text-violet-700 rounded-full text-sm">
               📅 {dateFrom} a {dateTo}
               <button
                 onClick={() => {
                   setDateFrom('');
                   setDateTo('');
                 }}
-                className="ml-1 hover:text-purple-900 font-bold"
+                className="ml-1 hover:text-violet-900 font-bold"
               >
                 ×
               </button>

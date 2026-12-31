@@ -154,9 +154,9 @@ export function VideoComposerAdvanced() {
 
       {/* Clip List */}
       <div>
-        <h3 className="text-lg font-semibold text-zinc-100 mb-3">Clips</h3>
+        <h3 className="text-lg font-semibold text-[#FAF8F4] mb-3">Clips</h3>
         {clips.length === 0 ? (
-          <div className="p-4 bg-zinc-950 rounded-lg text-center text-zinc-400">
+          <div className="p-4 bg-[#141210] rounded-lg text-center text-[#5C564D]">
             No hay clips. Crea o carga un clip para empezar.
           </div>
         ) : (
@@ -167,14 +167,14 @@ export function VideoComposerAdvanced() {
                 onClick={() => setSelectedClipId(clip.id)}
                 className={`p-3 rounded-lg border cursor-pointer transition-colors ${
                   selectedClipId === clip.id
-                    ? 'border-emerald-500 bg-blue-50'
-                    : 'border-zinc-700 hover:bg-zinc-950'
+                    ? 'border-[#E8451E] bg-[#E8451E]/10'
+                    : 'border-[#DDD6C8] hover:bg-[#141210]'
                 }`}
               >
                 <div className="flex justify-between items-center">
                   <div>
-                    <p className="font-medium text-zinc-100">{clip.name}</p>
-                    <p className="text-sm text-zinc-400">Duración: {clip.duration.toFixed(2)}s</p>
+                    <p className="font-medium text-[#FAF8F4]">{clip.name}</p>
+                    <p className="text-sm text-[#5C564D]">Duración: {clip.duration.toFixed(2)}s</p>
                   </div>
                   <button
                     onClick={(e) => {
@@ -195,18 +195,18 @@ export function VideoComposerAdvanced() {
 
       {/* Selected Clip Controls */}
       {selectedClip && (
-        <div className="space-y-6 p-4 bg-zinc-950 rounded-lg border border-zinc-800">
-          <h3 className="font-semibold text-zinc-100">Editar: {selectedClip.name}</h3>
+        <div className="space-y-6 p-4 bg-[#141210] rounded-lg border border-[#DDD6C8]">
+          <h3 className="font-semibold text-[#FAF8F4]">Editar: {selectedClip.name}</h3>
 
           {/* Color Correction */}
           <div className="space-y-4">
-            <h4 className="font-medium text-zinc-100 flex items-center gap-2">
+            <h4 className="font-medium text-[#FAF8F4] flex items-center gap-2">
               <Settings className="w-4 h-4" />
               Corrección de color
             </h4>
 
             <div>
-              <span className="text-sm text-gray-700">
+              <span className="text-sm text-[#5C564D]">
                 Brillo: {selectedClip.colorCorrection?.brightness ?? 0}
               </span>
               <Slider
@@ -221,7 +221,7 @@ export function VideoComposerAdvanced() {
             </div>
 
             <div>
-              <span className="text-sm text-gray-700">
+              <span className="text-sm text-[#5C564D]">
                 Contraste: {selectedClip.colorCorrection?.contrast ?? 0}
               </span>
               <Slider
@@ -236,7 +236,7 @@ export function VideoComposerAdvanced() {
             </div>
 
             <div>
-              <span className="text-sm text-gray-700">
+              <span className="text-sm text-[#5C564D]">
                 Saturación: {selectedClip.colorCorrection?.saturation ?? 0}
               </span>
               <Slider
@@ -253,7 +253,7 @@ export function VideoComposerAdvanced() {
 
           {/* Audio Volume */}
           <div className="space-y-2">
-            <span className="text-sm font-medium text-zinc-100">
+            <span className="text-sm font-medium text-[#FAF8F4]">
               Volumen de audio: {selectedClip.audioVolume}%
             </span>
             <Slider
@@ -268,7 +268,7 @@ export function VideoComposerAdvanced() {
           {/* Fade In/Out */}
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="text-sm font-medium text-zinc-100" htmlFor="fld-fade-in-s">
+              <label className="text-sm font-medium text-[#FAF8F4]" htmlFor="fld-fade-in-s">
                 Fade In (s): {selectedClip.fadeIn}
               </label>
               <input
@@ -287,11 +287,11 @@ export function VideoComposerAdvanced() {
                     )
                   )
                 }
-                className="w-full px-3 py-2 border border-zinc-700 rounded-lg focus:ring-2 focus:ring-blue-500"
+                className="w-full px-3 py-2 border border-[#DDD6C8] rounded-lg focus:ring-2 focus:ring-[#E8451E] bg-[#141210] text-[#FAF8F4]"
               />
             </div>
             <div>
-              <label className="text-sm font-medium text-zinc-100" htmlFor="fld-fade-out-s">
+              <label className="text-sm font-medium text-[#FAF8F4]" htmlFor="fld-fade-out-s">
                 Fade Out (s): {selectedClip.fadeOut}
               </label>
               <input
@@ -310,7 +310,7 @@ export function VideoComposerAdvanced() {
                     )
                   )
                 }
-                className="w-full px-3 py-2 border border-zinc-700 rounded-lg focus:ring-2 focus:ring-blue-500"
+                className="w-full px-3 py-2 border border-[#DDD6C8] rounded-lg focus:ring-2 focus:ring-[#E8451E] bg-[#141210] text-[#FAF8F4]"
               />
             </div>
           </div>
@@ -319,7 +319,7 @@ export function VideoComposerAdvanced() {
           <div className="space-y-3">
             <button
               onClick={() => addTextOverlay(selectedClip.id)}
-              className="flex items-center gap-2 px-3 py-2 bg-emerald-500 text-white rounded-lg hover:bg-blue-700 transition-colors text-sm font-medium"
+              className="flex items-center gap-2 px-3 py-2 bg-[#E8451E] text-[#FAF8F4] rounded-lg hover:bg-[#CF3A17] transition-colors text-sm font-medium"
             >
               <Plus className="w-4 h-4" />
               Agregar subtítulo
@@ -328,7 +328,7 @@ export function VideoComposerAdvanced() {
             {selectedClip.textOverlays?.map((overlay) => (
               <div
                 key={overlay.id}
-                className="p-3 bg-zinc-900 border border-zinc-800 rounded space-y-2"
+                className="p-3 bg-[#141210] border border-[#DDD6C8] rounded space-y-2"
               >
                 <textarea
                   value={overlay.text}
@@ -337,7 +337,7 @@ export function VideoComposerAdvanced() {
                       text: e.target.value,
                     })
                   }
-                  className="w-full px-2 py-1 border border-zinc-700 rounded text-sm focus:ring-2 focus:ring-blue-500"
+                  className="w-full px-2 py-1 border border-[#DDD6C8] rounded text-sm focus:ring-2 focus:ring-[#E8451E] bg-[#141210] text-[#FAF8F4]"
                   placeholder="Texto del subtítulo"
                   rows={2}
                 />

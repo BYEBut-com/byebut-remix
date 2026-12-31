@@ -138,16 +138,16 @@ export default function MotionCraftPanel() {
   return (
     <div className="space-y-6">
       {/* 1. Motor de Design Tokens */}
-      <SpotlightBentoCard className="rounded-2xl border border-white/10 bg-zinc-900/70 p-6">
+      <SpotlightBentoCard className="rounded-2xl border border-[#DDD6C8] bg-[#2B2723]/70 p-6">
         <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
           <div className="flex items-center gap-2">
-            <Palette className="w-5 h-5 text-emerald-400" />
-            <h2 className="text-lg font-semibold text-zinc-50">
+            <Palette className="w-5 h-5 text-[#E8451E]" />
+            <h2 className="text-lg font-semibold text-[#FAF8F4]">
               1. Motor de Design Tokens &amp; Presets
             </h2>
           </div>
           {appliedMessage && (
-            <span className="text-xs px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+            <span className="text-xs px-2.5 py-1 rounded-full bg-[#E8451E]/15 text-[#E8451E] border border-[#E8451E]/30">
               {appliedMessage}
             </span>
           )}
@@ -164,45 +164,45 @@ export default function MotionCraftPanel() {
                 onClick={() => handleApplyTheme(id)}
                 className={`text-left rounded-xl p-3.5 border transition-colors ${
                   isActive
-                    ? 'border-emerald-400/60 bg-emerald-500/10'
-                    : 'border-white/10 bg-zinc-950/50 hover:border-white/25'
+                    ? 'border-[#E8451E]/60 bg-[#E8451E]/10'
+                    : 'border-[#DDD6C8] bg-[#141210]/50 hover:border-[#DDD6C8]'
                 }`}
               >
                 <div className="flex items-center justify-between mb-1.5">
-                  <span className="text-sm font-medium text-zinc-100">{preset.name}</span>
+                  <span className="text-sm font-medium text-[#FAF8F4]">{preset.name}</span>
                   <span
-                    className="w-3.5 h-3.5 rounded-full border border-white/20"
+                    className="w-3.5 h-3.5 rounded-full border border-[#DDD6C8]"
                     style={{ backgroundColor: preset.colors.accent }}
                   />
                 </div>
-                <p className="text-xs text-zinc-400 line-clamp-2">{preset.description}</p>
+                <p className="text-xs text-[#5C564D] line-clamp-2">{preset.description}</p>
               </button>
             );
           })}
         </div>
 
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
-          <div className="rounded-lg bg-zinc-950/60 border border-white/5 p-3">
-            <span className="text-zinc-500 block">Grilla / Card</span>
-            <span className="text-zinc-200 font-mono">
+          <div className="rounded-lg bg-[#141210]/60 border border-[#DDD6C8]/30 p-3">
+            <span className="text-[#5C564D] block">Grilla / Card</span>
+            <span className="text-[#FAF8F4] font-mono">
               {activePreset.spacing.unitPx}px · {activePreset.spacing.cardPadding}
             </span>
           </div>
-          <div className="rounded-lg bg-zinc-950/60 border border-white/5 p-3">
-            <span className="text-zinc-500 block">Gap / Radio</span>
-            <span className="text-zinc-200 font-mono">
+          <div className="rounded-lg bg-[#141210]/60 border border-[#DDD6C8]/30 p-3">
+            <span className="text-[#5C564D] block">Gap / Radio</span>
+            <span className="text-[#FAF8F4] font-mono">
               {activePreset.spacing.gridGap} · {activePreset.spacing.radiusCard}
             </span>
           </div>
-          <div className="rounded-lg bg-zinc-950/60 border border-white/5 p-3">
-            <span className="text-zinc-500 block">Spring Physics</span>
-            <span className="text-zinc-200 font-mono">
+          <div className="rounded-lg bg-[#141210]/60 border border-[#DDD6C8]/30 p-3">
+            <span className="text-[#5C564D] block">Spring Physics</span>
+            <span className="text-[#FAF8F4] font-mono">
               k={activePreset.motion.springStiffness} d={activePreset.motion.springDamping}
             </span>
           </div>
-          <div className="rounded-lg bg-zinc-950/60 border border-white/5 p-3">
-            <span className="text-zinc-500 block">Stagger / Base</span>
-            <span className="text-zinc-200 font-mono">
+          <div className="rounded-lg bg-[#141210]/60 border border-[#DDD6C8]/30 p-3">
+            <span className="text-[#5C564D] block">Stagger / Base</span>
+            <span className="text-[#FAF8F4] font-mono">
               {activePreset.motion.staggerMs}ms / {activePreset.motion.durationBaseMs}ms
             </span>
           </div>
@@ -210,10 +210,10 @@ export default function MotionCraftPanel() {
       </SpotlightBentoCard>
 
       {/* 2. Compilador Smart Brief */}
-      <SpotlightBentoCard className="rounded-2xl border border-white/10 bg-zinc-900/70 p-6">
+      <SpotlightBentoCard className="rounded-2xl border border-[#DDD6C8] bg-[#2B2723]/70 p-6">
         <div className="flex items-center gap-2 mb-4">
-          <Sparkles className="w-5 h-5 text-sky-400" />
-          <h2 className="text-lg font-semibold text-zinc-50">2. Compilador Smart Brief</h2>
+          <Sparkles className="w-5 h-5 text-[#E8451E]" />
+          <h2 className="text-lg font-semibold text-[#FAF8F4]">2. Compilador Smart Brief</h2>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-3 mb-4">
@@ -222,12 +222,12 @@ export default function MotionCraftPanel() {
             value={projectName}
             onChange={(e) => setProjectName(e.target.value)}
             placeholder="Nombre del proyecto"
-            className="rounded-lg bg-zinc-950/70 border border-white/10 px-3 py-2 text-sm text-zinc-100"
+            className="rounded-lg bg-[#141210]/70 border border-[#DDD6C8] px-3 py-2 text-sm text-[#FAF8F4]"
           />
           <select
             value={vertical}
             onChange={(e) => setVertical(e.target.value as BriefVertical)}
-            className="rounded-lg bg-zinc-950/70 border border-white/10 px-3 py-2 text-sm text-zinc-100"
+            className="rounded-lg bg-[#141210]/70 border border-[#DDD6C8] px-3 py-2 text-sm text-[#FAF8F4]"
           >
             {VERTICAL_OPTIONS.map((opt) => (
               <option key={opt.value} value={opt.value}>
@@ -238,7 +238,7 @@ export default function MotionCraftPanel() {
           <select
             value={pace}
             onChange={(e) => setPace(e.target.value as BriefPace)}
-            className="rounded-lg bg-zinc-950/70 border border-white/10 px-3 py-2 text-sm text-zinc-100"
+            className="rounded-lg bg-[#141210]/70 border border-[#DDD6C8] px-3 py-2 text-sm text-[#FAF8F4]"
           >
             {PACE_OPTIONS.map((opt) => (
               <option key={opt.value} value={opt.value}>
@@ -253,15 +253,15 @@ export default function MotionCraftPanel() {
           value={goal}
           onChange={(e) => setGoal(e.target.value)}
           placeholder="Objetivo del proyecto..."
-          className="w-full rounded-lg bg-zinc-950/70 border border-white/10 px-3 py-2 text-sm text-zinc-100 mb-4"
+          className="w-full rounded-lg bg-[#141210]/70 border border-[#DDD6C8] px-3 py-2 text-sm text-[#FAF8F4] mb-4"
         />
 
-        <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-sky-300 mb-3">
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#E8451E] mb-3">
           <div className="flex items-center gap-2">
             <Layers className="w-4 h-4" />
             <span>{compiled.summary}</span>
           </div>
-          <span className="px-2 py-0.5 rounded-full bg-sky-500/10 border border-sky-400/30 text-sky-200">
+          <span className="px-2 py-0.5 rounded-full bg-[#E8451E]/10 border border-[#E8451E]/30 text-[#E8451E]">
             WCAG {compiled.guardrails.wcagContrastMin} · {compiled.guardrails.notes}
           </span>
         </div>
@@ -270,53 +270,53 @@ export default function MotionCraftPanel() {
           {compiled.sections.map((sec) => (
             <div
               key={sec.id}
-              className="rounded-xl bg-zinc-950/60 border border-white/10 p-3 text-xs"
+              className="rounded-xl bg-[#141210]/60 border border-[#DDD6C8] p-3 text-xs"
             >
               <div className="flex items-center justify-between mb-1">
-                <span className="font-semibold text-zinc-100 uppercase">{sec.id}</span>
-                <span className="font-mono text-[11px] text-sky-400">{sec.primitive}</span>
+                <span className="font-semibold text-[#FAF8F4] uppercase">{sec.id}</span>
+                <span className="font-mono text-[11px] text-[#E8451E]">{sec.primitive}</span>
               </div>
-              <p className="text-zinc-400">{sec.notes}</p>
+              <p className="text-[#5C564D]">{sec.notes}</p>
             </div>
           ))}
         </div>
       </SpotlightBentoCard>
 
       {/* 3. Observabilidad UI & Motion */}
-      <SpotlightBentoCard className="rounded-2xl border border-white/10 bg-zinc-900/70 p-6">
+      <SpotlightBentoCard className="rounded-2xl border border-[#DDD6C8] bg-[#2B2723]/70 p-6">
         <div className="flex items-center gap-2 mb-4">
-          <Activity className="w-5 h-5 text-amber-400" />
-          <h2 className="text-lg font-semibold text-zinc-50">
+          <Activity className="w-5 h-5 text-[#E8451E]" />
+          <h2 className="text-lg font-semibold text-[#FAF8F4]">
             3. Observabilidad UI &amp; Motion (En Vivo)
           </h2>
         </div>
 
         <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 text-xs">
-          <div className="rounded-lg bg-zinc-950/60 border border-white/5 p-3">
-            <span className="text-zinc-500 block">LCP</span>
-            <span className="text-zinc-100 font-mono text-base">
+          <div className="rounded-lg bg-[#141210]/60 border border-[#DDD6C8]/30 p-3">
+            <span className="text-[#5C564D] block">LCP</span>
+            <span className="text-[#FAF8F4] font-mono text-base">
               {metrics.lcpMs !== null ? `${metrics.lcpMs} ms` : '—'}
             </span>
           </div>
-          <div className="rounded-lg bg-zinc-950/60 border border-white/5 p-3">
-            <span className="text-zinc-500 block">CLS</span>
-            <span className="text-zinc-100 font-mono text-base">{metrics.cls}</span>
+          <div className="rounded-lg bg-[#141210]/60 border border-[#DDD6C8]/30 p-3">
+            <span className="text-[#5C564D] block">CLS</span>
+            <span className="text-[#FAF8F4] font-mono text-base">{metrics.cls}</span>
           </div>
-          <div className="rounded-lg bg-zinc-950/60 border border-white/5 p-3">
-            <span className="text-zinc-500 block">INP</span>
-            <span className="text-zinc-100 font-mono text-base">
+          <div className="rounded-lg bg-[#141210]/60 border border-[#DDD6C8]/30 p-3">
+            <span className="text-[#5C564D] block">INP</span>
+            <span className="text-[#FAF8F4] font-mono text-base">
               {metrics.inpMs !== null ? `${metrics.inpMs} ms` : '—'}
             </span>
           </div>
-          <div className="rounded-lg bg-zinc-950/60 border border-white/5 p-3">
-            <span className="text-zinc-500 block">Animaciones GPU</span>
-            <span className="text-zinc-100 font-mono text-base">
+          <div className="rounded-lg bg-[#141210]/60 border border-[#DDD6C8]/30 p-3">
+            <span className="text-[#5C564D] block">Animaciones GPU</span>
+            <span className="text-[#FAF8F4] font-mono text-base">
               {metrics.activeAnimations} ({metrics.nonGpuAnimations} no-GPU)
             </span>
           </div>
-          <div className="rounded-lg bg-zinc-950/60 border border-white/5 p-3">
-            <span className="text-zinc-500 block">Reduced Motion</span>
-            <span className="text-zinc-100 font-mono text-base">
+          <div className="rounded-lg bg-[#141210]/60 border border-[#DDD6C8]/30 p-3">
+            <span className="text-[#5C564D] block">Reduced Motion</span>
+            <span className="text-[#FAF8F4] font-mono text-base">
               {metrics.reducedMotion ? 'Activo' : 'Normal'}
             </span>
           </div>
@@ -324,15 +324,15 @@ export default function MotionCraftPanel() {
       </SpotlightBentoCard>
 
       {/* 4. Motor Soberano BSRE (Local, sin costo) */}
-      <SpotlightBentoCard className="rounded-2xl border border-white/10 bg-zinc-900/70 p-6">
+      <SpotlightBentoCard className="rounded-2xl border border-[#DDD6C8] bg-[#2B2723]/70 p-6">
         <div className="flex items-center justify-between gap-3 mb-4">
           <div className="flex items-center gap-2">
-            <Cpu className="w-5 h-5 text-emerald-400" />
-            <h2 className="text-lg font-semibold text-zinc-50">
+            <Cpu className="w-5 h-5 text-[#E8451E]" />
+            <h2 className="text-lg font-semibold text-[#FAF8F4]">
               4. Motor Soberano BSRE (Local :8083)
             </h2>
           </div>
-          <span className="text-xs px-2.5 py-1 rounded-full bg-zinc-800 text-zinc-300 border border-white/10">
+          <span className="text-xs px-2.5 py-1 rounded-full bg-[#141210] text-[#FAF8F4] border border-[#DDD6C8]">
             Procedural · Sin API externa
           </span>
         </div>
@@ -352,8 +352,8 @@ export default function MotionCraftPanel() {
                 onClick={() => setBsreMode(m.id)}
                 className={`px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors ${
                   bsreMode === m.id
-                    ? 'bg-emerald-500/20 border-emerald-400/60 text-emerald-300'
-                    : 'bg-zinc-950/50 border-white/10 text-zinc-400 hover:text-zinc-200'
+                    ? 'bg-[#E8451E]/20 border-[#E8451E]/60 text-[#E8451E]'
+                    : 'bg-[#141210]/50 border-[#DDD6C8] text-[#5C564D] hover:text-[#FAF8F4]'
                 }`}
               >
                 {m.label}
@@ -361,12 +361,12 @@ export default function MotionCraftPanel() {
             ))}
           </div>
 
-          <label className="inline-flex items-center gap-2 text-xs text-zinc-300 cursor-pointer select-none">
+          <label className="inline-flex items-center gap-2 text-xs text-[#FAF8F4] cursor-pointer select-none">
             <input
               type="checkbox"
               checked={injectBrief}
               onChange={(e) => setInjectBrief(e.target.checked)}
-              className="rounded border-white/20 bg-zinc-950 text-emerald-500"
+              className="rounded border-[#DDD6C8] bg-[#141210] text-[#E8451E]"
             />
             Inyectar Smart Brief al prompt
           </label>
@@ -378,13 +378,13 @@ export default function MotionCraftPanel() {
             value={bsrePrompt}
             onChange={(e) => setBsrePrompt(e.target.value)}
             placeholder="Prompt para render procedural BSRE..."
-            className="flex-1 rounded-lg bg-zinc-950/70 border border-white/10 px-3 py-2 text-sm text-zinc-100"
+            className="flex-1 rounded-lg bg-[#141210]/70 border border-[#DDD6C8] px-3 py-2 text-sm text-[#FAF8F4]"
           />
           <button
             type="button"
             onClick={handleTestBsre}
             disabled={bsreLoading}
-            className="inline-flex items-center justify-center gap-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 disabled:opacity-50 text-zinc-950 font-medium px-4 py-2 text-sm transition-colors"
+            className="inline-flex items-center justify-center gap-2 rounded-lg bg-[#E8451E] hover:bg-[#CF3A17] disabled:opacity-50 text-[#FAF8F4] font-medium px-4 py-2 text-sm transition-colors"
           >
             {bsreLoading ? (
               <Loader2 className="w-4 h-4 animate-spin" />
@@ -400,32 +400,32 @@ export default function MotionCraftPanel() {
         </div>
 
         {bsreResult && (
-          <div className="rounded-xl bg-zinc-950/60 border border-white/10 p-4 text-xs">
+          <div className="rounded-xl bg-[#141210]/60 border border-[#DDD6C8] p-4 text-xs">
             {bsreResult.error ? (
-              <p className="text-rose-400">
+              <p className="text-red-400">
                 Error ({bsreResult.durationMs}ms): {bsreResult.error}
               </p>
             ) : (
               <div className="space-y-3">
-                <div className="flex items-center justify-between text-emerald-300">
+                <div className="flex items-center justify-between text-[#E8451E]">
                   <span>Motor: {bsreResult.engine}</span>
                   <span>Tiempo: {bsreResult.durationMs}ms</span>
                 </div>
                 {bsreResult.jobId && (
-                  <p className="text-zinc-300 font-mono">Job ID: {bsreResult.jobId}</p>
+                  <p className="text-[#FAF8F4] font-mono">Job ID: {bsreResult.jobId}</p>
                 )}
                 {bsreResult.imageUrl && (
                   <img
                     src={bsreResult.imageUrl}
                     alt="Render BSRE"
-                    className="max-h-64 rounded-lg border border-white/10 object-contain"
+                    className="max-h-64 rounded-lg border border-[#DDD6C8] object-contain"
                   />
                 )}
                 {bsreResult.videoUrl && (
                   <video
                     src={bsreResult.videoUrl}
                     controls
-                    className="max-h-64 rounded-lg border border-white/10"
+                    className="max-h-64 rounded-lg border border-[#DDD6C8]"
                   />
                 )}
               </div>
