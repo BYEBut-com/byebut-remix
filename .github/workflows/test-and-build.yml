@@ -129,11 +129,19 @@ jobs:
 
       # Deploy from the repo root so .vercelignore includes the local pricing package.
       - name: Deploy to Vercel
-        run: npx --yes vercel@68.7.0 deploy --prod --yes --token "$VERCEL_TOKEN"
+        run: npx --yes vercel@68.7.0 deploy --prod --yes --token "$VERCEL_TOKEN" \
+          -e NEXT_PUBLIC_SUPABASE_URL="$NEXT_PUBLIC_SUPABASE_URL" \
+          -e NEXT_PUBLIC_SUPABASE_ANON_KEY="$NEXT_PUBLIC_SUPABASE_ANON_KEY" \
+          -e NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY="$NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY" \
+          -e NEXT_PUBLIC_GTM_ID="$NEXT_PUBLIC_GTM_ID"
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
           VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
           VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
+          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY }}
+          NEXT_PUBLIC_GTM_ID: 'GTM-59NWCZ9P'
 
   # Job 5: Smoke Tests (Production)
   # NOTA (2026-12-27): deploy-railway eliminado — Railway descartado
