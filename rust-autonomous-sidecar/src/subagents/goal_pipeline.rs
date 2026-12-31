@@ -164,13 +164,7 @@ struct WriterSelection {
 }
 
 fn grade_meets_floor(grade: &str, required: &str) -> bool {
-    if grade == "?" {
-        return true;
-    }
-    if grade == "X" {
-        return false;
-    }
-    crate::silicon::grade_rank(grade) >= crate::silicon::grade_rank(required)
+    crate::silicon::grade_meets_floor_with_stretch(grade, required).0
 }
 
 /// Selector puro de escritor por grado silicon.

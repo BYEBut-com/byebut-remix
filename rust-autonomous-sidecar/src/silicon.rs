@@ -612,9 +612,10 @@ pub fn agent_grade_for(agent: &str, task_type: &str) -> &'static str {
         .map(|st| {
             if let Some(fs) = st.by_family.get(&fam_key) {
                 if fs.samples() >= min_samples {
-                    return grade_from_counts(
+                    return grade_from_counts_with_ewma(
                         fs.tasks_ok,
                         fs.tasks_fail,
+                        fs.ewma_fail,
                         st.senescent,
                         min_samples,
                     );
@@ -625,40 +626,132 @@ pub fn agent_grade_for(agent: &str, task_type: &str) -> &'static str {
         .unwrap_or("?")
 }
 
+/// Indica si el stretch de 1 grado está habilitado (default ON).
+/// Unificado entre `silicon::precheck` y `goal_pipeline::select_writer_agent`
+/// para evitar contradicciones entre el router y el selector de escritores.
+pub fn binning_stretch_enabled() -> bool {
+    !matches!(
+        std::env::var("BYEBUT_BINNING_STRETCH")
+            .ok()
+            .as_deref()
+            .map(str::trim),
+        Some("off") | Some("0") | Some("false")
+    )
+}
+
+/// Evalúa si `grade` cumple `required` respetando la política de stretch.
+/// Devuelve `(allowed, is_stretched)`.
+pub fn grade_meets_floor_with_stretch(grade: &str, required: &str) -> (bool, bool) {
+    if grade == "?" {
+        return (true, false);
+    }
+    if grade == "X" {
+        return (false, false);
+    }
+    let deficit = grade_rank(required).saturating_sub(grade_rank(grade));
+    if deficit == 0 {
+        (true, false)
+    } else if deficit == 1 && binning_stretch_enabled() {
+        (true, true)
+    } else {
+        (false, false)
+    }
+}
+
 /// Indica si un agente cumple el piso silicon (`required_grade`) para
 /// `task_type`. `"?"` (sin muestras) se permite; `"X"` (senescente)
-/// se considera por debajo del piso.
+/// se considera por debajo del piso. Respeta `BYEBUT_BINNING_STRETCH`.
 pub fn meets_floor(agent: &str, task_type: &str) -> bool {
     if !enabled() {
         return true;
     }
     let grade = agent_grade_for(agent, task_type);
-    if grade == "?" {
-        return true;
-    }
-    if grade == "X" {
-        return false;
-    }
     let required = required_grade(task_type);
-    grade_rank(grade) >= grade_rank(required)
+    grade_meets_floor_with_stretch(grade, required).0
+}
+
+/// Indica si la recuperación por EWMA reciente está habilitada (default ON).
+/// Permite que un agente que acumuló fallos viejos suba de grado al
+/// demostrar una racha reciente sana (`recent_sr > hist_sr`).
+/// Solo aplica cuando `tasks_ok >= min_samples` y `ewma_fail > 0.0`.
+fn ewma_recovery_enabled() -> bool {
+    !matches!(
+        std::env::var("BYEBUT_BINNING_EWMA_RECOVERY")
+            .ok()
+            .as_deref()
+            .map(str::trim),
+        Some("off") | Some("0") | Some("false")
+    )
+}
+
+fn grade_from_success_rate(success_rate: f64) -> &'static str {
+    // Escala A–F sobre success_rate (umbrales vigentes desde 2026-12-27:
+    // B≥0.6 → C queda con techo en 60%, A≥0.9).
+    if success_rate >= 0.9 {
+        "A"
+    } else if success_rate >= 0.6 {
+        "B"
+    } else if success_rate >= 0.5 {
+        "C"
+    } else if success_rate >= 0.3 {
+        "D"
+    } else if success_rate >= 0.1 {
+        "E"
+    } else {
+        "F"
+    }
 }
 
 /// Grade del agente según su ficha técnica. "X" = senescente,
 /// "?" = sin muestras suficientes para calificar.
 fn compute_grade(stats: &AgentStats, min_samples: u64) -> &'static str {
-    grade_from_counts(
+    grade_from_counts_with_ewma(
         stats.tasks_ok,
         stats.tasks_fail,
+        stats.ewma_fail,
         stats.senescent,
         min_samples,
     )
 }
 
-/// Grade a partir de contadores crudos — compartido por la ficha
-/// global y las celdas (agente × familia) del binning 2D.
-/// Solo success_rate medido: sin decaimiento por recencia (el die >7d
-/// degradaba un grado aunque el agente siguiera sano — removido
-/// 2026-12-27 a pedido del usuario).
+/// Grade con recuperación EWMA reciente: si el agente ya demostró al menos
+/// `min_samples` éxitos reales y su racha reciente (`1.0 - ewma_fail`) supera
+/// su promedio histórico, mezcla 50/50 para no quedar castigado indefinidamente
+/// por fallos antiguos. Nunca degrada un agente ni infla datos vacíos.
+fn grade_from_counts_with_ewma(
+    tasks_ok: u64,
+    tasks_fail: u64,
+    ewma_fail: f64,
+    senescent: bool,
+    min_samples: u64,
+) -> &'static str {
+    if senescent {
+        return "X";
+    }
+    if tasks_ok + tasks_fail < min_samples {
+        return "?";
+    }
+    let samples = (tasks_ok + tasks_fail) as f64;
+    let hist_sr = if samples > 0.0 {
+        tasks_ok as f64 / samples
+    } else {
+        1.0
+    };
+    let effective_sr = if ewma_recovery_enabled() && tasks_ok >= min_samples && ewma_fail > 0.0 {
+        let recent_sr = (1.0 - ewma_fail).clamp(0.0, 1.0);
+        if recent_sr > hist_sr {
+            0.5 * hist_sr + 0.5 * recent_sr
+        } else {
+            hist_sr
+        }
+    } else {
+        hist_sr
+    };
+    grade_from_success_rate(effective_sr)
+}
+
+/// Grade a partir de contadores crudos (sin EWMA) — conservado para compatibilidad.
+#[allow(dead_code)]
 fn grade_from_counts(
     tasks_ok: u64,
     tasks_fail: u64,
@@ -677,23 +770,7 @@ fn grade_from_counts(
     } else {
         1.0
     };
-    // Escala A–F sobre success_rate (solo success_rate medido: sin
-    // decaimiento por recencia — removido 2026-12-27 a pedido del usuario).
-    // Umbrales relajados 2026-12-27 (directiva usuario, temporal):
-    // B≥0.6 (antes 0.7) → C queda con techo en 60%. A≥0.9 igual.
-    if success_rate >= 0.9 {
-        "A"
-    } else if success_rate >= 0.6 {
-        "B"
-    } else if success_rate >= 0.5 {
-        "C"
-    } else if success_rate >= 0.3 {
-        "D"
-    } else if success_rate >= 0.1 {
-        "E"
-    } else {
-        "F"
-    }
+    grade_from_success_rate(success_rate)
 }
 
 /// Familia de task_type para binning 2D — mismo prefijo alfanumérico
@@ -816,9 +893,10 @@ pub fn precheck(agent: &str, task_type: &str, task_id: &str) -> Option<String> {
         .map(|st| {
             if let Some(fs) = st.by_family.get(&fam_key) {
                 if fs.samples() >= min_samples {
-                    return grade_from_counts(
+                    return grade_from_counts_with_ewma(
                         fs.tasks_ok,
                         fs.tasks_fail,
+                        fs.ewma_fail,
                         st.senescent,
                         min_samples,
                     );
@@ -837,13 +915,7 @@ pub fn precheck(agent: &str, task_type: &str, task_id: &str) -> Option<String> {
     // la escala A–F existe justamente para que "casi suficiente" no
     // sea lo mismo que "roto". Dos o más grados abajo sigue rechazado.
     // El risk gate de abajo sigue aplicando sobre los stretchers.
-    let stretch = !matches!(
-        std::env::var("BYEBUT_BINNING_STRETCH")
-            .ok()
-            .as_deref()
-            .map(str::trim),
-        Some("off") | Some("0") | Some("false")
-    );
+    let stretch = binning_stretch_enabled();
     let deficit = grade_rank(required).saturating_sub(grade_rank(grade));
     if deficit > 0 && (!stretch || deficit > 1) {
         let reason = format!("bin_grade:{}={}<{}", agent, grade, required);
@@ -1318,9 +1390,10 @@ pub fn failover_candidates(task_type: &str, current: &str) -> Vec<String> {
                     .get(&fam)
                     .filter(|fs| fs.samples() >= min_samples)
                     .map(|fs| {
-                        grade_from_counts(
+                        grade_from_counts_with_ewma(
                             fs.tasks_ok,
                             fs.tasks_fail,
+                            fs.ewma_fail,
                             st.senescent,
                             min_samples,
                         )
@@ -2075,5 +2148,22 @@ mod tests {
         assert!(!meets_floor("SenescentWriter", "plan_step"));
         assert_eq!(agent_grade_for("UnknownWriter", "plan_step"), "?");
         assert!(meets_floor("UnknownWriter", "plan_step"));
+    }
+
+    #[test]
+    fn ewma_recovery_lifts_recovering_agent_honestly() {
+        // WorkspaceWriterAgent real: 6 ok / 6 fail (hist 50% → C), pero ewma_fail=0.291
+        // (recent 70.9%) → blend 60.45% → B.
+        assert_eq!(grade_from_counts_with_ewma(6, 6, 0.291, false, 5), "B");
+        // CodeGenerationAgent real: 8 ok / 7 fail (hist 53.3%), ewma_fail=0.415
+        // (recent 58.5%) → blend 55.9% → sigue C (no regala B).
+        assert_eq!(grade_from_counts_with_ewma(8, 7, 0.415, false, 5), "C");
+        // Pocos éxitos (< min_samples) → NO infla con EWMA.
+        assert_eq!(grade_from_counts_with_ewma(2, 8, 0.10, false, 5), "E");
+        // Senescente siempre X.
+        assert_eq!(grade_from_counts_with_ewma(10, 2, 0.05, true, 5), "X");
+        // Con stretch activo: C (4) en tarea B (5) pasa; D (3) no pasa.
+        assert_eq!(grade_meets_floor_with_stretch("C", "B"), (true, true));
+        assert_eq!(grade_meets_floor_with_stretch("D", "B"), (false, false));
     }
 }
