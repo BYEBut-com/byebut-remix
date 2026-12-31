@@ -12,16 +12,16 @@ function FailureContent() {
   const preferenceId = searchParams.get('preference_id');
 
   return (
-    <div className="min-h-screen bg-red-50 flex items-center justify-center py-12 px-4">
+    <div className="min-h-screen bg-[#F6F3EC] flex items-center justify-center py-12 px-4">
       <div className="max-w-2xl mx-auto text-center">
-        <div className="bg-zinc-900 rounded-2xl shadow-lg p-8">
+        <div className="bg-[#FAF8F4] rounded-2xl shadow-lg p-8">
           <div className="w-20 h-20 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-6">
             <XCircle className="w-10 h-10 text-red-600" />
           </div>
 
-          <h1 className="text-3xl font-bold text-zinc-100 mb-4">Pago Fallido</h1>
+          <h1 className="text-3xl font-bold text-[#141210] mb-4">Pago Fallido</h1>
 
-          <p className="text-xl text-zinc-400 mb-8">{errorMessage}</p>
+          <p className="text-xl text-[#5C564D] mb-8">{errorMessage}</p>
 
           {paymentId && (
             <div className="bg-red-50 rounded-lg p-4 mb-8">
@@ -31,9 +31,9 @@ function FailureContent() {
             </div>
           )}
 
-          <div className="bg-zinc-950 rounded-lg p-6 mb-8">
-            <h2 className="text-lg font-semibold text-zinc-100 mb-4">¿Qué puedes hacer?</h2>
-            <ul className="text-left space-y-3 text-gray-700">
+          <div className="bg-[#F6F3EC] rounded-lg p-6 mb-8">
+            <h2 className="text-lg font-semibold text-[#141210] mb-4">¿Qué puedes hacer?</h2>
+            <ul className="text-left space-y-3 text-[#2B2723]">
               <li className="flex items-start">
                 <span className="text-red-600 mr-2">•</span>
                 <span>Verifica que los datos de tu tarjeta sean correctos</span>
@@ -56,7 +56,7 @@ function FailureContent() {
           <div className="flex flex-col sm:flex-row gap-4">
             <Link
               href="/checkout"
-              className="flex-1 bg-red-600 text-white py-3 rounded-lg font-semibold hover:bg-red-700 focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-red-500 transition-colors text-center flex items-center justify-center gap-2"
+              className="flex-1 bg-[#E8451E] text-[#FAF8F4] py-3 rounded-lg font-semibold hover:bg-[#CF3A17] focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-[#E8451E] transition-colors text-center flex items-center justify-center gap-2"
             >
               <RefreshCw className="w-5 h-5" />
               Intentar Nuevamente
@@ -69,15 +69,15 @@ function FailureContent() {
             </Link>
           </div>
 
-          <div className="mt-8 pt-8 border-t border-zinc-800">
-            <p className="text-sm text-zinc-400">
+          <div className="mt-8 pt-8 border-t border-[#DDD6C8]">
+            <p className="text-sm text-[#5C564D]">
               ¿Necesitas ayuda? Contacta a soporte en{' '}
-              <a href="mailto:soporte@byebut.com" className="text-indigo-600 hover:underline">
+              <a href="mailto:soporte@byebut.com" className="text-[#E8451E] hover:underline">
                 soporte@byebut.com
               </a>
             </p>
             {preferenceId && (
-              <p className="text-xs text-zinc-400 mt-2">ID de preferencia: {preferenceId}</p>
+              <p className="text-xs text-[#5C564D] mt-2">ID de preferencia: {preferenceId}</p>
             )}
           </div>
         </div>
@@ -90,7 +90,9 @@ export default function FailurePage() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-screen bg-red-50 flex items-center justify-center">Cargando...</div>
+        <div className="min-h-screen bg-[#F6F3EC] flex items-center justify-center">
+          Cargando...
+        </div>
       }
     >
       <FailureContent />

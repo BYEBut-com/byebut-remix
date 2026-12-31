@@ -50,25 +50,25 @@ export default function VideoStudioPage() {
   return (
     <main
       data-vertical="video-studio"
-      className="chronos-aura public-page min-h-screen bg-[#07090f] text-zinc-100"
+      className="chronos-aura public-page min-h-screen bg-[#F6F3EC] text-[#141210]"
     >
       <Header />
       <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-24 pb-12">
         {/* Header */}
         <div className="chronos-rise mb-8">
-          <p className="text-xs font-medium uppercase tracking-wider text-[var(--chronos-accent)] mb-2">
+          <p className="text-xs font-medium uppercase tracking-wider text-[#E8451E] mb-2">
             Producción &amp; Neural Media
           </p>
-          <h1 className="font-display text-4xl font-bold tracking-tight text-zinc-50 mb-2">
+          <h1 className="font-display text-4xl font-bold tracking-tight text-[#141210] mb-2">
             Estudio de Video
           </h1>
-          <p className="text-zinc-400">
+          <p className="text-[#5C564D]">
             Creá, editá y programá tus videos con el pipeline conectado al sidecar de medios.
           </p>
         </div>
 
         {/* Chronos Anchor-Positioned Tabs */}
-        <div className="mb-6 rounded-2xl border border-white/10 bg-zinc-900/60 px-2 backdrop-blur-sm">
+        <div className="mb-6 rounded-2xl border border-white/10 bg-[#FAF8F4]/60 px-2 backdrop-blur-sm">
           <ChronosTabs
             items={STUDIO_TABS}
             value={activeTab}
@@ -276,18 +276,18 @@ function LibraryTabContent() {
 
         {/* Gallery Sidebar with Optimized Thumbnails */}
         <div>
-          <h3 className="text-sm font-semibold text-slate-200 mb-3">Tus videos</h3>
+          <h3 className="text-sm font-semibold text-[#2B2723] mb-3">Tus videos</h3>
           {fetchError && (
             <p className="mb-3 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-800">
               {fetchError}
             </p>
           )}
           {isLoadingVideos ? (
-            <p className="text-sm text-zinc-400 py-8 text-center">Cargando biblioteca…</p>
+            <p className="text-sm text-[#5C564D] py-8 text-center">Cargando biblioteca…</p>
           ) : (
             <div className="space-y-2 max-h-[600px] overflow-y-auto">
               {filteredItems.length === 0 ? (
-                <div className="text-center text-zinc-400 py-8">
+                <div className="text-center text-[#5C564D] py-8">
                   {videos.length === 0
                     ? 'Todavía no tenés videos. Generá uno en la pestaña «Generador de Video» o subilo desde «Programación».'
                     : 'No se encontraron videos con esos filtros.'}
@@ -313,13 +313,13 @@ function LibraryTabContent() {
                         onClick={() => setSelectedId(item.id)}
                       />
                     ) : (
-                      <div className="flex h-32 w-full cursor-pointer items-center justify-center bg-gray-800 text-zinc-400">
+                      <div className="flex h-32 w-full cursor-pointer items-center justify-center bg-gray-800 text-[#5C564D]">
                         <Video className="w-8 h-8" aria-hidden="true" />
                       </div>
                     )}
-                    <div className="p-2 bg-zinc-900">
-                      <p className="text-xs font-medium text-zinc-100 truncate">{item.title}</p>
-                      <p className="text-xs text-zinc-400">
+                    <div className="p-2 bg-[#FAF8F4]">
+                      <p className="text-xs font-medium text-[#141210] truncate">{item.title}</p>
+                      <p className="text-xs text-[#5C564D]">
                         {STATUS_LABELS[item.status] ?? item.status}
                         {item.scheduled_at ? ` · ${formatVideoDate(item.scheduled_at)}` : ''}
                       </p>
@@ -340,8 +340,8 @@ function LibraryTabContent() {
  */
 function ComposerTabContent() {
   return (
-    <div className="bg-zinc-900 rounded-lg shadow-lg p-6">
-      <h2 className="text-2xl font-bold text-zinc-100 mb-6">Editor Avanzado</h2>
+    <div className="bg-[#FAF8F4] rounded-lg shadow-lg p-6">
+      <h2 className="text-2xl font-bold text-[#141210] mb-6">Editor Avanzado</h2>
       <VideoComposerAdvanced />
     </div>
   );
@@ -455,16 +455,16 @@ function VideoGeneratorTabContent() {
   return (
     <SpotlightBentoCard
       vertical="video-studio"
-      className="rounded-2xl border-white/10 bg-zinc-900/75 p-8 max-w-3xl mx-auto"
+      className="rounded-2xl border-white/10 bg-[#FAF8F4]/75 p-8 max-w-3xl mx-auto"
     >
       <div className="space-y-6">
         <div className="flex items-center gap-3 mb-2">
           <div className="p-2 bg-emerald-500/10 rounded-lg">
-            <Video className="w-6 h-6 text-emerald-400" />
+            <Video className="w-6 h-6 text-[#E8451E]" />
           </div>
           <div>
-            <h2 className="text-2xl font-bold text-zinc-100">Video Generator AI</h2>
-            <p className="text-sm text-zinc-400">
+            <h2 className="text-2xl font-bold text-[#141210]">Video Generator AI</h2>
+            <p className="text-sm text-[#5C564D]">
               Describe el video que querés crear y el motor lo genera automáticamente.
             </p>
           </div>
@@ -472,7 +472,7 @@ function VideoGeneratorTabContent() {
 
         {/* Prompt */}
         <div>
-          <label htmlFor="video-prompt" className="block text-sm font-semibold text-slate-200 mb-2">
+          <label htmlFor="video-prompt" className="block text-sm font-semibold text-[#2B2723] mb-2">
             Prompt del video *
           </label>
           <textarea
@@ -481,7 +481,7 @@ function VideoGeneratorTabContent() {
             value={prompt}
             onChange={(e) => setPrompt(e.target.value)}
             placeholder="Ej: Un time-lapse de la ciudad de Buenos Aires al amanecer, con el obelisco en primer plano, estilo cinemático..."
-            className="w-full bg-zinc-950/80 border border-white/15 rounded-xl p-4 text-slate-100 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-violet-400 focus:border-transparent resize-none transition-shadow"
+            className="w-full bg-[#F6F3EC]/80 border border-white/15 rounded-xl p-4 text-[#141210] placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-violet-400 focus:border-transparent resize-none transition-shadow"
           />
         </div>
 
@@ -490,7 +490,7 @@ function VideoGeneratorTabContent() {
           <div>
             <label
               htmlFor="video-style"
-              className="block text-sm font-semibold text-slate-200 mb-2"
+              className="block text-sm font-semibold text-[#2B2723] mb-2"
             >
               Estilo
             </label>
@@ -498,7 +498,7 @@ function VideoGeneratorTabContent() {
               id="video-style"
               value={style}
               onChange={(e) => setStyle(e.target.value as any)}
-              className="w-full bg-zinc-950/80 border border-white/15 rounded-xl p-3 text-slate-100 focus:outline-none focus:ring-2 focus:ring-violet-400"
+              className="w-full bg-[#F6F3EC]/80 border border-white/15 rounded-xl p-3 text-[#141210] focus:outline-none focus:ring-2 focus:ring-violet-400"
             >
               <option value="cinematic">Cinemático</option>
               <option value="animated">Animado</option>
@@ -509,7 +509,7 @@ function VideoGeneratorTabContent() {
           <div>
             <label
               htmlFor="video-duration"
-              className="block text-sm font-semibold text-slate-200 mb-2"
+              className="block text-sm font-semibold text-[#2B2723] mb-2"
             >
               Duración
             </label>
@@ -517,7 +517,7 @@ function VideoGeneratorTabContent() {
               id="video-duration"
               value={duration}
               onChange={(e) => setDuration(e.target.value as any)}
-              className="w-full bg-zinc-950/80 border border-white/15 rounded-xl p-3 text-slate-100 focus:outline-none focus:ring-2 focus:ring-violet-400"
+              className="w-full bg-[#F6F3EC]/80 border border-white/15 rounded-xl p-3 text-[#141210] focus:outline-none focus:ring-2 focus:ring-violet-400"
             >
               <option value="5s">5 segundos</option>
               <option value="10s">10 segundos</option>
@@ -555,7 +555,7 @@ function VideoGeneratorTabContent() {
                   href={result.video_url || result.storage_url || '#'}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-sm text-emerald-400 underline"
+                  className="text-sm text-[#E8451E] underline"
                 >
                   Abrir video en pestaña nueva
                 </a>

@@ -54,7 +54,7 @@ export default function LandingPage() {
   }, []);
 
   return (
-    <div className="min-h-screen bg-zinc-950 text-white overflow-hidden relative">
+    <div className="min-h-screen bg-[#F6F3EC] text-[#141210] overflow-hidden relative">
       {/* Quantum Swarm Background */}
       <div className="fixed inset-0 pointer-events-none">
         {swarmParticles.map((p, i) => (
@@ -78,15 +78,15 @@ export default function LandingPage() {
       </div>
 
       {/* Extraordinary Header */}
-      <header className="fixed top-0 left-0 right-0 z-50 bg-zinc-950/80 border-b border-zinc-800/50">
+      <header className="fixed top-0 left-0 right-0 z-50 bg-[#F6F3EC]/80 border-b border-[#DDD6C8]/50">
         <div className="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
           <motion.div
             initial={{ opacity: 0, x: -20 }}
             animate={{ opacity: 1, x: 0 }}
             className="flex items-center gap-3"
           >
-            <div className="w-10 h-10 rounded-full bg-zinc-900 from-emerald-500 to-pink-500 animate-pulse" />
-            <span className="text-2xl font-bold text-emerald-400">ByeBut</span>
+            <div className="w-10 h-10 rounded-full bg-[#FAF8F4] from-emerald-500 to-pink-500 animate-pulse" />
+            <span className="text-2xl font-bold text-[#E8451E]">ByeBut</span>
           </motion.div>
 
           <nav className="hidden md:flex items-center gap-8">
@@ -95,7 +95,9 @@ export default function LandingPage() {
                 key={branch.id}
                 onClick={() => setActiveBranch(branch.id)}
                 className={`relative px-4 py-2 rounded-full transition-all duration-300 ${
-                  activeBranch === branch.id ? 'text-white' : 'text-zinc-400 hover:text-white'
+                  activeBranch === branch.id
+                    ? 'text-[#141210]'
+                    : 'text-[#5C564D] hover:text-[#141210]'
                 }`}
                 whileHover={{ scale: 1.05 }}
                 whileTap={{ scale: 0.95 }}
@@ -103,7 +105,7 @@ export default function LandingPage() {
                 {activeBranch === branch.id && (
                   <motion.div
                     layoutId="activeBranch"
-                    className={`absolute inset-0 rounded-full bg-zinc-900 ${branch.color} opacity-20`}
+                    className={`absolute inset-0 rounded-full bg-[#FAF8F4] ${branch.color} opacity-20`}
                     transition={{ type: 'spring', bounce: 0.2, duration: 0.6 }}
                   />
                 )}
@@ -116,7 +118,7 @@ export default function LandingPage() {
             onClick={() => setPortalOpen(!portalOpen)}
             whileHover={{ scale: 1.05 }}
             whileTap={{ scale: 0.95 }}
-            className="px-6 py-2 rounded-full bg-zinc-900 from-emerald-500 to-pink-500 font-semibold shadow-lg hover:shadow-purple-500/50 transition-all duration-300"
+            className="px-6 py-2 rounded-full bg-[#FAF8F4] from-emerald-500 to-pink-500 font-semibold shadow-lg hover:shadow-purple-500/50 transition-all duration-300"
           >
             {portalOpen ? 'Close Portal' : 'Open Portal'}
           </motion.button>
@@ -130,16 +132,16 @@ export default function LandingPage() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-40 flex items-center justify-center bg-zinc-950/95"
+            className="fixed inset-0 z-40 flex items-center justify-center bg-[#F6F3EC]/95"
           >
             <motion.div
               initial={{ scale: 0.8, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.8, opacity: 0 }}
-              className="max-w-4xl w-full mx-4 p-8 bg-zinc-900/50 rounded-xl border border-emerald-500/30"
+              className="max-w-4xl w-full mx-4 p-8 bg-[#FAF8F4]/50 rounded-xl border border-emerald-500/30"
             >
-              <h2 className="text-4xl font-bold mb-6 text-emerald-400">Experience Convergence</h2>
-              <p className="text-xl text-zinc-300 mb-8">Your journey awaits. Choose your path.</p>
+              <h2 className="text-4xl font-bold mb-6 text-[#E8451E]">Experience Convergence</h2>
+              <p className="text-xl text-[#2B2723] mb-8">Your journey awaits. Choose your path.</p>
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 {REALITY_BRANCHES.map((branch) => (
                   <motion.button
@@ -150,7 +152,7 @@ export default function LandingPage() {
                     }}
                     whileHover={{ scale: 1.05, y: -5 }}
                     whileTap={{ scale: 0.95 }}
-                    className={`p-6 rounded-2xl bg-zinc-900 ${branch.color} bg-opacity-20 border border-white/20 hover:border-white/40 transition-all duration-300`}
+                    className={`p-6 rounded-2xl bg-[#FAF8F4] ${branch.color} bg-opacity-20 border border-white/20 hover:border-white/40 transition-all duration-300`}
                   >
                     <div className="text-3xl mb-2">🌀</div>
                     <div className="font-semibold">{branch.name}</div>
@@ -170,13 +172,13 @@ export default function LandingPage() {
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 1 }}
           >
-            <h1 className="text-7xl md:text-9xl font-bold mb-6 text-emerald-400 animate-gradient">
+            <h1 className="text-7xl md:text-9xl font-bold mb-6 text-[#E8451E] animate-gradient">
               Beyond Limits
             </h1>
-            <p className="text-2xl md:text-4xl mb-8 text-zinc-300">
+            <p className="text-2xl md:text-4xl mb-8 text-[#2B2723]">
               Experiences that transcend boundaries
             </p>
-            <p className="text-lg md:text-xl max-w-3xl mx-auto text-zinc-400 mb-12">
+            <p className="text-lg md:text-xl max-w-3xl mx-auto text-[#5C564D] mb-12">
               We create solutions that adapt, evolve, and resonate with your intent. Every
               interaction makes the experience better.
             </p>
@@ -195,11 +197,11 @@ export default function LandingPage() {
                 onHoverStart={() => setHoveredCard(state.name)}
                 onHoverEnd={() => setHoveredCard(null)}
                 whileHover={{ scale: 1.05, y: -10 }}
-                className="bg-zinc-900/50 rounded-2xl p-8 border border-zinc-800 hover:border-emerald-500/50 transition-all duration-300 cursor-pointer"
+                className="bg-[#FAF8F4]/50 rounded-2xl p-8 border border-[#DDD6C8] hover:border-emerald-500/50 transition-all duration-300 cursor-pointer"
               >
                 <div className="text-4xl mb-4">✨</div>
-                <h3 className="text-xl font-semibold mb-2 text-zinc-200">{state.name}</h3>
-                <p className="text-zinc-400">{state.description}</p>
+                <h3 className="text-xl font-semibold mb-2 text-[#2B2723]">{state.name}</h3>
+                <p className="text-[#5C564D]">{state.description}</p>
               </motion.div>
             ))}
           </motion.div>
@@ -209,7 +211,7 @@ export default function LandingPage() {
             animate={{ opacity: 1, scale: 1 }}
             whileHover={{ scale: 1.05 }}
             whileTap={{ scale: 0.95 }}
-            className="px-12 py-4 bg-zinc-900 from-emerald-500 to-pink-500 rounded-full text-xl font-semibold shadow-lg hover:shadow-purple-500/50 transition-all duration-300"
+            className="px-12 py-4 bg-[#FAF8F4] from-emerald-500 to-pink-500 rounded-full text-xl font-semibold shadow-lg hover:shadow-purple-500/50 transition-all duration-300"
           >
             Begin Your Journey
           </motion.button>
@@ -225,8 +227,8 @@ export default function LandingPage() {
             viewport={{ once: true }}
             className="text-center mb-16"
           >
-            <h2 className="text-5xl md:text-6xl font-bold mb-6 text-emerald-400">The Experience</h2>
-            <p className="text-2xl text-zinc-400 max-w-3xl mx-auto">
+            <h2 className="text-5xl md:text-6xl font-bold mb-6 text-[#E8451E]">The Experience</h2>
+            <p className="text-2xl text-[#5C564D] max-w-3xl mx-auto">
               Not just a product. An experience that evolves with you.
             </p>
           </motion.div>
@@ -264,11 +266,11 @@ export default function LandingPage() {
                 viewport={{ once: true }}
                 transition={{ delay: index * 0.1 }}
                 whileHover={{ scale: 1.02, y: -5 }}
-                className="bg-zinc-900/50 rounded-xl p-8 border border-zinc-800 hover:border-emerald-500/50 transition-all duration-300 cursor-pointer"
+                className="bg-[#FAF8F4]/50 rounded-xl p-8 border border-[#DDD6C8] hover:border-emerald-500/50 transition-all duration-300 cursor-pointer"
               >
                 <div className="text-5xl mb-4">{item.icon}</div>
-                <h3 className="text-2xl font-semibold mb-3 text-zinc-200">{item.title}</h3>
-                <p className="text-zinc-400 text-lg">{item.description}</p>
+                <h3 className="text-2xl font-semibold mb-3 text-[#2B2723]">{item.title}</h3>
+                <p className="text-[#5C564D] text-lg">{item.description}</p>
               </motion.div>
             ))}
           </div>
@@ -276,12 +278,12 @@ export default function LandingPage() {
       </section>
 
       {/* Extraordinary Footer */}
-      <footer className="py-16 px-6 border-t border-zinc-800 bg-zinc-950/50">
+      <footer className="py-16 px-6 border-t border-[#DDD6C8] bg-[#F6F3EC]/50">
         <div className="max-w-6xl mx-auto">
           <div className="grid grid-cols-1 md:grid-cols-4 gap-8 mb-12">
             <div>
-              <h4 className="text-2xl font-bold mb-4 text-emerald-400">ByeBut</h4>
-              <p className="text-zinc-400">Excellence beyond boundaries.</p>
+              <h4 className="text-2xl font-bold mb-4 text-[#E8451E]">ByeBut</h4>
+              <p className="text-[#5C564D]">Excellence beyond boundaries.</p>
             </div>
             {[
               {
@@ -310,13 +312,13 @@ export default function LandingPage() {
               },
             ].map((col) => (
               <div key={col.title}>
-                <h4 className="text-lg font-semibold mb-4 text-zinc-200">{col.title}</h4>
+                <h4 className="text-lg font-semibold mb-4 text-[#2B2723]">{col.title}</h4>
                 <ul className="space-y-2">
                   {col.links.map((link) => (
                     <li key={link.label}>
                       <Link
                         href={link.href}
-                        className="text-zinc-400 hover:text-white transition-colors"
+                        className="text-[#5C564D] hover:text-[#141210] transition-colors"
                       >
                         {link.label}
                       </Link>
@@ -326,7 +328,7 @@ export default function LandingPage() {
               </div>
             ))}
           </div>
-          <div className="pt-8 border-t border-zinc-800 text-center text-zinc-400">
+          <div className="pt-8 border-t border-[#DDD6C8] text-center text-[#5C564D]">
             <p>© 2026 ByeBut. Excellence beyond boundaries.</p>
           </div>
         </div>
