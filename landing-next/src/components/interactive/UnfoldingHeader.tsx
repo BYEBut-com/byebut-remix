@@ -342,13 +342,17 @@ export function UnfoldingHeader({ variant = 'dark' }: { variant?: 'dark' | 'edit
                       ? 'right-0 translate-x-0'
                       : 'left-1/2 -translate-x-1/2';
                 return (
-                  <div key={item.id} className="relative">
+                  <div
+                    key={item.id}
+                    className="relative"
+                    onMouseEnter={() => setActiveMenu(item.id)}
+                    onMouseLeave={() => setActiveMenu(null)}
+                  >
                     <button
                       type="button"
                       aria-expanded={isOpen}
                       aria-haspopup="true"
                       aria-controls={`nav-menu-${item.id}`}
-                      onClick={() => setActiveMenu(isOpen ? null : item.id)}
                       className={`px-4 py-2 text-sm font-medium rounded-lg transition-all focus-visible:outline-none focus-visible:ring-2 ${
                         editorial
                           ? `focus-visible:ring-[#E8451E] ${
@@ -356,9 +360,9 @@ export function UnfoldingHeader({ variant = 'dark' }: { variant?: 'dark' | 'edit
                                 ? 'text-[#E8451E] bg-[#E8451E]/10'
                                 : 'text-[#2B2723] hover:text-[#141210] hover:bg-[#EFEBE2]'
                             }`
-                          : `focus-visible:ring-emerald-400 ${
+                          : `focus-visible:ring-[#E8451E] ${
                               isOpen
-                                ? 'text-emerald-300 bg-emerald-500/10'
+                                ? 'text-[#E8451E] bg-[#E8451E]/10'
                                 : 'text-zinc-300 hover:text-zinc-100 hover:bg-zinc-800/60'
                             }`
                       }`}
@@ -377,6 +381,7 @@ export function UnfoldingHeader({ variant = 'dark' }: { variant?: 'dark' | 'edit
                         id={`nav-menu-${item.id}`}
                         role="region"
                         aria-label={`Menú ${item.label}`}
+                        onMouseLeave={() => setActiveMenu(null)}
                         className={`absolute top-full layer-site-dropdown mt-2 w-[min(440px,calc(100vw-2rem))] border rounded-2xl p-3 ${align} ${
                           editorial
                             ? 'bg-[#FAF8F4] border-[#DDD6C8] shadow-[0_24px_60px_-20px_rgba(20,18,16,0.22)]'

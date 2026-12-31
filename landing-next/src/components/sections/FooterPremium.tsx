@@ -59,11 +59,11 @@ export function FooterPremium({ segment = 'families' }: FooterPremiumProps) {
               />
             </Link>
             <p className="text-sm text-zinc-400 font-light leading-relaxed max-w-sm">
-              Herramientas web, agente de dispositivo y CLI para explorar y operar funciones de
-              ByeBut.
+              ByeBut — Tecnología inteligente, control local y soberanía digital. Plataforma Cloud,
+              agente Windows y CLI.
             </p>
-            <div className="pt-2 text-xs font-mono text-emerald-400">
-              CLOUD · AGENT · CLI // ALCANCE SEGÚN CADA MÓDULO
+            <div className="pt-2 text-xs font-mono text-[#E8451E]">
+              PERSONAL · ORGANIZACIONES · DEVELOPERS
             </div>
             {/* Newsletter Signup */}
             <div className="pt-4">
@@ -116,17 +116,17 @@ export function FooterPremium({ segment = 'families' }: FooterPremiumProps) {
             </h4>
             <ul className="space-y-2.5 text-sm text-zinc-400">
               <li>
-                <Link href="/signup" className="hover:text-emerald-400 transition-colors">
+                <Link href="/signup" className="hover:text-[#E8451E] transition-colors">
                   Mi día a día
                 </Link>
               </li>
               <li>
-                <Link href="/enterprise" className="hover:text-emerald-400 transition-colors">
+                <Link href="/enterprise" className="hover:text-[#E8451E] transition-colors">
                   Mi equipo
                 </Link>
               </li>
               <li>
-                <Link href="/developers" className="hover:text-emerald-400 transition-colors">
+                <Link href="/developers" className="hover:text-[#E8451E] transition-colors">
                   Para construir
                 </Link>
               </li>
@@ -140,37 +140,37 @@ export function FooterPremium({ segment = 'families' }: FooterPremiumProps) {
             </h4>
             <ul className="space-y-2.5 text-sm text-zinc-400">
               <li>
-                <Link href="/dashboard" className="hover:text-emerald-400 transition-colors">
+                <Link href="/dashboard" className="hover:text-[#E8451E] transition-colors">
                   Panel
                 </Link>
               </li>
               <li>
-                <Link href="/signup" className="hover:text-emerald-400 transition-colors">
+                <Link href="/signup" className="hover:text-[#E8451E] transition-colors">
                   Crear cuenta gratis
                 </Link>
               </li>
               <li>
-                <Link href="/demo" className="hover:text-emerald-400 transition-colors">
+                <Link href="/demo" className="hover:text-[#E8451E] transition-colors">
                   Demos en vivo
                 </Link>
               </li>
               <li>
-                <Link href="/pricing" className="hover:text-emerald-400 transition-colors">
+                <Link href="/pricing" className="hover:text-[#E8451E] transition-colors">
                   Precios
                 </Link>
               </li>
               <li>
-                <Link href="/about" className="hover:text-emerald-400 transition-colors">
+                <Link href="/about" className="hover:text-[#E8451E] transition-colors">
                   Nosotros
                 </Link>
               </li>
               <li>
-                <Link href="/blog" className="hover:text-emerald-400 transition-colors">
+                <Link href="/blog" className="hover:text-[#E8451E] transition-colors">
                   Blog
                 </Link>
               </li>
               <li>
-                <Link href="/faq" className="hover:text-emerald-400 transition-colors">
+                <Link href="/faq" className="hover:text-[#E8451E] transition-colors">
                   FAQ
                 </Link>
               </li>
@@ -184,27 +184,27 @@ export function FooterPremium({ segment = 'families' }: FooterPremiumProps) {
             </h4>
             <ul className="space-y-2.5 text-sm text-zinc-400">
               <li>
-                <Link href="/resources" className="hover:text-emerald-400 transition-colors">
+                <Link href="/resources" className="hover:text-[#E8451E] transition-colors">
                   Documentación
                 </Link>
               </li>
               <li>
-                <Link href="/developers" className="hover:text-emerald-400 transition-colors">
+                <Link href="/developers" className="hover:text-[#E8451E] transition-colors">
                   API Reference
                 </Link>
               </li>
               <li>
-                <Link href="/developers" className="hover:text-emerald-400 transition-colors">
+                <Link href="/developers" className="hover:text-[#E8451E] transition-colors">
                   Carbon API
                 </Link>
               </li>
               <li>
-                <Link href="/partners" className="hover:text-emerald-400 transition-colors">
+                <Link href="/partners" className="hover:text-[#E8451E] transition-colors">
                   Partners
                 </Link>
               </li>
               <li>
-                <Link href="/contact" className="hover:text-emerald-400 transition-colors">
+                <Link href="/contact" className="hover:text-[#E8451E] transition-colors">
                   Soporte
                 </Link>
               </li>
@@ -218,12 +218,12 @@ export function FooterPremium({ segment = 'families' }: FooterPremiumProps) {
             </h4>
             <ul className="space-y-2.5 text-sm text-zinc-400">
               <li>
-                <Link href="/privacy" className="hover:text-emerald-400 transition-colors">
+                <Link href="/privacy" className="hover:text-[#E8451E] transition-colors">
                   Política de Privacidad
                 </Link>
               </li>
               <li>
-                <Link href="/legal/dpa" className="hover:text-emerald-400 transition-colors">
+                <Link href="/legal/dpa" className="hover:text-[#E8451E] transition-colors">
                   Procesamiento de Datos (DPA)
                 </Link>
               </li>
@@ -237,7 +237,7 @@ export function FooterPremium({ segment = 'families' }: FooterPremiumProps) {
               <li>
                 <Link
                   href="/legal/terms-of-service"
-                  className="hover:text-emerald-400 transition-colors"
+                  className="hover:text-[#E8451E] transition-colors"
                 >
                   Términos de Servicio
                 </Link>
@@ -245,7 +245,7 @@ export function FooterPremium({ segment = 'families' }: FooterPremiumProps) {
               <li>
                 <Link
                   href="/legal/cookie-policy"
-                  className="hover:text-emerald-400 transition-colors"
+                  className="hover:text-[#E8451E] transition-colors"
                 >
                   Política de Cookies
                 </Link>
@@ -253,20 +253,20 @@ export function FooterPremium({ segment = 'families' }: FooterPremiumProps) {
               <li>
                 <Link
                   href="/legal/refund-policy"
-                  className="hover:text-emerald-400 transition-colors"
+                  className="hover:text-[#E8451E] transition-colors"
                 >
                   Política de Reembolso
                 </Link>
               </li>
               <li>
-                <Link href="/legal/sla" className="hover:text-emerald-400 transition-colors">
+                <Link href="/legal/sla" className="hover:text-[#E8451E] transition-colors">
                   SLA
                 </Link>
               </li>
               <li>
                 <Link
                   href="/legal/risk-disclosure"
-                  className="hover:text-emerald-400 transition-colors"
+                  className="hover:text-[#E8451E] transition-colors"
                 >
                   Descargo de Riesgo
                 </Link>
@@ -274,36 +274,36 @@ export function FooterPremium({ segment = 'families' }: FooterPremiumProps) {
               <li>
                 <Link
                   href="/legal/crypto-risk-disclosure"
-                  className="hover:text-emerald-400 transition-colors"
+                  className="hover:text-[#E8451E] transition-colors"
                 >
                   Riesgos $BYE (experimental)
                 </Link>
               </li>
               <li>
-                <Link href="/status" className="hover:text-emerald-400 transition-colors">
+                <Link href="/status" className="hover:text-[#E8451E] transition-colors">
                   Estado del Sistema
                 </Link>
               </li>
               <li>
                 <Link
                   href="/legal/security-policy"
-                  className="hover:text-emerald-400 transition-colors"
+                  className="hover:text-[#E8451E] transition-colors"
                 >
                   Política de Seguridad
                 </Link>
               </li>
               <li>
-                <Link href="/legal/dpa" className="hover:text-emerald-400 transition-colors">
+                <Link href="/legal/dpa" className="hover:text-[#E8451E] transition-colors">
                   DPA
                 </Link>
               </li>
               <li>
-                <Link href="/legal/ip-policy" className="hover:text-emerald-400 transition-colors">
+                <Link href="/legal/ip-policy" className="hover:text-[#E8451E] transition-colors">
                   Propiedad Intelectual
                 </Link>
               </li>
               <li>
-                <Link href="/report-ip" className="hover:text-emerald-400 transition-colors">
+                <Link href="/report-ip" className="hover:text-[#E8451E] transition-colors">
                   Reportar infracción de PI
                 </Link>
               </li>
@@ -341,7 +341,7 @@ export function FooterPremium({ segment = 'families' }: FooterPremiumProps) {
                 href={channel.url!}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="hover:text-emerald-400 transition-colors"
+                className="hover:text-[#E8451E] transition-colors"
               >
                 {channel.label}
               </a>
