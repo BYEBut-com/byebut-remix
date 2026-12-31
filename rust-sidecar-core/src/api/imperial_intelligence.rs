@@ -319,21 +319,33 @@ fn is_source_file(path: &Path) -> bool {
 }
 
 fn is_hardcoded_credential(line: &str) -> bool {
-    static CREDENTIAL: OnceLock<Regex> = OnceLock::new();
+    static CREDENTIAL: OnceLock<Option<Regex>> = OnceLock::new();
     let pattern = CREDENTIAL.get_or_init(|| {
-        Regex::new(r#"(?i)\b(?:api[_-]?key|secret[_-]?key|access[_-]?token|password)\s*[:=]\s*["'][A-Za-z0-9_./+=-]{20,}["']"#)
-            .expect("credential detector regex is valid")
+        match Regex::new(r#"(?i)\b(?:api[_-]?key|secret[_-]?key|access[_-]?token|password)\s*[:=]\s*["'][A-Za-z0-9_./+=-]{20,}["']"#) {
+            Ok(re) => Some(re),
+            Err(err) => {
+                tracing::error!("credential detector regex failed to compile: {err}");
+                None
+            }
+        }
     });
     !line.contains("process.env")
         && !line.contains("env::var")
         && !line.contains("std::env")
-        && pattern.is_match(line)
+        && pattern.as_ref().is_some_and(|re| re.is_match(line))
 }
 
 fn contains_unsafe_eval(line: &str) -> bool {
-    static EVAL: OnceLock<Regex> = OnceLock::new();
-    EVAL.get_or_init(|| Regex::new(r"\beval\s*\(").expect("eval detector regex is valid"))
-        .is_match(line)
+    static EVAL: OnceLock<Option<Regex>> = OnceLock::new();
+    EVAL.get_or_init(|| match Regex::new(r"\beval\s*\(") {
+        Ok(re) => Some(re),
+        Err(err) => {
+            tracing::error!("eval detector regex failed to compile: {err}");
+            None
+        }
+    })
+    .as_ref()
+    .is_some_and(|re| re.is_match(line))
 }
 
 fn ratio_score(issue_count: usize, file_count: usize) -> f64 {

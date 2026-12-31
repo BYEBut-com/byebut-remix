@@ -23,6 +23,7 @@ pub mod esg_reporting_engine;
 pub mod intelligence_engine;
 pub mod logging_engine;
 pub mod policy_validator;
+pub mod resilient_wal;
 pub mod security_sentry;
 pub mod system_bridge;
 pub mod wellness_engine;

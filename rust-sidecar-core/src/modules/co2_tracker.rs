@@ -464,20 +464,30 @@ pub struct Co2Tracker {
     compliance_alerts: std::sync::Mutex<VecDeque<EsgComplianceAlert>>,
     #[allow(dead_code)]
     predictive_models: std::sync::Mutex<std::collections::HashMap<String, f64>>, // Simple ML weights
+    wal: Option<std::sync::Mutex<crate::modules::resilient_wal::ResilientWal>>,
+}
+
+/// Acquires a mutex guard, recovering inner state if a previous thread panicked
+/// while holding the lock so one fault never poisons the tracker forever.
+fn lock_recovered<T>(mutex: &std::sync::Mutex<T>) -> std::sync::MutexGuard<'_, T> {
+    mutex.lock().unwrap_or_else(|poisoned| {
+        warn!("co2_tracker mutex was poisoned; recovering inner state");
+        poisoned.into_inner()
+    })
 }
 
 impl Co2Tracker {
     /// Create a new CO2 tracker instance with Dragon Powers
     pub fn new() -> Self {
-        const MAX_USERS_IN_CACHE: usize = 1000;
+        const MAX_USERS_IN_CACHE: NonZeroUsize = match NonZeroUsize::new(1000) {
+            Some(v) => v,
+            None => NonZeroUsize::MIN,
+        };
 
         Self {
             credits: std::sync::Mutex::new(Vec::new()),
             // LRU cache with max 1000 users
-            user_savings: std::sync::Mutex::new(LruCache::new(
-                NonZeroUsize::new(MAX_USERS_IN_CACHE)
-                    .expect("MAX_USERS_IN_CACHE is a non-zero constant"),
-            )),
+            user_savings: std::sync::Mutex::new(LruCache::new(MAX_USERS_IN_CACHE)),
             // 🐉 Dragon Powers initialization
             real_time_events: std::sync::Mutex::new(VecDeque::new()),
             carbon_goals: std::sync::Mutex::new(std::collections::HashMap::new()),
@@ -486,7 +496,79 @@ impl Co2Tracker {
             regional_impact: std::sync::Mutex::new(std::collections::HashMap::new()),
             compliance_alerts: std::sync::Mutex::new(VecDeque::new()),
             predictive_models: std::sync::Mutex::new(std::collections::HashMap::new()),
+            wal: None,
         }
+    }
+
+    /// Creates a `Co2Tracker` backed by a Crash-Only `ResilientWal` directory.
+    ///
+    /// On startup it replays any valid uncheckpointed events and skips torn tail
+    /// frames without blocking initialization.
+    pub fn with_wal_dir(dir: impl AsRef<std::path::Path>) -> Self {
+        let mut tracker = Self::new();
+        match crate::modules::resilient_wal::ResilientWal::open(dir) {
+            Ok(mut wal) => {
+                match wal.recover::<Vec<RealTimeCo2Event>, RealTimeCo2Event>() {
+                    Ok(report) => {
+                        let mut events = lock_recovered(&tracker.real_time_events);
+                        if let Some(cp) = report.checkpoint {
+                            for ev in cp.state {
+                                events.push_back(ev);
+                            }
+                        }
+                        for frame in report.replayed_frames {
+                            events.push_back(frame.payload);
+                        }
+                        info!(
+                            replayed = events.len(),
+                            skipped_corrupted = report.skipped_corrupted_frames,
+                            used_backup_cp = report.used_backup_checkpoint,
+                            recovery_ms = report.recovery_duration_ms,
+                            "Co2Tracker recovered state from ResilientWal"
+                        );
+                    }
+                    Err(err) => {
+                        warn!("Co2Tracker WAL recovery failed ({err}); starting with empty in-memory state");
+                    }
+                }
+                tracker.wal = Some(std::sync::Mutex::new(wal));
+            }
+            Err(err) => {
+                warn!("Co2Tracker could not open WAL directory ({err}); running in memory-only mode");
+            }
+        }
+        tracker
+    }
+
+    /// Persists an event to the WAL when WAL mode is enabled.
+    pub fn append_wal_event(&self, event: &RealTimeCo2Event) {
+        if let Some(wal_mutex) = &self.wal {
+            let mut wal = lock_recovered(wal_mutex);
+            if let Err(err) = wal.append(event) {
+                warn!("Failed to append CO2 event to WAL: {err}");
+            }
+        }
+    }
+
+    /// Writes an atomic A/B Merkle checkpoint of current real-time events.
+    pub fn checkpoint_wal(&self) -> Result<Option<String>> {
+        let Some(wal_mutex) = &self.wal else {
+            return Ok(None);
+        };
+        let snapshot: Vec<RealTimeCo2Event> = lock_recovered(&self.real_time_events)
+            .iter()
+            .cloned()
+            .collect();
+        let leaf_hashes: Vec<String> = snapshot
+            .iter()
+            .map(|ev| {
+                let bytes = serde_json::to_vec(ev).unwrap_or_default();
+                crate::modules::resilient_wal::sha256_hex(&bytes)
+            })
+            .collect();
+        let wal = lock_recovered(wal_mutex);
+        let cp = wal.commit_checkpoint(&leaf_hashes, snapshot)?;
+        Ok(Some(cp.merkle_root))
     }
 
     /// Add a carbon credit to the registry
@@ -495,7 +577,7 @@ impl Co2Tracker {
             "Adding carbon credit {} for project {}",
             credit.id, credit.project_id
         );
-        let mut credits = self.credits.lock().expect("co2_tracker Mutex poisoned");
+        let mut credits = lock_recovered(&self.credits);
         credits.push(credit);
         debug!("Total credits in registry: {}", credits.len());
         Ok(())
@@ -507,10 +589,7 @@ impl Co2Tracker {
             "Recording CO2 savings for user {}: {:.2} kg",
             user_id, savings.avoided_kg
         );
-        let mut user_savings_cache = self
-            .user_savings
-            .lock()
-            .expect("co2_tracker Mutex poisoned");
+        let mut user_savings_cache = lock_recovered(&self.user_savings);
 
         // LRU cache: get_mut or create new entry
         if let Some(savings_vec) = user_savings_cache.get_mut(&user_id) {
@@ -593,10 +672,7 @@ impl Co2Tracker {
         }
 
         {
-            let mut user_savings_cache = self
-                .user_savings
-                .lock()
-                .expect("co2_tracker Mutex poisoned");
+            let mut user_savings_cache = lock_recovered(&self.user_savings);
             for (uid, s) in user_savings_to_record {
                 if let Some(savings_vec) = user_savings_cache.get_mut(&uid) {
                     savings_vec.push(s);
@@ -719,10 +795,7 @@ impl Co2Tracker {
 
     /// Calculate ESG metrics for organization
     pub fn calculate_esg_metrics(&self, organization_id: &str) -> Result<EsgMetrics> {
-        let user_savings_guard = self
-            .user_savings
-            .lock()
-            .expect("co2_tracker Mutex poisoned");
+        let user_savings_guard = lock_recovered(&self.user_savings);
         // Calculate total CO2 saved across all users
         // LRU cache doesn't have .values(), so we iterate manually
         let mut total_co2_saved_kg = 0.0;
@@ -769,7 +842,7 @@ impl Co2Tracker {
         period_end: DateTime<Utc>,
     ) -> Result<String> {
         let metrics = self.calculate_esg_metrics(organization_id)?;
-        let credits_guard = self.credits.lock().expect("co2_tracker Mutex poisoned");
+        let credits_guard = lock_recovered(&self.credits);
         let total_credits = credits_guard.len();
         let valid_credits = credits_guard
             .iter()
@@ -841,7 +914,7 @@ Valid Credits: {}
     }
 
     fn calculate_compliance_percentage(&self, _organization_id: &str) -> f64 {
-        let credits_guard = self.credits.lock().expect("co2_tracker Mutex poisoned");
+        let credits_guard = lock_recovered(&self.credits);
         if credits_guard.is_empty() {
             return 100.0; // No credits means full compliance by default
         }
@@ -865,10 +938,7 @@ Valid Credits: {}
 
         // Use VecDeque with O(1) pop_front() instead of Vec's O(n) remove(0)
         const MAX_REAL_TIME_EVENTS: usize = 10_000;
-        let mut events = self
-            .real_time_events
-            .lock()
-            .expect("co2_tracker Mutex poisoned");
+        let mut events = lock_recovered(&self.real_time_events);
         events.push_back(event.clone());
 
         // Keep only last 10,000 events with efficient removal
@@ -885,10 +955,7 @@ Valid Credits: {}
             calculation_method: format!("Real-time processing - Region {:?}", event.region),
         };
 
-        let mut user_savings_cache = self
-            .user_savings
-            .lock()
-            .expect("co2_tracker Mutex poisoned");
+        let mut user_savings_cache = lock_recovered(&self.user_savings);
         if let Some(savings_vec) = user_savings_cache.get_mut(&event.user_id) {
             savings_vec.push(savings);
         } else {
@@ -908,10 +975,7 @@ Valid Credits: {}
     fn update_efficiency_metrics(&self, event: &RealTimeCo2Event) {
         const EFFICIENCY_METRICS_TTL_SECS: u64 = 7 * 86400; // 7 days
         let now = Instant::now();
-        let mut metrics = self
-            .efficiency_metrics
-            .lock()
-            .expect("co2_tracker Mutex poisoned");
+        let mut metrics = lock_recovered(&self.efficiency_metrics);
 
         // Clean up metrics older than 7 days
         metrics.retain(|_, (_, last_update)| {
@@ -948,10 +1012,7 @@ Valid Credits: {}
 
     /// 🎯 Verificar milestones de objetivos
     fn check_goal_milestones(&self, user_id: &str, co2_saved: f64) {
-        let mut goals = self
-            .carbon_goals
-            .lock()
-            .expect("co2_tracker Mutex poisoned");
+        let mut goals = lock_recovered(&self.carbon_goals);
 
         for goal in goals.values_mut() {
             if goal.status == GoalStatus::Active {
@@ -988,10 +1049,7 @@ Valid Credits: {}
             tier: milestone.reward_tier.clone(),
         };
 
-        let mut rewards = self
-            .user_rewards
-            .lock()
-            .expect("co2_tracker Mutex poisoned");
+        let mut rewards = lock_recovered(&self.user_rewards);
         rewards.entry(user_id.to_string()).or_default().push(reward);
     }
 
@@ -1010,19 +1068,13 @@ Valid Credits: {}
             tier: RewardTier::Gold,
         };
 
-        let mut rewards = self
-            .user_rewards
-            .lock()
-            .expect("co2_tracker Mutex poisoned");
+        let mut rewards = lock_recovered(&self.user_rewards);
         rewards.entry(user_id.to_string()).or_default().push(reward);
     }
 
     /// 🔮 Análisis predictivo de CO2
     pub fn predict_co2_savings(&self, user_id: &str, days: u32) -> PredictiveCo2Analysis {
-        let mut user_savings = self
-            .user_savings
-            .lock()
-            .expect("co2_tracker Mutex poisoned");
+        let mut user_savings = lock_recovered(&self.user_savings);
         let savings_history = user_savings.get(user_id).cloned().unwrap_or_default();
 
         // Simple linear prediction based on historical data
@@ -1118,10 +1170,7 @@ Valid Credits: {}
             goal.goal_id, goal.organization_id
         );
 
-        let mut goals = self
-            .carbon_goals
-            .lock()
-            .expect("co2_tracker Mutex poisoned");
+        let mut goals = lock_recovered(&self.carbon_goals);
         goals.insert(goal.goal_id.clone(), goal);
 
         Ok(())
@@ -1129,20 +1178,14 @@ Valid Credits: {}
 
     /// 📊 Obtener dashboard ambiental
     pub fn get_environmental_dashboard(&self, user_id: &str) -> EnvironmentalDashboard {
-        let mut user_savings = self
-            .user_savings
-            .lock()
-            .expect("co2_tracker Mutex poisoned");
+        let mut user_savings = lock_recovered(&self.user_savings);
         let savings_history = user_savings.get(user_id).cloned().unwrap_or_default();
 
         let total_co2_saved: f64 = savings_history.iter().map(|s| s.avoided_kg).sum();
         let total_energy_saved = total_co2_saved / 0.28; // Assuming average grid intensity
         let total_trees = (total_co2_saved / 21.0) as u32;
 
-        let goals = self
-            .carbon_goals
-            .lock()
-            .expect("co2_tracker Mutex poisoned");
+        let goals = lock_recovered(&self.carbon_goals);
         let active_goals = goals
             .values()
             .filter(|g| g.status == GoalStatus::Active)
@@ -1152,10 +1195,7 @@ Valid Credits: {}
             .filter(|g| g.status == GoalStatus::Completed)
             .count() as u32;
 
-        let rewards = self
-            .user_rewards
-            .lock()
-            .expect("co2_tracker Mutex poisoned");
+        let rewards = lock_recovered(&self.user_rewards);
         let user_rewards = rewards.get(user_id).cloned().unwrap_or_default();
         let current_tier = self.calculate_user_tier(&user_rewards);
         let next_tier_progress = self.calculate_next_tier_progress(&user_rewards, &current_tier);
@@ -1234,10 +1274,7 @@ Valid Credits: {}
 
     /// 🌍 Análisis de impacto regional
     pub fn analyze_regional_impact(&self, region: RegionalGridIntensity) -> RegionalImpactAnalysis {
-        let user_savings = self
-            .user_savings
-            .lock()
-            .expect("co2_tracker Mutex poisoned");
+        let user_savings = lock_recovered(&self.user_savings);
         let total_users = user_savings.len() as u32;
 
         // LRU cache doesn't have .values(), so we iterate manually
@@ -1290,10 +1327,7 @@ Valid Credits: {}
         );
 
         const MAX_COMPLIANCE_ALERTS: usize = 1000;
-        let mut alerts = self
-            .compliance_alerts
-            .lock()
-            .expect("co2_tracker Mutex poisoned");
+        let mut alerts = lock_recovered(&self.compliance_alerts);
         alerts.push_back(alert);
 
         // Keep only last 1000 alerts with efficient removal
@@ -1306,10 +1340,7 @@ Valid Credits: {}
 
     /// 📋 Obtener alertas de compliance
     pub fn get_compliance_alerts(&self, organization_id: &str) -> Vec<EsgComplianceAlert> {
-        let alerts = self
-            .compliance_alerts
-            .lock()
-            .expect("co2_tracker Mutex poisoned");
+        let alerts = lock_recovered(&self.compliance_alerts);
         alerts
             .iter()
             .filter(|a| a.organization_id == organization_id)
@@ -1319,10 +1350,7 @@ Valid Credits: {}
 
     /// 📈 Análisis de tendencias de consumo
     pub fn analyze_consumption_trends(&self, user_id: &str, days: u32) -> ConsumptionTrendAnalysis {
-        let mut user_savings = self
-            .user_savings
-            .lock()
-            .expect("co2_tracker Mutex poisoned");
+        let mut user_savings = lock_recovered(&self.user_savings);
         let savings_history = user_savings.get(user_id).cloned().unwrap_or_default();
 
         let _cutoff_date = Utc::now() - chrono::Duration::days(days as i64);
@@ -1463,10 +1491,7 @@ Valid Credits: {}
         &self,
         organization_id: &str,
     ) -> AdvancedSustainabilityMetrics {
-        let user_savings = self
-            .user_savings
-            .lock()
-            .expect("co2_tracker Mutex poisoned");
+        let user_savings = lock_recovered(&self.user_savings);
         // LRU cache doesn't have .values(), so we iterate manually
         let mut total_co2_saved = 0.0;
         for (_user_id, savings_vec) in user_savings.iter() {
@@ -1478,10 +1503,7 @@ Valid Credits: {}
         let total_users = user_savings.len() as u32;
         let avg_efficiency = self.calculate_average_efficiency();
 
-        let goals = self
-            .carbon_goals
-            .lock()
-            .expect("co2_tracker Mutex poisoned");
+        let goals = lock_recovered(&self.carbon_goals);
         let goal_completion_rate = if goals.is_empty() {
             1.0
         } else {
@@ -1492,7 +1514,7 @@ Valid Credits: {}
             completed / goals.len() as f64
         };
 
-        let credits = self.credits.lock().expect("co2_tracker Mutex poisoned");
+        let credits = lock_recovered(&self.credits);
         let credit_coverage = if total_co2_saved > 0.0 {
             let total_credit_amount: f64 = credits.iter().map(|c| c.amount_kg).sum();
             (total_credit_amount / total_co2_saved).min(1.0)
@@ -1519,10 +1541,7 @@ Valid Credits: {}
 
     /// 📊 Calcular eficiencia promedio
     fn calculate_average_efficiency(&self) -> f64 {
-        let metrics = self
-            .efficiency_metrics
-            .lock()
-            .expect("co2_tracker Mutex poisoned");
+        let metrics = lock_recovered(&self.efficiency_metrics);
         if metrics.is_empty() {
             return 0.0;
         }
@@ -2155,10 +2174,7 @@ impl Co2Tracker {
         user_id: &str,
         _region: RegionalGridIntensity,
     ) -> EsgScopeClassification {
-        let mut user_savings = self
-            .user_savings
-            .lock()
-            .expect("co2_tracker Mutex poisoned");
+        let mut user_savings = lock_recovered(&self.user_savings);
         let savings = user_savings.get(user_id).cloned().unwrap_or_default();
 
         let total_co2_kg: f64 = savings.iter().map(|s| s.avoided_kg).sum();
@@ -2193,14 +2209,8 @@ impl Co2Tracker {
 
     /// 🎮 Calcular gamificación Eco-Hero
     pub fn calculate_eco_hero_gamification(&self, user_id: &str) -> EcoHeroGamification {
-        let mut user_savings = self
-            .user_savings
-            .lock()
-            .expect("co2_tracker Mutex poisoned");
-        let rewards = self
-            .user_rewards
-            .lock()
-            .expect("co2_tracker Mutex poisoned");
+        let mut user_savings = lock_recovered(&self.user_savings);
+        let rewards = lock_recovered(&self.user_rewards);
         let savings = user_savings.get(user_id).cloned().unwrap_or_default();
         let user_rewards = rewards.get(user_id).cloned().unwrap_or_default();
 
@@ -2319,7 +2329,7 @@ impl Co2Tracker {
 
     /// 💰 Crear marketplace de créditos de carbono
     pub fn create_carbon_marketplace(&self) -> CarbonCreditMarketplace {
-        let credits = self.credits.lock().expect("co2_tracker Mutex poisoned");
+        let credits = lock_recovered(&self.credits);
 
         // Convertir créditos a listings
         let available_credits: Vec<MarketCreditListing> = credits
@@ -2401,10 +2411,7 @@ impl Co2Tracker {
         report_type: ReportType,
         period: ReportingPeriod,
     ) -> RegulatoryReport {
-        let user_savings = self
-            .user_savings
-            .lock()
-            .expect("co2_tracker Mutex poisoned");
+        let user_savings = lock_recovered(&self.user_savings);
 
         // LRU cache doesn't have .values(), so we iterate manually
         let mut total_co2_kg = 0.0;

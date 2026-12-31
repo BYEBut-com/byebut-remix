@@ -29,6 +29,12 @@
 //! The orchestrator is initialized in `main.rs` with `MetaOrchestrator::with_all_plugins().await`
 //! and registered as App data for all HTTP handlers to access orchestration capabilities.
 
+#![deny(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
+#![cfg_attr(
+    test,
+    allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)
+)]
+
 pub mod api;
 pub mod compliance;
 pub mod error;
@@ -50,6 +56,7 @@ pub use modules::esg_reporting_engine;
 pub use modules::intelligence_engine;
 pub use modules::logging_engine;
 pub use modules::policy_validator;
+pub use modules::resilient_wal;
 pub use modules::security_sentry;
 pub use modules::system_bridge;
 pub use modules::wellness_engine;

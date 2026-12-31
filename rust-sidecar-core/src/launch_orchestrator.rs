@@ -124,13 +124,7 @@ impl LaunchOrchestrator {
         eprintln!("\n✅ LAUNCH COMPLETE");
         eprintln!(
             "   Duration: {}ms",
-            self.state
-                .start_time
-                .elapsed()
-                .expect(
-                    "Inherent invariant: Direct unwrap() can trigger runtime panic in production"
-                )
-                .as_millis()
+            self.state.start_time.elapsed().unwrap_or_default().as_millis()
         );
         eprintln!(
             "   Debt reduced: ~{:.1}h",
@@ -163,7 +157,7 @@ impl LaunchOrchestrator {
             let start = SystemTime::now();
             match self.safe_rm_recursive(target).await {
                 Ok(_) => {
-                    let duration_ms = start.elapsed().expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production").as_millis();
+                    let duration_ms = start.elapsed().unwrap_or_default().as_millis();
                     eprintln!(
                         "   ✓ Removed {} ({} MB) — {}ms",
                         target, size_mb, duration_ms
@@ -249,7 +243,9 @@ const mountOrder = [
             let path = self.repo_root.join(file);
             if path.exists() {
                 eprintln!("   📄 Fix guidance for {} (manual review needed):", file);
-                eprintln!("      {}", guidance.lines().next().expect("Inherent invariant: Direct unwrap() can trigger runtime panic in production"));
+                if let Some(first_line) = guidance.lines().next() {
+                    eprintln!("      {}", first_line);
+                }
                 self.state.subtasks.insert(
                     format!("split_brain_guidance_{}", file.replace('/', "_")),
                     SubtaskResult {

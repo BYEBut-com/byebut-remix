@@ -169,7 +169,12 @@ impl ServiceBridge {
             .connect_timeout(CONNECT_TIMEOUT)
             .timeout(REQUEST_TIMEOUT)
             .build()
-            .expect("ServiceBridge: reqwest client builder failed (invalid TLS configuration)");
+            .unwrap_or_else(|err| {
+                tracing::error!(
+                    "ServiceBridge: reqwest client builder failed ({err}); using default client"
+                );
+                Client::new()
+            });
 
         Self {
             registry: Arc::new(RwLock::new(ServiceRegistry::new())),

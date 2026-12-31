@@ -272,6 +272,15 @@ impl Handler<RelayMessage> for RelayWebSocket {
     }
 }
 
+fn lock_relay_state(
+    mutex: &Mutex<BlindRelayState>,
+) -> std::sync::MutexGuard<'_, BlindRelayState> {
+    mutex.lock().unwrap_or_else(|poisoned| {
+        tracing::warn!("blind_relay mutex was poisoned; recovering inner state");
+        poisoned.into_inner()
+    })
+}
+
 impl StreamHandler<Result<ws::Message, ws::ProtocolError>> for RelayWebSocket {
     fn handle(&mut self, msg: Result<ws::Message, ws::ProtocolError>, ctx: &mut Self::Context) {
         match msg {
@@ -281,7 +290,7 @@ impl StreamHandler<Result<ws::Message, ws::ProtocolError>> for RelayWebSocket {
                     // Register device ID on first message
                     if self.device_id.is_none() {
                         self.device_id = Some(envelope.from_device_id.clone());
-                        let mut state = self.state.lock().expect("blind_relay Mutex poisoned");
+                        let mut state = lock_relay_state(&self.state);
                         state
                             .connections
                             .insert(envelope.from_device_id.clone(), ctx.address());
@@ -289,7 +298,7 @@ impl StreamHandler<Result<ws::Message, ws::ProtocolError>> for RelayWebSocket {
                     }
 
                     // Relay the message (without decrypting)
-                    let mut state = self.state.lock().expect("blind_relay Mutex poisoned");
+                    let mut state = lock_relay_state(&self.state);
                     if let Err(e) = state.relay_message(envelope) {
                         tracing::error!("Failed to relay message: {}", e);
                         ctx.text(format!(r#"{{"error": "{}"}}"#, e));
@@ -358,7 +367,7 @@ pub async fn create_session(
         }
     }
 
-    let mut state = state.lock().expect("blind_relay Mutex poisoned");
+    let mut state = lock_relay_state(&state);
     let session_id = state.create_session(req.device_ids.clone());
 
     HttpResponse::Ok().json(CreateSessionResponse { session_id })
@@ -369,7 +378,7 @@ pub async fn get_session_stats(
     session_id: web::Path<String>,
     state: web::Data<Arc<Mutex<BlindRelayState>>>,
 ) -> HttpResponse {
-    let state = state.lock().expect("blind_relay Mutex poisoned");
+    let state = lock_relay_state(&state);
 
     match state.get_session_stats(&session_id) {
         Some(stats) => HttpResponse::Ok().json(stats),

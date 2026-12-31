@@ -17,6 +17,12 @@
 //! - Nuclear IAEA Integration (7 modules)
 //! - Service Bridge (inter-service communication)
 
+#![deny(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
+#![cfg_attr(
+    test,
+    allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)
+)]
+
 use actix_cors::Cors;
 use actix_governor::{Governor, GovernorConfigBuilder};
 use actix_web::http::header;
@@ -72,19 +78,31 @@ async fn init_database() -> (PgPool, String) {
                 "PostgreSQL unavailable at startup ({}). Starting in degraded mode with lazy connection pool.",
                 err
             );
-            PgPoolOptions::new()
+            match PgPoolOptions::new()
                 .max_connections(10)
                 .connect_lazy(&database_url)
-                .unwrap_or_else(|lazy_err| {
+            {
+                Ok(p) => p,
+                Err(lazy_err) => {
                     tracing::error!(
-                        "Lazy PostgreSQL pool could not initialize ({}). Falling back to a local development URL.",
+                        "Lazy PostgreSQL pool could not initialize ({}). Attempting local development URL.",
                         lazy_err
                     );
-                    PgPoolOptions::new()
+                    match PgPoolOptions::new()
                         .max_connections(10)
                         .connect_lazy("postgres://postgres:postgres@localhost:5432/byebut")
-                        .expect("hardcoded fallback PostgreSQL URL is always valid")
-                })
+                    {
+                        Ok(p) => p,
+                        Err(fallback_err) => {
+                            tracing::error!(
+                                "Fallback PostgreSQL URL failed ({}). Exiting cleanly.",
+                                fallback_err
+                            );
+                            std::process::exit(1);
+                        }
+                    }
+                }
+            }
         }
     };
 
@@ -413,7 +431,9 @@ async fn main() -> std::io::Result<()> {
     tracing::info!("[ServiceBridge] Inicializado - Registro de microservicios activo");
 
     // ─── Initialize Core Modules ─────────────────────────────────────────────
-    let co2_tracker = Arc::new(Co2Tracker::new());
+    let co2_wal_dir = std::env::var("BYEBUT_CO2_WAL_DIR")
+        .unwrap_or_else(|_| ".local-runtime/co2-wal".to_string());
+    let co2_tracker = Arc::new(Co2Tracker::with_wal_dir(co2_wal_dir));
     let drp_orchestrator = Arc::new(DrpOrchestrator::new());
     let esg_engine = Arc::new(EsgReportingEngine::new());
     let policy_validator = Arc::new(PolicyValidator::new());
@@ -505,11 +525,17 @@ async fn main() -> std::io::Result<()> {
 
         // Configure rate limiting
         let governor_conf = Box::new(
-            GovernorConfigBuilder::default()
+            match GovernorConfigBuilder::default()
                 .seconds_per_request(1)
                 .burst_size(30)
                 .finish()
-                .expect("GovernorConfigBuilder: invalid rate-limit configuration"),
+            {
+                Some(cfg) => cfg,
+                None => {
+                    tracing::error!("GovernorConfigBuilder: invalid rate-limit configuration");
+                    std::process::exit(1);
+                }
+            },
         );
 
         App::new()

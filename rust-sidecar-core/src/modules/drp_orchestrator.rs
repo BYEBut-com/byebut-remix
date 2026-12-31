@@ -147,7 +147,12 @@ impl HealthSensor {
             http_client: reqwest::Client::builder()
                 .timeout(Duration::from_secs(3))
                 .build()
-                .expect("HealthSensor HTTP client builder: invalid configuration"),
+                .unwrap_or_else(|err| {
+                    tracing::error!(
+                        "HealthSensor HTTP client builder failed ({err}); using default client"
+                    );
+                    reqwest::Client::new()
+                }),
             express_url: std::env::var("EXPRESS_URL")
                 .unwrap_or_else(|_| "http://localhost:3102".to_string()),
             rust_self_url: "http://localhost:8080".to_string(),

@@ -859,6 +859,271 @@ impl IntelligenceEngine {
     }
 }
 
+// ============================================================================
+// RULE SUPERVISOR (catch_unwind + Timeout Budget + Exponential Backoff)
+// ============================================================================
+
+/// Configuration for isolated, panic-safe rule evaluation.
+#[derive(Debug, Clone)]
+pub struct RuleSupervisorConfig {
+    /// Per-rule execution time budget. Rules exceeding it are recorded as timed out
+    /// and enter backoff quarantine on repeated violations.
+    pub rule_timeout: std::time::Duration,
+    /// Consecutive failures (panic or timeout) before a rule is quarantined.
+    pub max_consecutive_failures: u32,
+    /// Initial quarantine duration after crossing `max_consecutive_failures`.
+    pub base_backoff: std::time::Duration,
+    /// Upper bound for exponential backoff quarantine.
+    pub max_backoff: std::time::Duration,
+}
+
+impl Default for RuleSupervisorConfig {
+    fn default() -> Self {
+        Self {
+            rule_timeout: std::time::Duration::from_millis(50),
+            max_consecutive_failures: 2,
+            base_backoff: std::time::Duration::from_millis(100),
+            max_backoff: std::time::Duration::from_secs(30),
+        }
+    }
+}
+
+/// Outcome of evaluating a single rule under supervisor isolation.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(tag = "status", rename_all = "snake_case")]
+pub enum RuleOutcome {
+    Evaluated(RuleEvaluationResult),
+    Panicked { rule_id: String, reason: String },
+    TimedOut { rule_id: String, elapsed_ms: u64, timeout_ms: u64 },
+    Quarantined { rule_id: String, retry_after_ms: u64 },
+}
+
+#[derive(Debug, Clone, Default)]
+struct RuleHealth {
+    consecutive_failures: u32,
+    quarantined_until: Option<std::time::Instant>,
+}
+
+/// Supervises dynamic/AST rule evaluation so no malformed input, panic, or slow
+/// rule can crash or stall the tracking loop.
+pub struct RuleSupervisor {
+    config: RuleSupervisorConfig,
+    health: HashMap<String, RuleHealth>,
+}
+
+impl RuleSupervisor {
+    pub fn new(config: RuleSupervisorConfig) -> Self {
+        Self {
+            config,
+            health: HashMap::new(),
+        }
+    }
+
+    /// Runs an arbitrary rule evaluation closure under `catch_unwind` with
+    /// exponential-backoff quarantine and timeout accounting.
+    pub fn run_rule<F>(&mut self, rule_id: &str, f: F) -> Result<RuleEvaluationResult, RuleOutcome>
+    where
+        F: FnOnce() -> RuleEvaluationResult,
+    {
+        let now = std::time::Instant::now();
+        if let Some(state) = self.health.get(rule_id) {
+            if let Some(until) = state.quarantined_until {
+                if until > now {
+                    return Err(RuleOutcome::Quarantined {
+                        rule_id: rule_id.to_string(),
+                        retry_after_ms: until.saturating_duration_since(now).as_millis() as u64,
+                    });
+                }
+            }
+        }
+
+        let start = std::time::Instant::now();
+        let caught = std::panic::catch_unwind(std::panic::AssertUnwindSafe(f));
+        let elapsed = start.elapsed();
+
+        match caught {
+            Err(payload) => {
+                let reason = payload
+                    .downcast_ref::<&str>()
+                    .map(|s| (*s).to_string())
+                    .or_else(|| payload.downcast_ref::<String>().cloned())
+                    .unwrap_or_else(|| "unknown panic payload".to_string());
+                self.record_failure(rule_id, now);
+                tracing::error!(
+                    rule_id = rule_id,
+                    elapsed_ms = elapsed.as_millis() as u64,
+                    "Rule panicked inside supervisor and was isolated: {reason}"
+                );
+                Err(RuleOutcome::Panicked {
+                    rule_id: rule_id.to_string(),
+                    reason,
+                })
+            }
+            Ok(_) if elapsed > self.config.rule_timeout => {
+                self.record_failure(rule_id, now);
+                tracing::warn!(
+                    rule_id = rule_id,
+                    elapsed_ms = elapsed.as_millis() as u64,
+                    timeout_ms = self.config.rule_timeout.as_millis() as u64,
+                    "Rule exceeded execution budget inside supervisor"
+                );
+                Err(RuleOutcome::TimedOut {
+                    rule_id: rule_id.to_string(),
+                    elapsed_ms: elapsed.as_millis() as u64,
+                    timeout_ms: self.config.rule_timeout.as_millis() as u64,
+                })
+            }
+            Ok(result) => {
+                self.record_success(rule_id);
+                Ok(result)
+            }
+        }
+    }
+
+    /// Runs a rule closure on a dedicated worker thread with a hard wall-clock
+    /// timeout so even a non-cooperative hang cannot block tracking.
+    pub fn run_rule_hard_timeout<F>(
+        &mut self,
+        rule_id: &str,
+        f: F,
+    ) -> Result<RuleEvaluationResult, RuleOutcome>
+    where
+        F: FnOnce() -> RuleEvaluationResult + Send + 'static,
+    {
+        let now = std::time::Instant::now();
+        if let Some(state) = self.health.get(rule_id) {
+            if let Some(until) = state.quarantined_until {
+                if until > now {
+                    return Err(RuleOutcome::Quarantined {
+                        rule_id: rule_id.to_string(),
+                        retry_after_ms: until.saturating_duration_since(now).as_millis() as u64,
+                    });
+                }
+            }
+        }
+
+        let timeout = self.config.rule_timeout;
+        let start = std::time::Instant::now();
+        let (tx, rx) = std::sync::mpsc::sync_channel(1);
+        std::thread::spawn(move || {
+            let outcome = std::panic::catch_unwind(std::panic::AssertUnwindSafe(f));
+            let _ = tx.send(outcome);
+        });
+
+        match rx.recv_timeout(timeout) {
+            Ok(Ok(result)) => {
+                self.record_success(rule_id);
+                Ok(result)
+            }
+            Ok(Err(payload)) => {
+                let reason = payload
+                    .downcast_ref::<&str>()
+                    .map(|s| (*s).to_string())
+                    .or_else(|| payload.downcast_ref::<String>().cloned())
+                    .unwrap_or_else(|| "unknown panic payload".to_string());
+                self.record_failure(rule_id, now);
+                Err(RuleOutcome::Panicked {
+                    rule_id: rule_id.to_string(),
+                    reason,
+                })
+            }
+            Err(_) => {
+                self.record_failure(rule_id, now);
+                Err(RuleOutcome::TimedOut {
+                    rule_id: rule_id.to_string(),
+                    elapsed_ms: start.elapsed().as_millis() as u64,
+                    timeout_ms: timeout.as_millis() as u64,
+                })
+            }
+        }
+    }
+
+    pub fn is_quarantined(&self, rule_id: &str) -> bool {
+        let now = std::time::Instant::now();
+        self.health
+            .get(rule_id)
+            .and_then(|s| s.quarantined_until)
+            .is_some_and(|until| until > now)
+    }
+
+    fn record_success(&mut self, rule_id: &str) {
+        if let Some(state) = self.health.get_mut(rule_id) {
+            state.consecutive_failures = 0;
+            state.quarantined_until = None;
+        }
+    }
+
+    fn record_failure(&mut self, rule_id: &str, now: std::time::Instant) {
+        let state = self.health.entry(rule_id.to_string()).or_default();
+        state.consecutive_failures = state.consecutive_failures.saturating_add(1);
+        if state.consecutive_failures >= self.config.max_consecutive_failures {
+            let exponent = state
+                .consecutive_failures
+                .saturating_sub(self.config.max_consecutive_failures)
+                .min(16);
+            let factor = 1u32.checked_shl(exponent).unwrap_or(u32::MAX);
+            let backoff = self
+                .config
+                .base_backoff
+                .saturating_mul(factor)
+                .min(self.config.max_backoff);
+            state.quarantined_until = Some(now + backoff);
+        }
+    }
+}
+
+impl IntelligenceEngine {
+    /// Evaluates all enabled rules under `RuleSupervisor` isolation.
+    pub fn evaluate_rules_supervised(
+        &mut self,
+        context: &RuleEvaluationContext,
+        supervisor: &mut RuleSupervisor,
+    ) -> Vec<RuleOutcome> {
+        let rules: Vec<Rule> = self
+            .rules
+            .values()
+            .filter(|r| r.enabled)
+            .cloned()
+            .collect();
+
+        let mut outcomes = Vec::with_capacity(rules.len());
+        for rule in rules {
+            let rule_id = rule.id.clone();
+            let idempotency_key = rule.idempotency_key.clone();
+            let start = std::time::Instant::now();
+            let outcome = supervisor.run_rule(&rule_id, || {
+                let matched = self.evaluate_rule(&rule, context);
+                let idempotency_prevented = idempotency_key
+                    .as_deref()
+                    .is_some_and(|key| self.check_idempotency(key));
+                let action_triggered = matched && !idempotency_prevented;
+                RuleEvaluationResult {
+                    rule_id: rule.id.clone(),
+                    matched,
+                    action_triggered,
+                    execution_time_microseconds: start.elapsed().as_micros() as u64,
+                    idempotency_prevented,
+                }
+            });
+
+            match outcome {
+                Ok(result) => {
+                    if result.action_triggered {
+                        if let Some(key) = &idempotency_key {
+                            self.record_idempotency(key);
+                        }
+                    }
+                    self.evaluation_history.push(result.clone());
+                    outcomes.push(RuleOutcome::Evaluated(result));
+                }
+                Err(isolated) => outcomes.push(isolated),
+            }
+        }
+
+        outcomes
+    }
+}
+
 impl Default for IntelligenceEngine {
     fn default() -> Self {
         Self::new()
@@ -1011,5 +1276,59 @@ mod tests {
             );
             assert!(engine.evaluate_rules(&context)[0].matched);
         }
+    }
+
+    #[test]
+    fn test_rule_supervisor_isolates_panic_and_quarantines() {
+        let mut supervisor = RuleSupervisor::new(RuleSupervisorConfig {
+            rule_timeout: std::time::Duration::from_millis(50),
+            max_consecutive_failures: 2,
+            base_backoff: std::time::Duration::from_millis(200),
+            max_backoff: std::time::Duration::from_secs(5),
+        });
+
+        let err1 = supervisor.run_rule("bad_rule", || -> RuleEvaluationResult {
+            panic!("boom");
+        });
+        assert!(matches!(err1, Err(RuleOutcome::Panicked { .. })));
+        assert!(!supervisor.is_quarantined("bad_rule"));
+
+        let err2 = supervisor.run_rule("bad_rule", || -> RuleEvaluationResult {
+            panic!("boom again");
+        });
+        assert!(matches!(err2, Err(RuleOutcome::Panicked { .. })));
+        assert!(supervisor.is_quarantined("bad_rule"));
+
+        let err3 = supervisor.run_rule("bad_rule", || RuleEvaluationResult {
+            rule_id: "bad_rule".into(),
+            matched: true,
+            action_triggered: true,
+            execution_time_microseconds: 1,
+            idempotency_prevented: false,
+        });
+        assert!(matches!(err3, Err(RuleOutcome::Quarantined { .. })));
+    }
+
+    #[test]
+    fn test_rule_supervisor_hard_timeout_prevents_hang() {
+        let mut supervisor = RuleSupervisor::new(RuleSupervisorConfig {
+            rule_timeout: std::time::Duration::from_millis(20),
+            max_consecutive_failures: 1,
+            base_backoff: std::time::Duration::from_millis(200),
+            max_backoff: std::time::Duration::from_secs(5),
+        });
+
+        let outcome = supervisor.run_rule_hard_timeout("slow_rule", || {
+            std::thread::sleep(std::time::Duration::from_millis(120));
+            RuleEvaluationResult {
+                rule_id: "slow_rule".into(),
+                matched: false,
+                action_triggered: false,
+                execution_time_microseconds: 0,
+                idempotency_prevented: false,
+            }
+        });
+        assert!(matches!(outcome, Err(RuleOutcome::TimedOut { .. })));
+        assert!(supervisor.is_quarantined("slow_rule"));
     }
 }
