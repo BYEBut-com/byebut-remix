@@ -319,6 +319,17 @@ export function FooterPremium({ segment = 'families' }: FooterPremiumProps) {
               <span>DISEÑADO CON EXCELENCIA</span>
               <span>•</span>
               <span>SOFTWARE WEB · AGENT · CLI</span>
+              {process.env.NODE_ENV !== 'production' && (
+                <>
+                  <span>•</span>
+                  <Link href="/dev-routes" className="text-[#b8f53c] hover:underline">
+                    /dev-routes
+                  </Link>
+                  <Link href="/dev-audit" className="text-[#e8451e] hover:underline">
+                    /dev-audit
+                  </Link>
+                </>
+              )}
             </div>
           </div>
           {/* Social Media Links — render dinámico desde src/lib/socialChannels.ts.

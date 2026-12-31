@@ -1,0 +1,188 @@
+{
+  "version": "1.0.0",
+  "project": "byebut.com",
+  "updated_at": "2026-12-30",
+  "disclaimer": "Datos estratégicos de referencia (no extraídos del AST). Cruzar con audit-snapshot.json para métricas reales.",
+  "scales": {
+    "maturity_score": { "min": 0, "max": 100, "unit": "percent" },
+    "effort_weeks": { "min": 0.5, "max": 24, "unit": "weeks" },
+    "impact_score": { "min": 1, "max": 10, "unit": "points" }
+  },
+  "competitors": [
+    {
+      "id": "cloud_screen_blockers",
+      "name": "Bloqueadores en la nube (ej. Freedom / Opal)",
+      "segment": "B2C / Prosumer",
+      "strengths": ["Onboarding simple", "Pulido móvil"],
+      "weaknesses": [
+        "Telemetría en nube",
+        "Sin CLI ni automatización local",
+        "Sin evidencia auditable"
+      ]
+    },
+    {
+      "id": "os_native_wellbeing",
+      "name": "Controles nativos de SO (Screen Time / Digital Wellbeing)",
+      "segment": "OS-level",
+      "strengths": ["Cero instalación", "Integración de sistema"],
+      "weaknesses": ["Sin ROI ni reportes ESG", "No multi-plataforma real"]
+    },
+    {
+      "id": "esg_telemetry_suites",
+      "name": "Suites ESG / FinOps de infraestructura",
+      "segment": "B2B / Enterprise",
+      "strengths": ["Reportes ejecutivos", "Integraciones cloud"],
+      "weaknesses": ["Caras y complejas", "No pensadas para usuario final o PyMEs"]
+    }
+  ],
+  "categories": [
+    {
+      "id": "local_first_core",
+      "label": "Núcleo local-first y CLI",
+      "weight": 0.25,
+      "byebut_score": 70,
+      "competitor_scores": {
+        "cloud_screen_blockers": 35,
+        "os_native_wellbeing": 60,
+        "esg_telemetry_suites": 25
+      },
+      "status": "in_progress",
+      "effort_weeks": 3,
+      "impact_score": 9
+    },
+    {
+      "id": "verifiable_esg_proof",
+      "label": "Evidencia verificable de ahorro (Merkle / reglas)",
+      "weight": 0.2,
+      "byebut_score": 60,
+      "competitor_scores": {
+        "cloud_screen_blockers": 15,
+        "os_native_wellbeing": 10,
+        "esg_telemetry_suites": 70
+      },
+      "status": "in_progress",
+      "effort_weeks": 4,
+      "impact_score": 9
+    },
+    {
+      "id": "predictive_rules",
+      "label": "Predicción de uso y automatización sin ruido",
+      "weight": 0.2,
+      "byebut_score": 45,
+      "competitor_scores": {
+        "cloud_screen_blockers": 50,
+        "os_native_wellbeing": 35,
+        "esg_telemetry_suites": 40
+      },
+      "status": "planned",
+      "effort_weeks": 5,
+      "impact_score": 8
+    },
+    {
+      "id": "monetization_funnel",
+      "label": "Embudo /pricing, multimoneda y licenciamiento",
+      "weight": 0.2,
+      "byebut_score": 40,
+      "competitor_scores": {
+        "cloud_screen_blockers": 85,
+        "os_native_wellbeing": 50,
+        "esg_telemetry_suites": 75
+      },
+      "status": "gap",
+      "effort_weeks": 2.5,
+      "impact_score": 10
+    },
+    {
+      "id": "multiplatform_parity",
+      "label": "Paridad multiplataforma (Windows / CLI / Web)",
+      "weight": 0.15,
+      "byebut_score": 50,
+      "competitor_scores": {
+        "cloud_screen_blockers": 75,
+        "os_native_wellbeing": 65,
+        "esg_telemetry_suites": 55
+      },
+      "status": "partial",
+      "effort_weeks": 6,
+      "impact_score": 7
+    }
+  ],
+  "mergers_and_simplifications": [
+    {
+      "id": "merge-telemetry-dashboards",
+      "title": "Fusionar paneles duplicados de consumo y sesiones",
+      "targets": ["/dashboard/energy", "/dashboard/metrics"],
+      "outcome": "Un solo stream de métricas con filtros por ventana temporal",
+      "effort_weeks": 1.5,
+      "impact_score": 8,
+      "quadrant": "quick_win"
+    },
+    {
+      "id": "unify-design-tokens",
+      "title": "Unificar paleta editorial en rutas públicas y dashboards",
+      "targets": ["landing-editorial.css", "design-system-v2.ts", "design-system.css"],
+      "outcome": "Un único conjunto de tokens CSS en :root (globals.css)",
+      "effort_weeks": 1,
+      "impact_score": 9,
+      "quadrant": "quick_win"
+    }
+  ],
+  "innovation_opportunities": [
+    {
+      "id": "receipt-export-cli",
+      "title": "Recibo auditable offline (byebut receipt --export)",
+      "thesis": "Convertir el ahorro local en un artefacto portable para equipos o auditorías sin subir historial.",
+      "target_segment": "B2B / Prosumer",
+      "effort_weeks": 3,
+      "impact_score": 9,
+      "quadrant": "big_bet"
+    },
+    {
+      "id": "simulator-to-policy",
+      "title": "Importar parámetros del simulador web directo al agente",
+      "thesis": "Eliminar el re-configurado inicial tras descargar el instalador.",
+      "target_segment": "PLG / Conversión",
+      "effort_weeks": 1,
+      "impact_score": 8,
+      "quadrant": "quick_win"
+    }
+  ],
+  "effort_vs_impact_matrix": [
+    {
+      "item_id": "unify-design-tokens",
+      "effort_weeks": 1,
+      "impact_score": 9,
+      "quadrant": "quick_win"
+    },
+    {
+      "item_id": "simulator-to-policy",
+      "effort_weeks": 1,
+      "impact_score": 8,
+      "quadrant": "quick_win"
+    },
+    {
+      "item_id": "merge-telemetry-dashboards",
+      "effort_weeks": 1.5,
+      "impact_score": 8,
+      "quadrant": "quick_win"
+    },
+    {
+      "item_id": "monetization_funnel",
+      "effort_weeks": 2.5,
+      "impact_score": 10,
+      "quadrant": "quick_win"
+    },
+    {
+      "item_id": "receipt-export-cli",
+      "effort_weeks": 3,
+      "impact_score": 9,
+      "quadrant": "big_bet"
+    },
+    {
+      "item_id": "multiplatform_parity",
+      "effort_weeks": 6,
+      "impact_score": 7,
+      "quadrant": "strategic_slow"
+    }
+  ]
+}
