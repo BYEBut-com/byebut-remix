@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 675" width="1200" height="675" role="img" aria-label="ByeBut Education">
+  <defs>
+    <linearGradient id="bg-education-hero" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#2E1C07"/>
+      <stop offset="100%" stop-color="#9A5B13"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="675" fill="url(#bg-education-hero)"/>
+  
+        <circle cx="910" cy="330" r="210" fill="#9A5B13" opacity="0.45"/>
+        <rect x="740" y="150" width="320" height="360" rx="14" fill="none" stroke="#F0C078" stroke-width="3" stroke-opacity="0.6"/>
+        <rect x="780" y="195" width="240" height="18" rx="9" fill="#F0C078" opacity="0.75"/>
+        <rect x="780" y="235" width="180" height="14" rx="7" fill="#F0C078" opacity="0.45"/>
+        <rect x="780" y="320" width="240" height="120" rx="10" fill="#F0C078" opacity="0.22"/>
+      
+  <g transform="translate(84, 210)">
+    <rect width="150" height="32" rx="16" fill="#F0C078" fill-opacity="0.2" stroke="#F0C078" stroke-opacity="0.55"/>
+    <text x="75" y="21" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="12" font-weight="600" letter-spacing="1.4" fill="#F0C078">BSRE · POSTER</text>
+    <text y="112" font-family="Georgia, serif" font-size="68" font-weight="600" fill="#F6F3EC">ByeBut Education</text>
+    <text y="164" font-family="system-ui, -apple-system, sans-serif" font-size="24" fill="#F6F3EC" fill-opacity="0.82">Poster · Gestión escolar</text>
+  </g>
+</svg>
