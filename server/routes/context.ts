@@ -23,7 +23,7 @@ import { logger } from '../services/logger.js';
 const router = Router();
 router.use(extractJWT(), authenticateUser());
 
-const OLLAMA_URL = process.env.OLLAMA_URL || 'http://localhost:11434';
+const OLLAMA_URL = process.env.BYEMIND_URL || process.env.OLLAMA_URL || 'http://localhost:11434';
 const CONTEXT_LLM_MODEL =
   process.env.CONTEXT_LLM_MODEL || process.env.STUDIO_LLM_MODEL || 'qwen2.5:1.5b-instruct';
 const CONTEXT_LLM_TIMEOUT_MS = Number(process.env.CONTEXT_LLM_TIMEOUT_MS || 90_000);

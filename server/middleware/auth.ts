@@ -529,7 +529,9 @@ export const requireAuthDevBypass = async (
 ): Promise<void> => {
   // Bypass auth in development mode — but honor a real Bearer token when present
   // so E2E flows can exercise authenticated paths with real users.
-  if (process.env.NODE_ENV === 'development' && !req.headers.authorization) {
+  // NODE_ENV puede no estar seteado en Windows dev; usar !production como fallback
+  const isDev = process.env.NODE_ENV !== 'production';
+  if (isDev && !req.headers.authorization) {
     logger.debug('Development mode: auth bypassed');
     // Set a mock user for development
     req.user = {

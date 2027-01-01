@@ -34,9 +34,10 @@
  */
 
 import { spawnSync } from 'node:child_process';
-import { appendFileSync, existsSync, mkdirSync, readFileSync } from 'node:fs';
+import { appendFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { request } from 'node:http';
 import { connect } from 'node:net';
+import os from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { SIDECARS } from './dev.mjs';
@@ -53,6 +54,50 @@ const INTERVAL_SECS = Number(process.env.BYEBUT_AUTO_REMEDIATE_INTERVAL_SECS || 
 const COOLDOWN_MS = Number(process.env.BYEBUT_AUTO_REMEDIATE_COOLDOWN_SECS || 900) * 1000;
 const MAX_ACTIONS = Number(process.env.BYEBUT_AUTO_REMEDIATE_MAX_ACTIONS || 3);
 const DISABLED = /^(off|0|false|no)$/i.test(process.env.BYEBUT_AUTO_REMEDIATE ?? '');
+
+// ── RAM Sentinel ──────────────────────────────────────────────────────
+// Bajo presión crítica de memoria duerme el slot STANDBY blue-green
+// (~650-750MB: sirve rollback instantáneo pero no tráfico — el activo lo
+// marca .local-runtime/subagent-active.json). Al normalizarse la RAM lo
+// revive solo (histéresis). El marcador .local-runtime/pressure-sleep.json
+// evita que la detección pm2_stopped lo escale como stop intencional.
+// El próximo rebuild-sidecar deploy lo revive igual (deployToSlot hace
+// pm2 stop/start sobre el slot, esté o no dormido).
+//   BYEBUT_RAM_SENTINEL=off      desactiva
+//   BYEBUT_RAM_FREE_CRIT_PCT     % RAM libre que dispara sleep (default 10)
+//   BYEBUT_RAM_FREE_OK_PCT       % RAM libre que dispara wake (default 15)
+const RAM_SENTINEL_DISABLED = /^(off|0|false|no)$/i.test(process.env.BYEBUT_RAM_SENTINEL ?? '');
+const RAM_CRIT_FREE_PCT = Number(process.env.BYEBUT_RAM_FREE_CRIT_PCT || 10);
+const RAM_OK_FREE_PCT = Number(process.env.BYEBUT_RAM_FREE_OK_PCT || 15);
+const PRESSURE_MARKER_PATH = join(RUNTIME_DIR, 'pressure-sleep.json');
+
+// Slots blue-green live (rebuild-sidecar.mjs, BG_LIVE_WHITELIST): A = pm2
+// base en :port con exe -blue.exe, B = <pm2>-green en :port+1000. Solo
+// rust-autonomous-sidecar está en la whitelist hoy.
+const BG_LIVE_SLOTS = [
+  { canonical: 'rust-autonomous-sidecar', app: 'byebut-autonomous-sidecar', port: 8084 },
+  { canonical: 'rust-autonomous-sidecar', app: 'byebut-autonomous-sidecar-green', port: 9084 },
+];
+
+function readPressureMarker() {
+  try {
+    return JSON.parse(readFileSync(PRESSURE_MARKER_PATH, 'utf8'));
+  } catch {
+    return null;
+  }
+}
+
+function standbySlot() {
+  const active = readActiveRoutes()['rust-autonomous-sidecar'];
+  let activePort = null;
+  try {
+    activePort = active ? Number(new URL(active).port) : null;
+  } catch { /* url rara → null */ }
+  // Standby = el slot que NO es el activo. Sin ruta activa clara se asume
+  // el slot A (:8084) — es el standby por convención (fallback del
+  // resolver es :8084 solo cuando no hay archivo).
+  return BG_LIVE_SLOTS.find((s) => s.port !== activePort) ?? BG_LIVE_SLOTS[0];
+}
 
 const ONCE = process.argv.includes('--once');
 const STATUS = process.argv.includes('--status');
@@ -203,13 +248,26 @@ function readEnvValue(key) {
 // fallas — es ahorro de RAM/CPU por diseño (wake-on-demand vía ensure_url).
 // Sin esta consulta cada sidecar dormido generaba detecciones + escalations
 // cada 90s (el ledger llegó a ~2.5k escalations/24h con 5 asleep).
+// URL del governor: slot activo blue-green primero (:9084 si está en
+// subagent-active.json), fallback :8084 — mismo criterio que
+// server/services/powerGovernor.ts + activeSidecar.ts. Antes estaba
+// hardcodeado a :8084 (el standby) — funciona igual porque ambos slots
+// corren power.rs, pero el activo es la fuente de verdad.
+function governorBaseUrl() {
+  const active = readActiveRoutes()['rust-autonomous-sidecar'];
+  if (typeof active === 'string' && /^https?:\/\//.test(active)) {
+    return active.replace(/\/+$/, '');
+  }
+  return 'http://127.0.0.1:8084';
+}
+
 async function powerAsleep() {
   const empty = { pm2: new Set(), ports: new Set(), available: false };
   const key = readEnvValue('SIDECAR_API_KEY');
   if (!key) return empty;
   const res = await new Promise((resolveOk) => {
     const req = request(
-      'http://127.0.0.1:8084/api/v1/power/status',
+      `${governorBaseUrl()}/api/v1/power/status`,
       {
         method: 'GET',
         timeout: 4000,
@@ -251,6 +309,7 @@ async function sweep() {
   const detections = [];
   const list = pm2JList();
   const power = await powerAsleep();
+  const pressureMarker = readPressureMarker();
 
   // ── 1. pm2: errored / zombies ─────────────────────────────────────
   if (list) {
@@ -265,6 +324,12 @@ async function sweep() {
         if (cronFail || isCronJob(p)) continue; // los cron se auto-curan
         actions.push({ target: name, run: () => pm2(['restart', name]), why: `pm2 ${env.status}${env.status === 'online' ? ' zombie' : ''}` });
       } else if (env.status === 'stopped' && !isCronJob(p) && !isHealthyScheduledIdle(p) && !isFailedCronRun(p)) {
+        if (pressureMarker?.app === name) {
+          // RAM Sentinel durmiendo el standby blue-green — intencional,
+          // se revive solo al normalizarse la presión.
+          detections.push({ kind: 'ram_pressure_asleep', target: name });
+          continue;
+        }
         if (power.pm2.has(name)) {
           // Power Governor lo durmió por idle — estado válido, no falla.
           // (detections se dedup-solan al loguear; no genera escalation)
@@ -378,6 +443,12 @@ async function sweep() {
   // de servicio (no-managed). Todo lo demás se escala con dedup.
   const squat = await detectSquatters();
   if (squat.available) {
+    if (squat.pm2Available === false) {
+      // pm2 jlist falló → inventario managed incompleto → classifySquatters
+      // ya forzó killable=false en todo. Se escala una vez por dedup para
+      // que quede claro por qué los squatters solo se detectan.
+      escalate('orphan-squatters', 'pm2 jlist no disponible — inventario managed incompleto, orphan_kill suspendido');
+    }
     for (const s of squat.squatters) {
       const tgt = `orphan:${s.pid}:${s.port}`;
       detections.push({ kind: 'orphan_squatter', target: tgt, squatter: s.kind, exe: s.exe, servicePort: s.servicePort });
@@ -413,6 +484,70 @@ async function sweep() {
     }
   } else if (squat.note && shouldLogDetect('esc:orphan-squatters')) {
     escalate('orphan-squatters', `detección no disponible: ${squat.note}`);
+  }
+
+  // ── 6. RAM Sentinel: presión de memoria → sleep/wake standby BG ────
+  // Histéresis: sleep si libre < CRIT, wake si libre >= OK. El marcador
+  // persiste entre restarts del loop (se lee de disco, no de memoria).
+  if (!RAM_SENTINEL_DISABLED) {
+    const freePct = (os.freemem() / os.totalmem()) * 100;
+    if (pressureMarker?.app) {
+      const markerApp = list?.find((p) => p.name === pressureMarker.app) ?? null;
+      const markerOnline = markerApp && ['online', 'launching'].includes(markerApp.pm2_env?.status);
+      if (markerOnline) {
+        // Marcador stale (alguien levantó el standby a mano): limpiar y
+        // seguir — si la presión sigue crítica, la próxima pasada decide.
+        try { rmSync(PRESSURE_MARKER_PATH); } catch { /* ya borrado */ }
+        detections.push({ kind: 'ram_pressure_marker_stale', target: pressureMarker.app });
+      } else if (freePct >= RAM_OK_FREE_PCT) {
+        const app = pressureMarker.app;
+        detections.push({ kind: 'ram_pressure_recover', target: app, freePct: Math.round(freePct) });
+        if (!inCooldown(`ram:wake:${app}`)) {
+          actions.push({
+            target: `ram:wake:${app}`,
+            action: 'pm2_start',
+            run: () => {
+              const res = pm2(['start', app]);
+              if (res.status === 0) {
+                try { rmSync(PRESSURE_MARKER_PATH); } catch { /* ya borrado */ }
+              }
+              return { status: res.status ?? 1, stderr: (res.stderr || '').slice(-200) };
+            },
+            why: `RAM normalizada (${freePct.toFixed(1)}% free >= ${RAM_OK_FREE_PCT}%) — revive standby ${app}`,
+          });
+        }
+      }
+    } else if (freePct < RAM_CRIT_FREE_PCT) {
+      const slot = standbySlot();
+      const appEntry = list?.find((p) => p.name === slot.app) ?? null;
+      const appOnline = appEntry && ['online', 'launching'].includes(appEntry.pm2_env?.status);
+      if (appOnline) {
+        detections.push({ kind: 'ram_pressure', target: slot.app, freePct: Math.round(freePct), port: slot.port });
+        if (!inCooldown(`ram:sleep:${slot.app}`)) {
+          const freeSnapshot = freePct.toFixed(1);
+          actions.push({
+            target: `ram:sleep:${slot.app}`,
+            action: 'pm2_stop',
+            run: () => {
+              const res = pm2(['stop', slot.app]);
+              if (res.status === 0) {
+                writeFileSync(
+                  PRESSURE_MARKER_PATH,
+                  JSON.stringify({
+                    app: slot.app,
+                    port: slot.port,
+                    at: new Date().toISOString(),
+                    reason: `RAM ${freeSnapshot}% free < ${RAM_CRIT_FREE_PCT}%`,
+                  })
+                );
+              }
+              return { status: res.status ?? 1, stderr: (res.stderr || '').slice(-200) };
+            },
+            why: `RAM crítica (${freePct.toFixed(1)}% free < ${RAM_CRIT_FREE_PCT}%) — duerme standby blue-green ${slot.app} :${slot.port}`,
+          });
+        }
+      }
+    }
   }
 
   // ── Ejecutar acciones (máx MAX_ACTIONS por tick) ──────────────────

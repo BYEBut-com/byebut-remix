@@ -15,6 +15,16 @@
  *   - cualquier ANCESTRO de un pid managed (el exe hijo del wrapper cmd de
  *     dev.mjs tiene ParentProcessId = pid registrado del cmd)
  *
+ * INVARIANTE DE SEGURIDAD: si `pm2 jlist` falla (timeout, pm2 caído), el
+ * inventario managed queda INCOMPLETO — todo proceso pm2 parece huérfano.
+ * En ese caso `managedComplete=false` y ningún squatter es killable (solo
+ * detección + escalación). Sin esto, un flap de pm2 jlist bajo carga
+ * producía un kill-loop: taskkill mataba apps pm2 legítimas → pm2 las
+ * revivía con pid nuevo → la siguiente pasada las mataba otra vez
+ * (incidente 2026-12-31: ~60 orphan_kill/24h sobre :3100/:4040/:8080/:8083,
+ * web en crash-loop, byebut-api ↺289). pm2 AUSENTE del PATH es distinto:
+ * no hay apps pm2 que proteger → Set vacío, managed completo.
+ *
  * Clasificación de listeners no-managed:
  *   - repo_binary_on_service_port: exe del repo en target\{debug,release}
  *     escuchando un puerto de servicio → `killable` (auto-remediate lo mata;
@@ -117,7 +127,7 @@ export function isRepoServiceCmdline(cmdline, root = ROOT) {
  * `managedPids`: Set de pids legítimos (pm2 + state files).
  * Devuelve squatters con flags; NO mata nada — eso lo decide el caller.
  */
-export function classifySquatters({ listeners, procs, managedPids, servicePorts = SERVICE_PORTS, root = ROOT, killEnabled = KILL_ENABLED }) {
+export function classifySquatters({ listeners, procs, managedPids, servicePorts = SERVICE_PORTS, root = ROOT, killEnabled = KILL_ENABLED, managedComplete = true }) {
   const isManaged = (pid) => {
     let cur = pid;
     for (let depth = 0; depth < 12 && Number.isInteger(cur) && cur > 0; depth += 1) {
@@ -169,7 +179,7 @@ export function classifySquatters({ listeners, procs, managedPids, servicePorts 
       parentPid: proc?.parentPid ?? null,
       kind,
       servicePort: svcPort,
-      killable: killable && killEnabled,
+      killable: killable && killEnabled && managedComplete,
     });
   }
   return squatters;
@@ -232,7 +242,14 @@ function pm2ManagedPids() {
   const res = isWin
     ? spawnSync('cmd.exe', ['/d', '/s', '/c', 'pm2 jlist'], { encoding: 'utf8', timeout: 20000, windowsHide: true })
     : spawnSync('pm2', ['jlist'], { encoding: 'utf8', timeout: 20000 });
-  if (res.error || res.status !== 0) return null;
+  if (res.error || res.status !== 0) {
+    // pm2 ausente del PATH ("not recognized") = no hay apps pm2 que
+    // proteger → inventario managed completo con Set vacío. Cualquier otro
+    // fallo (timeout, pm2 caído, JSON roto) = inventario INCOMPLETO → null.
+    const out = `${res.stdout ?? ''}${res.stderr ?? ''}`;
+    if (/not recognized|no se reconoce|no es reconocido/i.test(out)) return new Set();
+    return null;
+  }
   try {
     const list = JSON.parse(res.stdout);
     return new Set(list.map((p) => p.pid ?? p.pm2_env?.pid).filter((n) => Number.isInteger(n) && n > 0));
@@ -299,7 +316,7 @@ export async function detectSquatters() {
   return {
     available: true,
     pm2Available: facts.pm2Available,
-    squatters: classifySquatters(facts),
+    squatters: classifySquatters({ ...facts, managedComplete: facts.pm2Available !== false }),
     resourceHogs: classifyResourceHogs(facts),
     stats: {
       listeners: facts.listeners.length,

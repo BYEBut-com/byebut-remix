@@ -1,16 +1,16 @@
 {
   "schema": "wiring-baseline/v1",
-  "set_at": "2026-12-24T21:39:08.890Z",
-  "git_sha": "953ba957",
+  "set_at": "2026-12-31T10:57:14.074Z",
+  "git_sha": "c5e0b50c",
   "metrics": {
-    "rust_orphans_total": 713,
-    "express_routes": 4006,
+    "rust_orphans_total": 712,
+    "express_routes": 4128,
     "express_routes_uncalled_by_frontend": 14,
-    "frontend_api_calls": 448,
+    "frontend_api_calls": 464,
     "frontend_calls_missing_backend": 0,
-    "next_api_routes": 81,
+    "next_api_routes": 84,
     "env_vars_missing": 0,
-    "env_vars_default_only": 192,
+    "env_vars_default_only": 215,
     "files_with_orphans": 179,
     "dead_file_candidates": 0
   }

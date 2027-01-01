@@ -21,13 +21,17 @@
 // note de error si el stream no se puede leer (el hook hace fallback al
 // checklist legacy en ese caso).
 
-import { existsSync, readFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 export const STREAM_DIR = join(ROOT, '.agents', 'data', 'event_stream');
 const HOOKS_DIR = join(ROOT, '.local-runtime', 'session-hooks');
+export const HARNESS_DIR = join(ROOT, '.harness');
+export const SESSION_LAST_WRITES_PATH = join(HARNESS_DIR, 'session', 'last-writes.json');
+export const SESSIONS_DIR = join(HARNESS_DIR, 'sessions');
+export const TASKS_DIR = join(HARNESS_DIR, 'tasks');
 const MAX_FILE_BYTES = 64 * 1024 * 1024;
 
 // ── Regex compartidas (verify.mjs las importa de acá) ──────────────────
@@ -398,6 +402,117 @@ export function computeSessionProof(sessionId, opts = {}) {
   return out;
 }
 
+// ── Persistencia de sesión y cierre de loop ────────────────────────────
+
+function formatTimestampFolder(date = new Date()) {
+  return date.toISOString().replace(/[:.]/g, '-');
+}
+
+/**
+ * Persiste los artefactos de evidencia de una sesión:
+ * - .harness/session/last-writes.json
+ * - .harness/sessions/{timestamp}/session-manifest.json
+ * - .harness/sessions/{timestamp}/files-modified.json
+ * - .harness/sessions/{timestamp}/verification-report.json
+ * - .harness/sessions/latest (symlink/junction; fallback a copia en Windows sin privilegios)
+ */
+export function persistSessionArtifacts(proof, opts = {}) {
+  const harnessDir = opts.harnessDir || HARNESS_DIR;
+  const sessionDir = join(harnessDir, 'session');
+  const sessionsDir = join(harnessDir, 'sessions');
+  const tsFolder = opts.timestamp || formatTimestampFolder();
+  const runDir = join(sessionsDir, tsFolder);
+  const latestLink = join(sessionsDir, 'latest');
+
+  mkdirSync(sessionDir, { recursive: true });
+  mkdirSync(runDir, { recursive: true });
+
+  const nowIso = new Date().toISOString();
+  const lastWrites = {
+    session_id: proof.session_id,
+    updated_at: nowIso,
+    count: proof.writes.length,
+    qualifying_count: proof.qualifying_writes,
+    files: proof.writes.map((w) => ({
+      path: w.path,
+      tool: w.tool,
+      ts: w.ts,
+      category: w.category || null,
+      check: w.check || null,
+    })),
+  };
+  writeFileSync(join(sessionDir, 'last-writes.json'), JSON.stringify(lastWrites, null, 2));
+
+  const manifest = {
+    timestamp: nowIso,
+    session_id: proof.session_id,
+    agent: opts.agent || process.env.BYEBUT_AGENT_NAME || 'agent',
+    tasks: opts.tasks || [],
+    results: {
+      verdict: proof.verdict,
+      qualifying_writes: proof.qualifying_writes,
+      verifies_count: proof.verifies.length,
+      delegated_count: proof.delegated.length,
+      note: proof.note || null,
+      reason: proof.reason || null,
+    },
+  };
+  const verificationReport = {
+    timestamp: nowIso,
+    session_id: proof.session_id,
+    verdict: proof.verdict,
+    qualifying_writes: proof.qualifying_writes,
+    last_write_ts: proof.last_write_ts,
+    last_verify_ts: proof.last_verify_ts,
+    verifies: proof.verifies,
+    suggested_checks: proof.suggested_checks,
+    note: proof.note || null,
+    reason: proof.reason || null,
+  };
+
+  writeFileSync(join(runDir, 'session-manifest.json'), JSON.stringify(manifest, null, 2));
+  writeFileSync(join(runDir, 'files-modified.json'), JSON.stringify(lastWrites.files, null, 2));
+  writeFileSync(join(runDir, 'verification-report.json'), JSON.stringify(verificationReport, null, 2));
+
+  try {
+    if (existsSync(latestLink)) {
+      rmSync(latestLink, { recursive: true, force: true });
+    }
+    symlinkSync(runDir, latestLink, process.platform === 'win32' ? 'junction' : 'dir');
+  } catch {
+    try {
+      cpSync(runDir, latestLink, { recursive: true });
+    } catch {
+      /* best-effort */
+    }
+  }
+
+  return { runDir, latestLink, lastWritesPath: join(sessionDir, 'last-writes.json') };
+}
+
+/**
+ * Escribe .harness/tasks/{taskId}/status.json para cierre de loop.
+ */
+export function recordTaskStatus(taskId, payload = {}, opts = {}) {
+  if (!taskId || typeof taskId !== 'string') {
+    throw new Error('taskId requerido');
+  }
+  const safeId = taskId.replace(/[^a-zA-Z0-9._-]/g, '-');
+  const tasksDir = opts.tasksDir || TASKS_DIR;
+  const dir = join(tasksDir, safeId);
+  mkdirSync(dir, { recursive: true });
+  const record = {
+    task_id: safeId,
+    status: payload.status || 'completed',
+    updated_at: new Date().toISOString(),
+    ...(payload.evidence !== undefined ? { evidence: payload.evidence } : {}),
+    ...(payload.error !== undefined ? { error: payload.error } : {}),
+  };
+  const filePath = join(dir, 'status.json');
+  writeFileSync(filePath, JSON.stringify(record, null, 2));
+  return { filePath, record };
+}
+
 // ── CLI ────────────────────────────────────────────────────────────────
 
 function argValue(flag) {
@@ -412,11 +527,20 @@ const isMain =
 if (isMain) {
   const sessionId = argValue('--session');
   const asJson = process.argv.includes('--json');
+  const noPersist = process.argv.includes('--no-persist');
+  const mode = (process.env.SESSION_PROOF || 'block').toLowerCase();
   if (!sessionId) {
-    console.error('uso: session-proof.mjs --session <id> [--json] [--days N]');
+    console.error('uso: session-proof.mjs --session <id> [--json] [--days N] [--no-persist]');
     process.exit(2);
   }
   const proof = computeSessionProof(sessionId);
+  if (!noPersist) {
+    try {
+      persistSessionArtifacts(proof);
+    } catch {
+      /* no romper CLI si falla persistencia */
+    }
+  }
   if (asJson) {
     console.log(JSON.stringify(proof, null, 2));
   } else {
@@ -429,6 +553,10 @@ if (isMain) {
       for (const c of proof.suggested_checks) console.log(`  - ${c}`);
     }
     if (proof.reason) console.log(`\n${proof.reason}`);
+  }
+  if (proof.verdict === 'block' && mode === 'off') {
+    console.warn('[WARN] SESSION_PROOF=off — degradado a advertencia (no bloquea).');
+    process.exit(0);
   }
   process.exit(proof.verdict === 'block' ? 1 : 0);
 }

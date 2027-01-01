@@ -167,6 +167,7 @@ import auditRoutes from './audit.js';
 import learningRoutes from './learning.js';
 import generatorRoutes from './generator.js';
 import { studioRouter } from './studio.js';
+import { studioGalleryPhase2Router } from './studio-gallery-phase2.js';
 import factcheckKeysRouter from './factcheckKeys.js';
 import factcheckBillingRouter from './factcheckBilling.js';
 import factcheckVerifyRouter from './factcheckVerify.js';
@@ -247,8 +248,10 @@ import provenanceRoutes from './provenance.js';
 import glyphRoutes from './glyphs.js';
 import marketReportRoutes from './marketReports.js';
 import { custodyRouter, trackRouter } from './custody.js';
+import claimsRoutes from './claims.js';
 import studio3dRoutes from './studio3d.js';
 import studio3dApiRoutes from './studio-3d-api.js';
+import { studioDeployRouter } from './studio-deploy.js';
 
 export function loadRoutes(app: Express) {
   // HMAC service-to-service: todo request axios que ya lleve x-sidecar-key
@@ -573,6 +576,8 @@ export function loadRoutes(app: Express) {
   apiV1Router.use('/generator', extractJWT(), authenticateUser(), previewRouter);
   apiV1Router.use('/generator', extractJWT(), authenticateUser(), appSecretsRouter);
   apiV1Router.use('/studio', extractJWT(), authenticateUser(), studioRouter);
+  apiV1Router.use('/studio/gallery', extractJWT(), authenticateUser(), studioGalleryPhase2Router);
+  apiV1Router.use('/studio/apps', extractJWT(), authenticateUser(), studioDeployRouter);
   apiV1Router.use('/studio3d', extractJWT(), authenticateUser(), studio3dRoutes);
   // Studio 3D Public API (S3D-005): JWT requerido + rate limit global /api
   // (100 req/min). Reusa el pipeline byebut-sculpt de model3dRoutes
@@ -850,6 +855,9 @@ export function loadRoutes(app: Express) {
   // /api/v1/track/* público rate-limited). Diseño: docs/CUSTODY_SCAN_CHAIN_DESIGN.md
   apiV1Router.use('/custody', custodyRouter);
   apiV1Router.use('/track', trackRouter);
+
+  // Claims ledger — persistencia y verificación de claims de agentes (/api/v1/claims)
+  apiV1Router.use('/claims', claimsRoutes);
 
   // Internal broadcast endpoint (no /api/v1 prefix — internal only)
   // POST /broadcast  →  forward WebSocket event to Rust sidecar

@@ -738,7 +738,7 @@ router.get('/mediaforge/subscription', async (req: AuthenticatedRequest, res: Re
     const org = await resolveAdminOrg(req, res);
     if (!org) return;
 
-    const [{ data: orgRow }, { data: subRows }] = await Promise.all([
+    const [{ data: orgRow }, { data: subRows }, { data: keyRows }] = await Promise.all([
       supabaseAdmin.from('organizations').select('settings').eq('id', org.id).maybeSingle(),
       supabaseAdmin
         .from('subscriptions')
@@ -747,10 +747,27 @@ router.get('/mediaforge/subscription', async (req: AuthenticatedRequest, res: Re
         .like('external_reference', `${MF_SUB_PREFIX(org.id)}%`)
         .order('created_at', { ascending: false })
         .limit(5),
+      supabaseAdmin
+        .from('api_keys')
+        .select('credits_used_this_month, requests_this_month, is_active')
+        .eq('organization_id', org.id),
     ]);
 
     const mf = (orgRow?.settings as Record<string, unknown> | null)?.mediaforge as
       { plan?: string; status?: string; updated_at?: string } | undefined;
+
+    // Consumo agregado del ciclo: los límites son POR KEY (no pool de org),
+    // así que el total es informativo — cada key tiene su propio tope.
+    const activeKeys = (keyRows ?? []).filter((k) => k.is_active !== false);
+    const creditsUsed = activeKeys.reduce(
+      (sum, k) => sum + Number(k.credits_used_this_month ?? 0),
+      0
+    );
+    const requestsUsed = activeKeys.reduce((sum, k) => sum + Number(k.requests_this_month ?? 0), 0);
+    const now = new Date();
+    const usageResetsAt = new Date(
+      Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1)
+    ).toISOString();
 
     res.json({
       success: true,
@@ -759,6 +776,13 @@ router.get('/mediaforge/subscription', async (req: AuthenticatedRequest, res: Re
         plan: mf?.status === 'active' ? (mf.plan ?? null) : null,
         status: mf?.status ?? 'none',
         monthly_credit_limit: await mediaforgeCreditLimitForOrg(org.id),
+        usage: {
+          credits_used_this_month: creditsUsed,
+          requests_this_month: requestsUsed,
+          active_keys: activeKeys.length,
+          usage_resets_at: usageResetsAt,
+          note: 'Los límites de créditos/requests son por API key, no un pool compartido de la organización.',
+        },
         plans: MEDIAFORGE_PRICING.plans,
         subscriptions: subRows ?? [],
       },

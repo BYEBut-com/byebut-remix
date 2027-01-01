@@ -23,7 +23,7 @@ import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { computeSessionProof } from '../agent-observer/session-proof.mjs';
+import { computeSessionProof, persistSessionArtifacts } from '../agent-observer/session-proof.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const STATE_DIR = join(ROOT, '.local-runtime', 'session-hooks');
@@ -163,6 +163,7 @@ if (event === 'Stop') {
           join(STATE_DIR, `${sessionId}.proof.json`),
           JSON.stringify(proof, null, 2)
         );
+        persistSessionArtifacts(proof);
       } catch {
         /* noop — el artefacto de auditoría nunca bloquea */
       }

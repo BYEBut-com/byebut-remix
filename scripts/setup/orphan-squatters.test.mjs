@@ -88,6 +88,24 @@ test('classifySquatters: debug exe huérfano en puerto de servicio es killable',
   assert.equal(squatters[0].killable, true);
 });
 
+test('classifySquatters: managedComplete=false (pm2 jlist falló) → nada es killable', () => {
+  // Incidente 2026-12-31: pm2 jlist timeout bajo carga → inventario managed
+  // incompleto → apps pm2 legítimas clasificadas killable → taskkill en loop.
+  const procs = new Map([[11516, proc(DEBUG_EXE, 4)]]);
+  const squatters = classifySquatters({
+    listeners: [{ port: 8091, pid: 11516 }],
+    procs,
+    managedPids: new Set(),
+    servicePorts: new Set([8091]),
+    root: ROOT,
+    killEnabled: true,
+    managedComplete: false,
+  });
+  assert.equal(squatters.length, 1);
+  assert.equal(squatters[0].kind, 'repo_binary_on_service_port');
+  assert.equal(squatters[0].killable, false);
+});
+
 test('classifySquatters: kill desactivado → killable=false pero sigue detectado', () => {
   const procs = new Map([[1, proc(DEBUG_EXE)]]);
   const squatters = classifySquatters({
