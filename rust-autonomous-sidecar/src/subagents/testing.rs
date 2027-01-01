@@ -33,8 +33,27 @@ const MAX_OUTPUT_TAIL_BYTES: usize = 16 * 1024;
 // proceso; esto NO cambia la firma de run_test_command (sigue tomando un
 // Duration explícito), solo el valor por defecto usado cuando el caller
 // no fuerza uno propio.
-const DEFAULT_TIMEOUT_SECS: u64 = 540;
-const MAX_TIMEOUT_SECS: u64 = 900;
+const DEFAULT_TIMEOUT_SECS: u64 = 600;
+const MAX_TIMEOUT_SECS: u64 = 1800;
+
+/// Obtiene un timeout diferenciado y optimizado según el ecosistema detectado.
+pub(crate) fn get_ecosystem_timeout(prog: &str, args: &[String]) -> Duration {
+    let prog_lower = prog.to_lowercase();
+    let args_joined = args.join(" ").to_lowercase();
+    
+    if prog_lower.contains("cargo") || prog_lower.contains("go") {
+        // Compilación pesada y tests de sistema
+        Duration::from_secs(900)
+    } else if prog_lower.contains("pytest") || args_joined.contains("pytest") {
+        // Tests unitarios de Python suelen ser rápidos
+        Duration::from_secs(300)
+    } else if prog_lower.contains("npm") || prog_lower.contains("npx") || prog_lower.contains("vitest") || args_joined.contains("vitest") {
+        // Suites de JavaScript/TypeScript
+        Duration::from_secs(450)
+    } else {
+        Duration::from_secs(DEFAULT_TIMEOUT_SECS)
+    }
+}
 
 /// Resuelve un path de parámetro contra el workspace declarado por el task
 /// (`parameters.workspace` / `workspace_root`, vía `task_root`). Paths

@@ -470,6 +470,34 @@ async fn main() -> std::io::Result<()> {
     });
     tracing::info!("[GUARDIAN] Monitor de compliance activo - verificación cada 60s");
 
+    // ─── CO2 WAL checkpoint periódico ─────────────────────────────────────
+    // append_wal_event corre por evento en process_real_time_event; acá se
+    // materializa el snapshot Merkle atómico (A/B) que acelera el recovery.
+    {
+        let co2_tracker_ckpt = co2_tracker.clone();
+        tokio::spawn(async move {
+            let interval_secs = std::env::var("BYEBUT_CO2_WAL_CHECKPOINT_SECS")
+                .ok()
+                .and_then(|v| v.parse::<u64>().ok())
+                .filter(|v| *v > 0)
+                .unwrap_or(300);
+            let mut ticker =
+                tokio::time::interval(std::time::Duration::from_secs(interval_secs));
+            ticker.tick().await; // consumir el tick inmediato
+            loop {
+                ticker.tick().await;
+                match co2_tracker_ckpt.checkpoint_wal() {
+                    Ok(Some(root)) => {
+                        tracing::info!(merkle_root = %root, "CO2 WAL checkpoint written")
+                    }
+                    Ok(None) => {}
+                    Err(e) => tracing::warn!("CO2 WAL checkpoint failed: {e}"),
+                }
+            }
+        });
+        tracing::info!("[CO2Tracker] WAL checkpoint periódico activo (default 300s)");
+    }
+
     // ─── Start HTTP Server ───────────────────────────────────────────────
     let workers = env::var("WORKERS")
         .unwrap_or_else(|_| DEFAULT_WORKERS.to_string())

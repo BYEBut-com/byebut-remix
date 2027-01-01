@@ -938,13 +938,19 @@ Valid Credits: {}
 
         // Use VecDeque with O(1) pop_front() instead of Vec's O(n) remove(0)
         const MAX_REAL_TIME_EVENTS: usize = 10_000;
-        let mut events = lock_recovered(&self.real_time_events);
-        events.push_back(event.clone());
+        {
+            let mut events = lock_recovered(&self.real_time_events);
+            events.push_back(event.clone());
 
-        // Keep only last 10,000 events with efficient removal
-        while events.len() > MAX_REAL_TIME_EVENTS {
-            events.pop_front();
+            // Keep only last 10,000 events with efficient removal
+            while events.len() > MAX_REAL_TIME_EVENTS {
+                events.pop_front();
+            }
         }
+
+        // WAL durable: cada evento procesado queda persistido para recovery
+        // (with_wal_dir replay). checkpoint_wal() corre periódico desde main.
+        self.append_wal_event(&event);
 
         // Record savings automatically
         let savings = Co2Savings {

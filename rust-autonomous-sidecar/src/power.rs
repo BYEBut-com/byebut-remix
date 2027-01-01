@@ -46,7 +46,7 @@ use std::collections::{HashMap, HashSet};
 use std::fs::{self, OpenOptions};
 use std::io::Write;
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicU32, AtomicU64, AtomicUsize, Ordering};
 use std::sync::{Mutex, OnceLock};
 use std::time::{Duration, Instant};
 
@@ -307,6 +307,143 @@ fn standby_secs() -> u64 {
         .ok()
         .and_then(|v| v.parse().ok())
         .unwrap_or(300)
+}
+
+// ─── Presión del host ──────────────────────────────────────────────────
+//
+// El TTL idle es ciego a la salud del host: un servicio puede estar
+// "activo" hace 30s y aun así dormir es lo correcto si el host está al
+// 95% de RAM. La presión cierra ese loop: si el host sufre presión
+// sostenida, los dormibles menos usados recientemente se duermen aunque
+// no hayan llegado a su TTL (wake-on-demand los repone si hace falta).
+//
+// Env:
+// - `BYEBUT_POWER_PRESSURE`              on|off (default on — en monitor
+//   solo loguea `would_pressure_sleep`; en on actúa solo el slot activo)
+// - `BYEBUT_POWER_PRESSURE_RAM_PCT`      umbral de RAM% (default 85)
+// - `BYEBUT_POWER_PRESSURE_CPU_PCT`      umbral de CPU% (default 95)
+// - `BYEBUT_POWER_PRESSURE_SUSTAIN`      ticks consecutivos bajo presión
+//   antes de actuar — histéresis anti-flap (default 2 ≈ 60s a eval 30s)
+// - `BYEBUT_POWER_PRESSURE_MAX_SLEEP`    máx. servicios a dormir por
+//   evento de presión (default 2 — anti estampida de wakes)
+// - `BYEBUT_POWER_PRESSURE_MIN_IDLE_SECS` idle mínimo para ser candidato
+//   por presión (default 120 — por debajo es demanda probable)
+
+static PRESSURE_RAM_PCT: AtomicU32 = AtomicU32::new(0);
+static PRESSURE_CPU_PCT: AtomicU32 = AtomicU32::new(0);
+static PRESSURE_STREAK: AtomicU32 = AtomicU32::new(0);
+static PRESSURE_UPDATED_EPOCH: AtomicU64 = AtomicU64::new(0);
+
+fn pressure_enabled() -> bool {
+    !matches!(
+        std::env::var("BYEBUT_POWER_PRESSURE")
+            .unwrap_or_default()
+            .trim()
+            .to_lowercase()
+            .as_str(),
+        "0" | "off" | "false" | "no"
+    )
+}
+
+fn pressure_ram_pct() -> u32 {
+    std::env::var("BYEBUT_POWER_PRESSURE_RAM_PCT")
+        .ok()
+        .and_then(|v| v.parse().ok())
+        .unwrap_or(85)
+}
+
+fn pressure_cpu_pct() -> u32 {
+    std::env::var("BYEBUT_POWER_PRESSURE_CPU_PCT")
+        .ok()
+        .and_then(|v| v.parse().ok())
+        .unwrap_or(95)
+}
+
+fn pressure_sustain_ticks() -> u32 {
+    std::env::var("BYEBUT_POWER_PRESSURE_SUSTAIN")
+        .ok()
+        .and_then(|v| v.parse().ok())
+        .unwrap_or(2)
+}
+
+fn pressure_max_sleep() -> usize {
+    std::env::var("BYEBUT_POWER_PRESSURE_MAX_SLEEP")
+        .ok()
+        .and_then(|v| v.parse().ok())
+        .unwrap_or(2)
+}
+
+fn pressure_min_idle_secs() -> u64 {
+    std::env::var("BYEBUT_POWER_PRESSURE_MIN_IDLE_SECS")
+        .ok()
+        .and_then(|v| v.parse().ok())
+        .unwrap_or(120)
+}
+
+/// Samplea RAM%/CPU% del host. El `System` es persistente para que
+/// `global_cpu_usage` mida contra el refresh anterior (~un eval tick).
+fn host_pressure_sample() -> (u32, u32) {
+    static SYS: OnceLock<Mutex<sysinfo::System>> = OnceLock::new();
+    let sys = SYS.get_or_init(|| {
+        let mut s = sysinfo::System::new();
+        s.refresh_cpu_usage();
+        s.refresh_memory();
+        Mutex::new(s)
+    });
+    let mut sys = sys.lock().unwrap_or_else(|e| e.into_inner());
+    sys.refresh_cpu_usage();
+    sys.refresh_memory();
+    let total = sys.total_memory();
+    let ram_pct = if total > 0 {
+        ((sys.used_memory() as u128 * 100) / total as u128).min(100) as u32
+    } else {
+        0
+    };
+    // sysinfo 0.30 no expone global_cpu_usage — se promedia por núcleo.
+    let cpu_pct = if sys.cpus().is_empty() {
+        0
+    } else {
+        (sys.cpus().iter().map(|c| c.cpu_usage()).sum::<f32>() / sys.cpus().len() as f32)
+            .round()
+            .clamp(0.0, 100.0) as u32
+    };
+    (ram_pct, cpu_pct)
+}
+
+/// ¿Este proceso es el slot activo del blue-green? El standby corre el
+/// mismo binario y su `last_used` está stale (ensure va al activo
+/// primero) — si actuara por presión dormiría servicios en uso real.
+/// Se lee `.local-runtime/subagent-active.json` en cada eval (~30s,
+/// costo trivial) así el gate sigue al flip automático del rebuild.
+/// Fail-open: si el archivo falta o no parsea, se asume activo (dev
+/// single-slot o runtime sin blue-green).
+fn is_active_slot() -> bool {
+    let root = match Path::new(env!("CARGO_MANIFEST_DIR")).parent() {
+        Some(p) => p.to_path_buf(),
+        None => return true,
+    };
+    let path = root.join(".local-runtime").join("subagent-active.json");
+    let Ok(raw) = fs::read_to_string(&path) else {
+        return true;
+    };
+    let Ok(v) = serde_json::from_str::<Value>(&raw) else {
+        return true;
+    };
+    let Some(url) = v
+        .pointer("/active/rust-autonomous-sidecar")
+        .and_then(|u| u.as_str())
+    else {
+        return true;
+    };
+    let active_port = url.rsplit(':').next().and_then(|p| p.parse::<u16>().ok());
+    let own_port: u16 = std::env::var("PORT")
+        .ok()
+        .and_then(|p| p.parse().ok())
+        .unwrap_or(8084);
+    match active_port {
+        Some(p) => p == own_port,
+        None => true,
+    }
 }
 
 /// TTL idle efectivo: env global `BYEBUT_POWER_IDLE_SECS` pisa todo;
@@ -693,6 +830,20 @@ pub async fn status_json(probe: bool) -> Value {
         "eval_secs": eval_secs(),
         "min_uptime_secs": min_uptime_secs(),
         "wake_timeout_secs": wake_timeout_secs(),
+        "pressure": {
+            "enabled": pressure_enabled(),
+            "ram_pct": PRESSURE_RAM_PCT.load(Ordering::Relaxed),
+            "cpu_pct": PRESSURE_CPU_PCT.load(Ordering::Relaxed),
+            "ram_threshold": pressure_ram_pct(),
+            "cpu_threshold": pressure_cpu_pct(),
+            "sustain_ticks": pressure_sustain_ticks(),
+            "streak": PRESSURE_STREAK.load(Ordering::Relaxed),
+            "sustained": PRESSURE_STREAK.load(Ordering::Relaxed) >= pressure_sustain_ticks(),
+            "max_sleep": pressure_max_sleep(),
+            "min_idle_secs": pressure_min_idle_secs(),
+            "active_slot": is_active_slot(),
+            "updated_epoch": PRESSURE_UPDATED_EPOCH.load(Ordering::Relaxed),
+        },
         "services": rows,
         "totals": {
             "wake_count": WAKE_COUNT.load(Ordering::Relaxed),
@@ -1041,6 +1192,16 @@ async fn eval_once() {
     if m == PowerMode::Off {
         return;
     }
+    // Solo el slot activo del blue-green actúa. El standby corre el
+    // mismo binario pero su `last_used` está stale (ensure va al activo
+    // primero): en modo `on` dormiría/despertaría servicios en uso real
+    // y duplicaría el trabajo de fondo del activo. Como monitor efectivo
+    // sigue reconciliando estado y logueando lo que haría.
+    let m = if m == PowerMode::On && !is_active_slot() {
+        PowerMode::Monitor
+    } else {
+        m
+    };
     prewarm_predicted(m).await;
     reap_stuck_waking().await;
     let now = Instant::now();
@@ -1133,6 +1294,122 @@ async fn eval_once() {
                         service = spec.canonical,
                         error = %res["error"].as_str().unwrap_or("?"),
                         "[power] sleep falló: {}",
+                        spec.canonical
+                    );
+                }
+            }
+            PowerMode::Off => {}
+        }
+    }
+
+    eval_pressure(m).await;
+}
+
+/// Presión del host → sleep preventivo de dormibles idle-no-TTL.
+/// Se evalúa en monitor (log `would_pressure_sleep`) y en on (actúa
+/// solo el slot activo del blue-green — el standby tiene last_used
+/// stale y no debe dormir servicios en uso). La histéresis
+/// (`PRESSURE_SUSTAIN` ticks consecutivos) evita flap por picos.
+async fn eval_pressure(m: PowerMode) {
+    if m == PowerMode::Off || !pressure_enabled() {
+        PRESSURE_STREAK.store(0, Ordering::Relaxed);
+        return;
+    }
+    let (ram_pct, cpu_pct) = host_pressure_sample();
+    PRESSURE_RAM_PCT.store(ram_pct, Ordering::Relaxed);
+    PRESSURE_CPU_PCT.store(cpu_pct, Ordering::Relaxed);
+    PRESSURE_UPDATED_EPOCH.store(
+        chrono::Utc::now().timestamp().max(0) as u64,
+        Ordering::Relaxed,
+    );
+
+    let under_pressure = ram_pct >= pressure_ram_pct() || cpu_pct >= pressure_cpu_pct();
+    let streak = if under_pressure {
+        PRESSURE_STREAK.fetch_add(1, Ordering::Relaxed) + 1
+    } else {
+        PRESSURE_STREAK.store(0, Ordering::Relaxed);
+        0
+    };
+    if streak < pressure_sustain_ticks() {
+        return;
+    }
+
+    // Candidatos: dormibles activos/standby, con uptime suficiente, idle
+    // >= piso de presión (más laxo que el TTL — ese es el punto) y fuera
+    // de ventana de pre-warm. Orden: más idle primero = más barato de
+    // perder. Se duerme de a `max_sleep` por evento.
+    let now = Instant::now();
+    let current_epoch_hour = Local::now().timestamp().div_euclid(3600);
+    let mut candidates: Vec<(&'static ServiceSpec, u64)> = Vec::new();
+    {
+        let g = governor().lock().unwrap_or_else(|e| e.into_inner());
+        for spec in SERVICES.iter().filter(|s| s.dormible) {
+            let Some(rt) = g.services.get(spec.canonical) else {
+                continue;
+            };
+            if rt.state != PowerState::Active && rt.state != PowerState::Standby {
+                continue;
+            }
+            if now.duration_since(rt.state_since).as_secs() < min_uptime_secs() {
+                continue;
+            }
+            let idle = now.duration_since(rt.last_used).as_secs();
+            if idle < pressure_min_idle_secs() {
+                continue;
+            }
+            let prewarm_window = rt
+                .prewarmed_target_hour
+                .is_some_and(|target_hour| target_hour >= current_epoch_hour);
+            if prewarm_window {
+                continue;
+            }
+            candidates.push((spec, idle));
+        }
+    }
+    candidates.sort_by(|a, b| b.1.cmp(&a.1));
+    candidates.truncate(pressure_max_sleep());
+    if candidates.is_empty() {
+        return;
+    }
+
+    let active_slot = is_active_slot();
+    for (spec, idle_for) in candidates {
+        let reason = format!(
+            "pressure ram={}% cpu={}% streak={} (idle {}s)",
+            ram_pct, cpu_pct, streak, idle_for
+        );
+        match m {
+            PowerMode::Monitor => {
+                tracing::info!(
+                    service = spec.canonical,
+                    ram_pct,
+                    cpu_pct,
+                    "[power] monitor: pressure_sleep {} — {}",
+                    spec.canonical,
+                    reason
+                );
+            }
+            PowerMode::On => {
+                if !active_slot {
+                    tracing::debug!(
+                        service = spec.canonical,
+                        "[power] standby slot: pressure_sleep skip {} (no es el slot activo)",
+                        spec.canonical
+                    );
+                    continue;
+                }
+                let res = do_sleep(spec, &reason).await;
+                if res["ok"].as_bool() == Some(true) {
+                    tracing::info!(
+                        service = spec.canonical,
+                        "[power] pressure sleep OK: {}",
+                        spec.canonical
+                    );
+                } else {
+                    tracing::warn!(
+                        service = spec.canonical,
+                        error = %res["error"].as_str().unwrap_or("?"),
+                        "[power] pressure sleep falló: {}",
                         spec.canonical
                     );
                 }

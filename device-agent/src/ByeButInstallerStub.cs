@@ -12,7 +12,7 @@ namespace ByeButDeviceAgent
 {
     static class Program
     {
-        private static readonly string ApiUrl = Environment.GetEnvironmentVariable("BYEBUT_API_URL") ?? "http://localhost:3001";
+        private static readonly string ApiUrl = Environment.GetEnvironmentVariable("BYEBUT_API_URL") ?? "http://localhost:3102";
         private static readonly string ConfigDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ByeBut");
         private static readonly string ConfigFile = Path.Combine(ConfigDir, "device_config.json");
 
@@ -182,11 +182,11 @@ namespace ByeButDeviceAgent
 
                 if (string.IsNullOrEmpty(_deviceId) || string.IsNullOrEmpty(_registrationCode))
                 {
-                    // Register with backend
+                    // Register with backend (new endpoint: /api/v1/devices/register)
                     var payload = "{\"device_name\":\"" + Environment.MachineName + " (Windows)\",\"platform\":\"windows\"}";
                     var content = new StringContent(payload, Encoding.UTF8, "application/json");
 
-                    var response = await _http.PostAsync(_apiUrl + "/api/child-devices/register", content);
+                    var response = await _http.PostAsync(_apiUrl + "/api/v1/devices/register", content);
                     if (response.IsSuccessStatusCode)
                     {
                         string respText = await response.Content.ReadAsStringAsync();

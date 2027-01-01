@@ -2144,6 +2144,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "byebut-kernel3d"
+version = "0.1.0"
+dependencies = [
+ "js-sys",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
+ "wasm-bindgen",
+ "web-sys",
+]
+
+[[package]]
 name = "byebut-lab"
 version = "0.1.0"
 dependencies = [
@@ -9812,6 +9824,7 @@ dependencies = [
  "actix-web",
  "anyhow",
  "base64 0.21.7",
+ "byebut-kernel3d",
  "byebut-sculpt-core",
  "byebut-sculpt-fem",
  "byebut-sculpt-sheet",

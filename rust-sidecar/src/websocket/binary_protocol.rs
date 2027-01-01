@@ -1,12 +1,30 @@
 //! Ultra-Fast Compact Binary Protocol for ByeBut Real-Time Streaming
 //!
-//! Provides binary packet framing (Type-Length-Value with CRC16 integrity)
-//! for high-frequency device agent heartbeats and telemetry.
+//! Provides binary packet framing (Type-Length-Value with Fletcher-16
+//! integrity) for high-frequency device agent heartbeats and telemetry.
+//!
+//! Wire format:
+//! ```text
+//! [0]        MAGIC     = 0xBB
+//! [1]        VERSION   = 0x01
+//! [2]        OPCODE    = u8
+//! [3..5]     LENGTH    = u16 BE (payload body length)
+//! [5..5+L]   PAYLOAD   = opcode-specific body
+//! [5+L..7+L] CHECKSUM  = Fletcher-16 over header+body (u16 BE)
+//! ```
 //!
 //! Benefits:
 //! - 80-90% bandwidth reduction compared to verbose JSON.
 //! - Sub-5-microsecond zero-copy parse time.
 //! - Immune to JSON deserialization CPU spikes.
+//!
+//! Hardening (2026-12-31):
+//! - `MAX_PAYLOAD_LEN` / `MAX_DEVICE_ID_LEN` / `MAX_FRAME_LEN` bounds —
+//!   oversized or truncated frames are rejected before parsing.
+//! - `encode` returns `Result` and validates lengths instead of silently
+//!   truncating `device_id`/`reason` (silent truncation corrupts semantics).
+//! - New opcode `ErrorNotice` (0x07) so either peer can report protocol
+//!   errors in-band: `{code: u8, message: utf8}`.
 
 use serde::{Deserialize, Serialize};
 
@@ -15,6 +33,21 @@ pub const MAGIC_BYTE: u8 = 0xBB;
 
 /// Current binary protocol version
 pub const PROTOCOL_VERSION: u8 = 0x01;
+
+/// Maximum payload body length accepted/emitted (16 KiB).
+/// Anything larger is rejected before parsing — WS binary messages are
+/// expected to carry one frame each.
+pub const MAX_PAYLOAD_LEN: usize = 16 * 1024;
+
+/// Maximum total frame size: header(5) + payload + checksum(2).
+pub const MAX_FRAME_LEN: usize = 5 + MAX_PAYLOAD_LEN + 2;
+
+/// Maximum `device_id` length (bytes). IDs longer than this are rejected
+/// on decode and rejected on encode (no silent truncation).
+pub const MAX_DEVICE_ID_LEN: usize = 128;
+
+/// Maximum `reason` string length for `EnforceAction` (u8 length prefix).
+pub const MAX_REASON_LEN: usize = 255;
 
 /// Binary Packet Operation Codes
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -26,6 +59,9 @@ pub enum BinaryOpcode {
     LocalRiskAlert = 0x04,
     EnforceAction = 0x05,
     EsgMetricPush = 0x06,
+    /// In-band protocol error report: `{code: u8, message: utf8}`.
+    /// Direction-agnostic — either peer may send it.
+    ErrorNotice = 0x07,
     Unknown = 0xFF,
 }
 
@@ -38,6 +74,7 @@ impl From<u8> for BinaryOpcode {
             0x04 => BinaryOpcode::LocalRiskAlert,
             0x05 => BinaryOpcode::EnforceAction,
             0x06 => BinaryOpcode::EsgMetricPush,
+            0x07 => BinaryOpcode::ErrorNotice,
             _ => BinaryOpcode::Unknown,
         }
     }
@@ -76,6 +113,9 @@ pub enum BinaryPayload {
         milli_kwh_avoided: u32,
         grams_co2_saved: u32,
     },
+    /// Protocol-level error notice. `code` is implementation-defined;
+    /// `0x00` = generic, `0x01` = malformed frame, `0x02` = unsupported opcode.
+    ErrorNotice { code: u8, message: String },
 }
 
 /// Computes standard Fletcher-16 checksum for fast packet integrity
@@ -92,6 +132,64 @@ pub fn fletcher16(data: &[u8]) -> u16 {
 /// Encoder / Decoder for the ByeBut Binary Protocol
 pub struct BinaryProtocol;
 
+/// Writes a length-prefixed UTF-8 field: `[len: u8][bytes]`.
+/// Fails if `s` exceeds `max_len` — callers must validate, never truncate.
+fn write_str_field(buf: &mut Vec<u8>, s: &str, max_len: usize) -> Result<(), String> {
+    let bytes = s.as_bytes();
+    if bytes.len() > max_len {
+        return Err(format!(
+            "string field too long: {} bytes > {} max",
+            bytes.len(),
+            max_len
+        ));
+    }
+    buf.push(bytes.len() as u8);
+    buf.extend_from_slice(bytes);
+    Ok(())
+}
+
+/// Reads a length-prefixed UTF-8 field from `body` at `pos`.
+/// Advances `pos` past the field. Returns Err on overflow/invalid UTF-8.
+fn read_str_field<'a>(
+    body: &'a [u8],
+    pos: &mut usize,
+    field_name: &str,
+    max_len: usize,
+) -> Result<&'a str, String> {
+    if *pos >= body.len() {
+        return Err(format!("{field_name}: missing length prefix"));
+    }
+    let len = body[*pos] as usize;
+    *pos += 1;
+    if len > max_len {
+        return Err(format!(
+            "{field_name}: length {len} exceeds max {max_len}"
+        ));
+    }
+    if body.len() < *pos + len {
+        return Err(format!("{field_name}: truncated ({len} bytes declared)"));
+    }
+    let s = std::str::from_utf8(&body[*pos..*pos + len])
+        .map_err(|e| format!("{field_name}: invalid UTF-8: {e}"))?;
+    *pos += len;
+    Ok(s)
+}
+
+/// Reads a fixed-size big-endian integer from `body` at `pos`.
+fn read_int<const N: usize>(
+    body: &[u8],
+    pos: &mut usize,
+    field_name: &str,
+) -> Result<[u8; N], String> {
+    if body.len() < *pos + N {
+        return Err(format!("{field_name}: truncated"));
+    }
+    let mut arr = [0u8; N];
+    arr.copy_from_slice(&body[*pos..*pos + N]);
+    *pos += N;
+    Ok(arr)
+}
+
 impl BinaryProtocol {
     /// Encodes a binary payload into a framed wire buffer:
     /// [0]: MAGIC (0xBB)
@@ -100,7 +198,10 @@ impl BinaryProtocol {
     /// [3..5]: LENGTH (u16 BE)
     /// [5..5+L]: PAYLOAD
     /// [5+L..7+L]: CHECKSUM (u16 BE)
-    pub fn encode(payload: &BinaryPayload) -> Vec<u8> {
+    ///
+    /// Returns `Err` when a string field exceeds its protocol bound —
+    /// encoding never silently truncates.
+    pub fn encode(payload: &BinaryPayload) -> Result<Vec<u8>, String> {
         let (opcode, mut raw_body) = match payload {
             BinaryPayload::HeartbeatPing {
                 device_id,
@@ -108,9 +209,7 @@ impl BinaryProtocol {
                 is_screen_on,
             } => {
                 let mut buf = Vec::new();
-                let dev_bytes = device_id.as_bytes();
-                buf.push(dev_bytes.len().min(255) as u8);
-                buf.extend_from_slice(&dev_bytes[..dev_bytes.len().min(255)]);
+                write_str_field(&mut buf, device_id, MAX_DEVICE_ID_LEN)?;
                 buf.push(*battery_pct);
                 buf.push(if *is_screen_on { 1 } else { 0 });
                 (BinaryOpcode::HeartbeatPing, buf)
@@ -130,9 +229,7 @@ impl BinaryProtocol {
                 duration_seconds,
             } => {
                 let mut buf = Vec::new();
-                let dev_bytes = device_id.as_bytes();
-                buf.push(dev_bytes.len().min(255) as u8);
-                buf.extend_from_slice(&dev_bytes[..dev_bytes.len().min(255)]);
+                write_str_field(&mut buf, device_id, MAX_DEVICE_ID_LEN)?;
                 buf.push(*category_code);
                 buf.extend_from_slice(&duration_seconds.to_be_bytes());
                 (BinaryOpcode::ScreenTimeTelemetry, buf)
@@ -144,9 +241,7 @@ impl BinaryProtocol {
                 confidence_pct,
             } => {
                 let mut buf = Vec::new();
-                let dev_bytes = device_id.as_bytes();
-                buf.push(dev_bytes.len().min(255) as u8);
-                buf.extend_from_slice(&dev_bytes[..dev_bytes.len().min(255)]);
+                write_str_field(&mut buf, device_id, MAX_DEVICE_ID_LEN)?;
                 buf.push(*severity_code);
                 buf.push(*category_code);
                 buf.push(*confidence_pct);
@@ -160,9 +255,7 @@ impl BinaryProtocol {
                 let mut buf = Vec::new();
                 buf.push(*action_code);
                 buf.extend_from_slice(&duration_minutes.to_be_bytes());
-                let reason_bytes = reason.as_bytes();
-                buf.push(reason_bytes.len().min(255) as u8);
-                buf.extend_from_slice(&reason_bytes[..reason_bytes.len().min(255)]);
+                write_str_field(&mut buf, reason, MAX_REASON_LEN)?;
                 (BinaryOpcode::EnforceAction, buf)
             }
             BinaryPayload::EsgMetricPush {
@@ -171,14 +264,26 @@ impl BinaryProtocol {
                 grams_co2_saved,
             } => {
                 let mut buf = Vec::new();
-                let dev_bytes = device_id.as_bytes();
-                buf.push(dev_bytes.len().min(255) as u8);
-                buf.extend_from_slice(&dev_bytes[..dev_bytes.len().min(255)]);
+                write_str_field(&mut buf, device_id, MAX_DEVICE_ID_LEN)?;
                 buf.extend_from_slice(&milli_kwh_avoided.to_be_bytes());
                 buf.extend_from_slice(&grams_co2_saved.to_be_bytes());
                 (BinaryOpcode::EsgMetricPush, buf)
             }
+            BinaryPayload::ErrorNotice { code, message } => {
+                let mut buf = Vec::new();
+                buf.push(*code);
+                write_str_field(&mut buf, message, MAX_REASON_LEN)?;
+                (BinaryOpcode::ErrorNotice, buf)
+            }
         };
+
+        if raw_body.len() > MAX_PAYLOAD_LEN {
+            return Err(format!(
+                "payload too large: {} bytes > {} max",
+                raw_body.len(),
+                MAX_PAYLOAD_LEN
+            ));
+        }
 
         let length = raw_body.len() as u16;
         let mut frame = Vec::with_capacity(7 + raw_body.len());
@@ -191,11 +296,22 @@ impl BinaryProtocol {
         let checksum = fletcher16(&frame);
         frame.extend_from_slice(&checksum.to_be_bytes());
 
-        frame
+        Ok(frame)
     }
 
-    /// Decodes a raw slice into a typed BinaryPayload
+    /// Decodes a raw slice into a typed BinaryPayload.
+    ///
+    /// Accepts a buffer containing exactly one frame; trailing bytes are
+    /// ignored (callers feeding a stream should slice by the LENGTH field
+    /// first). Total input is capped at `MAX_FRAME_LEN`.
     pub fn decode(bytes: &[u8]) -> Result<BinaryPayload, String> {
+        if bytes.len() > MAX_FRAME_LEN {
+            return Err(format!(
+                "frame too large: {} bytes > {} max",
+                bytes.len(),
+                MAX_FRAME_LEN
+            ));
+        }
         if bytes.len() < 7 {
             return Err("Packet too short for binary frame header".to_string());
         }
@@ -210,6 +326,12 @@ impl BinaryProtocol {
 
         let opcode = BinaryOpcode::from(bytes[2]);
         let length = u16::from_be_bytes([bytes[3], bytes[4]]) as usize;
+
+        if length > MAX_PAYLOAD_LEN {
+            return Err(format!(
+                "Declared payload length {length} exceeds max {MAX_PAYLOAD_LEN}"
+            ));
+        }
 
         if bytes.len() < 5 + length + 2 {
             return Err(format!(
@@ -232,65 +354,51 @@ impl BinaryProtocol {
 
         match opcode {
             BinaryOpcode::HeartbeatPing => {
-                if body.is_empty() {
-                    return Err("Malformed HeartbeatPing body".into());
-                }
-                let id_len = body[0] as usize;
-                if body.len() < 1 + id_len + 2 {
-                    return Err("HeartbeatPing buffer underflow".into());
-                }
-                let device_id = String::from_utf8_lossy(&body[1..1 + id_len]).to_string();
-                let battery_pct = body[1 + id_len];
-                let is_screen_on = body[1 + id_len + 1] != 0;
+                let mut pos = 0usize;
+                let device_id = read_str_field(body, &mut pos, "device_id", MAX_DEVICE_ID_LEN)?
+                    .to_string();
+                let tail = read_int::<2>(body, &mut pos, "heartbeat_tail")?;
                 Ok(BinaryPayload::HeartbeatPing {
                     device_id,
-                    battery_pct,
-                    is_screen_on,
+                    battery_pct: tail[0],
+                    is_screen_on: tail[1] != 0,
                 })
             }
             BinaryOpcode::HeartbeatPong => {
-                if body.len() < 6 {
-                    return Err("Malformed HeartbeatPong body".into());
-                }
-                let server_timestamp_secs =
-                    u32::from_be_bytes([body[0], body[1], body[2], body[3]]);
-                let ack_sequence = u16::from_be_bytes([body[4], body[5]]);
+                let mut pos = 0usize;
+                let ts = u32::from_be_bytes(read_int::<4>(body, &mut pos, "server_timestamp")?);
+                let ack = u16::from_be_bytes(read_int::<2>(body, &mut pos, "ack_sequence")?);
                 Ok(BinaryPayload::HeartbeatPong {
-                    server_timestamp_secs,
-                    ack_sequence,
+                    server_timestamp_secs: ts,
+                    ack_sequence: ack,
                 })
             }
             BinaryOpcode::ScreenTimeTelemetry => {
-                if body.is_empty() {
-                    return Err("Malformed ScreenTimeTelemetry body".into());
+                let mut pos = 0usize;
+                let device_id = read_str_field(body, &mut pos, "device_id", MAX_DEVICE_ID_LEN)?
+                    .to_string();
+                if pos >= body.len() {
+                    return Err("category_code missing".into());
                 }
-                let id_len = body[0] as usize;
-                if body.len() < 1 + id_len + 5 {
-                    return Err("ScreenTimeTelemetry buffer underflow".into());
-                }
-                let device_id = String::from_utf8_lossy(&body[1..1 + id_len]).to_string();
-                let category_code = body[1 + id_len];
-                let dur_bytes = &body[1 + id_len + 1..1 + id_len + 5];
-                let duration_seconds =
-                    u32::from_be_bytes([dur_bytes[0], dur_bytes[1], dur_bytes[2], dur_bytes[3]]);
+                let category_code = body[pos];
+                pos += 1;
+                let dur = read_int::<4>(body, &mut pos, "duration_seconds")?;
                 Ok(BinaryPayload::ScreenTimeTelemetry {
                     device_id,
                     category_code,
-                    duration_seconds,
+                    duration_seconds: u32::from_be_bytes(dur),
                 })
             }
             BinaryOpcode::LocalRiskAlert => {
-                if body.is_empty() {
-                    return Err("Malformed LocalRiskAlert body".into());
+                let mut pos = 0usize;
+                let device_id = read_str_field(body, &mut pos, "device_id", MAX_DEVICE_ID_LEN)?
+                    .to_string();
+                if body.len() < pos + 3 {
+                    return Err("LocalRiskAlert body underflow".into());
                 }
-                let id_len = body[0] as usize;
-                if body.len() < 1 + id_len + 3 {
-                    return Err("LocalRiskAlert buffer underflow".into());
-                }
-                let device_id = String::from_utf8_lossy(&body[1..1 + id_len]).to_string();
-                let severity_code = body[1 + id_len];
-                let category_code = body[1 + id_len + 1];
-                let confidence_pct = body[1 + id_len + 2];
+                let severity_code = body[pos];
+                let category_code = body[pos + 1];
+                let confidence_pct = body[pos + 2];
                 Ok(BinaryPayload::LocalRiskAlert {
                     device_id,
                     severity_code,
@@ -299,43 +407,42 @@ impl BinaryProtocol {
                 })
             }
             BinaryOpcode::EnforceAction => {
-                if body.len() < 4 {
+                let mut pos = 0usize;
+                if body.len() < pos + 3 {
                     return Err("Malformed EnforceAction body".into());
                 }
-                let action_code = body[0];
-                let duration_minutes = u16::from_be_bytes([body[1], body[2]]);
-                let reason_len = body[3] as usize;
-                let reason = if body.len() >= 4 + reason_len {
-                    String::from_utf8_lossy(&body[4..4 + reason_len]).to_string()
-                } else {
-                    "".to_string()
-                };
+                let action_code = body[pos];
+                pos += 1;
+                let dur = read_int::<2>(body, &mut pos, "duration_minutes")?;
+                let reason = read_str_field(body, &mut pos, "reason", MAX_REASON_LEN)?.to_string();
                 Ok(BinaryPayload::EnforceAction {
                     action_code,
-                    duration_minutes,
+                    duration_minutes: u16::from_be_bytes(dur),
                     reason,
                 })
             }
             BinaryOpcode::EsgMetricPush => {
-                if body.is_empty() {
-                    return Err("Malformed EsgMetricPush body".into());
-                }
-                let id_len = body[0] as usize;
-                if body.len() < 1 + id_len + 8 {
-                    return Err("EsgMetricPush buffer underflow".into());
-                }
-                let device_id = String::from_utf8_lossy(&body[1..1 + id_len]).to_string();
-                let kwh_bytes = &body[1 + id_len..1 + id_len + 4];
-                let co2_bytes = &body[1 + id_len + 4..1 + id_len + 8];
-                let milli_kwh_avoided =
-                    u32::from_be_bytes([kwh_bytes[0], kwh_bytes[1], kwh_bytes[2], kwh_bytes[3]]);
-                let grams_co2_saved =
-                    u32::from_be_bytes([co2_bytes[0], co2_bytes[1], co2_bytes[2], co2_bytes[3]]);
+                let mut pos = 0usize;
+                let device_id = read_str_field(body, &mut pos, "device_id", MAX_DEVICE_ID_LEN)?
+                    .to_string();
+                let kwh = read_int::<4>(body, &mut pos, "milli_kwh_avoided")?;
+                let co2 = read_int::<4>(body, &mut pos, "grams_co2_saved")?;
                 Ok(BinaryPayload::EsgMetricPush {
                     device_id,
-                    milli_kwh_avoided,
-                    grams_co2_saved,
+                    milli_kwh_avoided: u32::from_be_bytes(kwh),
+                    grams_co2_saved: u32::from_be_bytes(co2),
                 })
+            }
+            BinaryOpcode::ErrorNotice => {
+                let mut pos = 0usize;
+                if pos >= body.len() {
+                    return Err("ErrorNotice missing code".into());
+                }
+                let code = body[pos];
+                pos += 1;
+                let message =
+                    read_str_field(body, &mut pos, "message", MAX_REASON_LEN)?.to_string();
+                Ok(BinaryPayload::ErrorNotice { code, message })
             }
             BinaryOpcode::Unknown => Err("Unknown opcode".into()),
         }
@@ -354,7 +461,7 @@ mod tests {
             is_screen_on: true,
         };
 
-        let encoded = BinaryProtocol::encode(&payload);
+        let encoded = BinaryProtocol::encode(&payload).expect("encode must succeed");
         assert!(
             encoded.len() < 30,
             "Binary frame must be compact (<30 bytes)"
@@ -372,7 +479,18 @@ mod tests {
             grams_co2_saved: 431,
         };
 
-        let encoded = BinaryProtocol::encode(&payload);
+        let encoded = BinaryProtocol::encode(&payload).expect("encode must succeed");
+        let decoded = BinaryProtocol::decode(&encoded).expect("Decoding must succeed");
+        assert_eq!(payload, decoded);
+    }
+
+    #[test]
+    fn test_error_notice_roundtrip() {
+        let payload = BinaryPayload::ErrorNotice {
+            code: 0x01,
+            message: "malformed frame".to_string(),
+        };
+        let encoded = BinaryProtocol::encode(&payload).expect("encode must succeed");
         let decoded = BinaryProtocol::decode(&encoded).expect("Decoding must succeed");
         assert_eq!(payload, decoded);
     }
@@ -384,12 +502,152 @@ mod tests {
             ack_sequence: 42,
         };
 
-        let mut encoded = BinaryProtocol::encode(&payload);
+        let mut encoded = BinaryProtocol::encode(&payload).expect("encode must succeed");
         // Corrupt 1 byte in payload
         encoded[5] ^= 0xFF;
 
         let err = BinaryProtocol::decode(&encoded);
         assert!(err.is_err());
         assert!(err.unwrap_err().contains("Checksum mismatch"));
+    }
+
+    #[test]
+    fn test_truncated_packet_rejected() {
+        let payload = BinaryPayload::HeartbeatPing {
+            device_id: "dev-1".to_string(),
+            battery_pct: 50,
+            is_screen_on: false,
+        };
+        let encoded = BinaryProtocol::encode(&payload).expect("encode must succeed");
+        // Chop the checksum off
+        let truncated = &encoded[..encoded.len() - 2];
+        assert!(BinaryProtocol::decode(truncated).is_err());
+    }
+
+    #[test]
+    fn test_bad_magic_rejected() {
+        let payload = BinaryPayload::HeartbeatPong {
+            server_timestamp_secs: 1,
+            ack_sequence: 1,
+        };
+        let mut encoded = BinaryProtocol::encode(&payload).expect("encode must succeed");
+        encoded[0] = 0x00;
+        // Fix checksum so we isolate the magic-byte failure
+        let len = u16::from_be_bytes([encoded[3], encoded[4]]) as usize;
+        let csum = fletcher16(&encoded[..5 + len]);
+        encoded[5 + len] = (csum >> 8) as u8;
+        encoded[5 + len + 1] = (csum & 0xFF) as u8;
+        let err = BinaryProtocol::decode(&encoded).unwrap_err();
+        assert!(err.contains("magic"), "got: {err}");
+    }
+
+    #[test]
+    fn test_unknown_opcode_rejected() {
+        // Hand-craft a valid-checksum frame with opcode 0x7F
+        let mut frame = vec![MAGIC_BYTE, PROTOCOL_VERSION, 0x7F, 0x00, 0x00];
+        let csum = fletcher16(&frame);
+        frame.extend_from_slice(&csum.to_be_bytes());
+        let err = BinaryProtocol::decode(&frame).unwrap_err();
+        assert!(err.contains("Unknown opcode"), "got: {err}");
+    }
+
+    #[test]
+    fn test_oversized_length_rejected() {
+        // Declared length beyond MAX_PAYLOAD_LEN
+        let mut frame = vec![
+            MAGIC_BYTE,
+            PROTOCOL_VERSION,
+            0x02,
+            (MAX_PAYLOAD_LEN as u16 + 1).to_be_bytes()[0],
+            (MAX_PAYLOAD_LEN as u16 + 1).to_be_bytes()[1],
+        ];
+        frame.extend_from_slice(&[0u8; 2]); // fake checksum
+        let err = BinaryProtocol::decode(&frame).unwrap_err();
+        assert!(err.contains("exceeds max"), "got: {err}");
+    }
+
+    #[test]
+    fn test_device_id_too_long_rejected_on_decode() {
+        // Build a HeartbeatPing body by hand with an oversized id (len=200 > 128)
+        let mut body = Vec::new();
+        body.push(200u8);
+        body.extend_from_slice(&vec![b'x'; 200]);
+        body.push(80); // battery
+        body.push(1); // screen on
+
+        let mut frame = vec![MAGIC_BYTE, PROTOCOL_VERSION, 0x01];
+        let len = body.len() as u16;
+        frame.extend_from_slice(&len.to_be_bytes());
+        frame.extend_from_slice(&body);
+        let csum = fletcher16(&frame);
+        frame.extend_from_slice(&csum.to_be_bytes());
+
+        let err = BinaryProtocol::decode(&frame).unwrap_err();
+        assert!(err.contains("device_id"), "got: {err}");
+    }
+
+    #[test]
+    fn test_encode_rejects_oversized_device_id() {
+        let payload = BinaryPayload::HeartbeatPing {
+            device_id: "x".repeat(MAX_DEVICE_ID_LEN + 1),
+            battery_pct: 50,
+            is_screen_on: true,
+        };
+        assert!(BinaryProtocol::encode(&payload).is_err());
+    }
+
+    #[test]
+    fn test_encode_rejects_oversized_reason() {
+        let payload = BinaryPayload::EnforceAction {
+            action_code: 1,
+            duration_minutes: 30,
+            reason: "x".repeat(MAX_REASON_LEN + 1),
+        };
+        assert!(BinaryProtocol::encode(&payload).is_err());
+    }
+
+    #[test]
+    fn test_all_opcodes_roundtrip() {
+        let cases = vec![
+            BinaryPayload::HeartbeatPing {
+                device_id: "d".into(),
+                battery_pct: 1,
+                is_screen_on: false,
+            },
+            BinaryPayload::HeartbeatPong {
+                server_timestamp_secs: 42,
+                ack_sequence: 7,
+            },
+            BinaryPayload::ScreenTimeTelemetry {
+                device_id: "d".into(),
+                category_code: 3,
+                duration_seconds: 3600,
+            },
+            BinaryPayload::LocalRiskAlert {
+                device_id: "d".into(),
+                severity_code: 2,
+                category_code: 1,
+                confidence_pct: 90,
+            },
+            BinaryPayload::EnforceAction {
+                action_code: 1,
+                duration_minutes: 60,
+                reason: "curfew".into(),
+            },
+            BinaryPayload::EsgMetricPush {
+                device_id: "d".into(),
+                milli_kwh_avoided: 100,
+                grams_co2_saved: 50,
+            },
+            BinaryPayload::ErrorNotice {
+                code: 0,
+                message: "ok".into(),
+            },
+        ];
+        for payload in cases {
+            let encoded = BinaryProtocol::encode(&payload).expect("encode");
+            let decoded = BinaryProtocol::decode(&encoded).expect("decode");
+            assert_eq!(payload, decoded);
+        }
     }
 }

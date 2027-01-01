@@ -87,6 +87,10 @@ module.exports = {
         // Área interna (/admin/internal/*, /ide): sin esto el build de prod
         // la oculta con 404 (checkAdminAccess → 'hidden'). Solo loopback local.
         ENABLE_INTERNAL_IDE: 'true',
+        // Supabase vars requeridas por proxy.ts SSR (NEXT_PUBLIC_* son necesarias en runtime)
+        NEXT_PUBLIC_SUPABASE_URL: envFromFile('NEXT_PUBLIC_SUPABASE_URL'),
+        NEXT_PUBLIC_SUPABASE_ANON_KEY: envFromFile('NEXT_PUBLIC_SUPABASE_ANON_KEY'),
+        NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: envFromFile('NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY'),
       },
       ...base,
       max_memory_restart: '2G',
@@ -189,6 +193,9 @@ module.exports = {
         BYEBUT_BATTERY_REPORT_TTL_SECS: '300',
       },
       ...base,
+      // ~1GB + picos de CPU por scans del corpus — sin tope un leak
+      // contribuye al OOM del host (93% RAM observado 2026-12-31).
+      max_memory_restart: '1536M',
       ...logs('prediction'),
     },
     {
@@ -363,6 +370,8 @@ module.exports = {
           'openai/gpt-oss-120b,qwen/qwen3.8-27b,GLM-5.3,anthropic/claude-sonnet-5@default,gemini-3.5-flash,gemini-flash-lite-latest',
       },
       ...base,
+      // BYEBUT_LLM_PARALLEL=4 + llama-server local: picos de RAM sin tope.
+      max_memory_restart: '1G',
       ...logs('llm'),
     },
     {

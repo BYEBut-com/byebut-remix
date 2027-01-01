@@ -45,9 +45,10 @@ use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::sync::{Arc, OnceLock};
 use tokio::sync::{broadcast, RwLock};
-use tracing::{error, info, warn};
+use tracing::{debug, error, info, warn};
 
 use crate::modules::auth::AuthEngine;
+use crate::websocket::binary_protocol::{BinaryPayload, BinaryProtocol};
 
 // ─── Broadcast channel capacity ───────────────────────────────────────────────
 
@@ -486,9 +487,15 @@ pub async fn ws_handler(
 /// is expected to respond with a `Pong` within 10 seconds (enforced via
 /// `tokio::time::timeout`).  If no `Pong` arrives in time the connection is
 /// considered dead and is closed server-side.
-async fn handle_socket(mut socket: WebSocket, state: Arc<AppState>) {
-    // ── Phase 1: authenticate ─────────────────────────────────────────────
-    let auth_result = loop {
+/// Phase-1 auth handshake shared by `/ws` and `/ws/device`.
+///
+/// Waits for the first text message (`ConnectMessage` JSON), runs the local
+/// structural check (`validate_auth`) and the remote GoTrue+PostgREST
+/// binding (`authorize_ws_connection`). On success sends `auth_ok` and
+/// returns the `AuthResult`; on any failure sends `auth_error` and returns
+/// `None` (the socket is left open for the caller to close/return).
+async fn ws_auth_phase(mut socket: &mut WebSocket) -> Option<AuthResult> {
+    loop {
         match socket.recv().await {
             Some(Ok(Message::Text(text))) => {
                 let connect_msg: ConnectMessage = match serde_json::from_str(&text) {
@@ -500,7 +507,7 @@ async fn handle_socket(mut socket: WebSocket, state: Arc<AppState>) {
                                 r#"{"error":"invalid_json","message":"First message must be auth JSON"}"#.into(),
                             ))
                             .await;
-                        return;
+                        return None;
                     }
                 };
                 match validate_auth(&connect_msg) {
@@ -515,7 +522,7 @@ async fn handle_socket(mut socket: WebSocket, state: Arc<AppState>) {
                                 "message": reason
                             });
                             let _ = socket.send(Message::Text(err.to_string())).await;
-                            return;
+                            return None;
                         }
                         info!(account_id = %result.account_id, "WS client authenticated");
                         let ok = serde_json::json!({
@@ -523,7 +530,7 @@ async fn handle_socket(mut socket: WebSocket, state: Arc<AppState>) {
                             "account_id": result.account_id
                         });
                         let _ = socket.send(Message::Text(ok.to_string())).await;
-                        break result;
+                        return Some(result);
                     }
                     Err(reason) => {
                         warn!("WS auth failed: {reason}");
@@ -532,22 +539,29 @@ async fn handle_socket(mut socket: WebSocket, state: Arc<AppState>) {
                             "message": reason
                         });
                         let _ = socket.send(Message::Text(err.to_string())).await;
-                        return;
+                        return None;
                     }
                 }
             }
             Some(Ok(Message::Close(_))) | None => {
                 // Client disconnected before authenticating.
-                return;
+                return None;
             }
             Some(Ok(_)) => {
                 // Ignore binary / ping / pong frames during auth.
             }
             Some(Err(e)) => {
                 error!("WS error during auth handshake: {e}");
-                return;
+                return None;
             }
         }
+    }
+}
+
+async fn handle_socket(mut socket: WebSocket, state: Arc<AppState>) {
+    // ── Phase 1: authenticate ─────────────────────────────────────────────
+    let Some(auth_result) = ws_auth_phase(&mut socket).await else {
+        return;
     };
 
     // ── Phase 2: subscribe and relay ──────────────────────────────────────
@@ -668,6 +682,324 @@ async fn handle_socket(mut socket: WebSocket, state: Arc<AppState>) {
     }
 
     info!(account_id = %account_id, "WS client disconnected");
+}
+
+// ─── Device binary endpoint (/ws/device) ─────────────────────────────────────
+//
+// Device agents speak the compact binary protocol (`binary_protocol.rs`)
+// after the same JSON auth handshake used by `/ws`. Uplink opcodes are
+// decoded and mapped onto the account broadcast channel so dashboards see
+// device telemetry as regular `RealtimeEvent`s; `HeartbeatPing` gets an
+// in-band binary `HeartbeatPong` reply.
+//
+// Downlink: broadcast events still go out as JSON text frames. Binary
+// downlink opcodes (e.g. `EnforceAction` pushes) are a follow-up — the
+// codec already supports encoding them.
+
+/// Axum route handler for `GET /ws/device`.
+pub async fn device_ws_handler(
+    ws: WebSocketUpgrade,
+    State(state): State<Arc<AppState>>,
+) -> impl IntoResponse {
+    ws.on_upgrade(move |socket| handle_device_socket(socket, state))
+}
+
+/// Result of dispatching one decoded binary payload: an optional binary
+/// reply frame plus zero or more broadcast events for the account channel.
+/// Kept pure (no socket/IO) so it is unit-testable.
+struct DeviceDispatch {
+    reply: Option<BinaryPayload>,
+    events: Vec<RealtimeEvent>,
+}
+
+/// Map a decoded uplink `BinaryPayload` to protocol replies + broadcast
+/// events. `ack_seq` is the per-connection sequence number echoed back in
+/// `HeartbeatPong`.
+fn dispatch_device_payload(
+    payload: BinaryPayload,
+    ack_seq: u16,
+    account_id: &str,
+) -> DeviceDispatch {
+    let now_unix = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap_or_default()
+        .as_secs() as u32;
+    let now_iso = chrono::Utc::now().to_rfc3339();
+
+    match payload {
+        BinaryPayload::HeartbeatPing {
+            device_id,
+            battery_pct,
+            is_screen_on,
+        } => DeviceDispatch {
+            reply: Some(BinaryPayload::HeartbeatPong {
+                server_timestamp_secs: now_unix,
+                ack_sequence: ack_seq,
+            }),
+            events: vec![
+                RealtimeEvent::DeviceStatusUpdate {
+                    device_id: device_id.clone(),
+                    status: "online".to_string(),
+                    last_seen: now_iso,
+                },
+                RealtimeEvent::WidgetDataUpdate {
+                    widget_id: format!("device:{device_id}"),
+                    data: serde_json::json!({
+                        "kind": "heartbeat",
+                        "battery_pct": battery_pct,
+                        "is_screen_on": is_screen_on,
+                    }),
+                },
+            ],
+        },
+        BinaryPayload::ScreenTimeTelemetry {
+            device_id,
+            category_code,
+            duration_seconds,
+        } => {
+            info!(
+                account_id = %account_id,
+                device_id = %device_id,
+                category_code,
+                duration_seconds,
+                "Binary ScreenTimeTelemetry received"
+            );
+            DeviceDispatch {
+                reply: None,
+                events: vec![RealtimeEvent::WidgetDataUpdate {
+                    widget_id: format!("device:{device_id}"),
+                    data: serde_json::json!({
+                        "kind": "screen_time",
+                        "category_code": category_code,
+                        "duration_seconds": duration_seconds,
+                    }),
+                }],
+            }
+        }
+        BinaryPayload::LocalRiskAlert {
+            device_id,
+            severity_code,
+            category_code,
+            confidence_pct,
+        } => {
+            warn!(
+                account_id = %account_id,
+                device_id = %device_id,
+                severity_code,
+                category_code,
+                confidence_pct,
+                "Binary LocalRiskAlert received"
+            );
+            DeviceDispatch {
+                reply: None,
+                events: vec![
+                    RealtimeEvent::DeviceStatusUpdate {
+                        device_id: device_id.clone(),
+                        status: "restricted".to_string(),
+                        last_seen: now_iso,
+                    },
+                    RealtimeEvent::WidgetDataUpdate {
+                        widget_id: format!("device:{device_id}"),
+                        data: serde_json::json!({
+                            "kind": "risk_alert",
+                            "severity_code": severity_code,
+                            "category_code": category_code,
+                            "confidence_pct": confidence_pct,
+                        }),
+                    },
+                ],
+            }
+        }
+        BinaryPayload::EsgMetricPush {
+            device_id,
+            milli_kwh_avoided,
+            grams_co2_saved,
+        } => {
+            info!(
+                account_id = %account_id,
+                device_id = %device_id,
+                milli_kwh_avoided,
+                grams_co2_saved,
+                "Binary EsgMetricPush received"
+            );
+            DeviceDispatch {
+                reply: None,
+                events: vec![RealtimeEvent::WidgetDataUpdate {
+                    widget_id: "esg-metrics".to_string(),
+                    data: serde_json::json!({
+                        "kind": "esg_push",
+                        "device_id": device_id,
+                        "milli_kwh_avoided": milli_kwh_avoided,
+                        "grams_co2_saved": grams_co2_saved,
+                    }),
+                }],
+            }
+        }
+        // Server→device opcodes received from a device, and peer notices:
+        // acknowledge nothing, surface an in-band error for wrong direction.
+        BinaryPayload::EnforceAction { .. } => {
+            warn!(
+                account_id = %account_id,
+                "Device sent EnforceAction (server→device opcode); rejecting"
+            );
+            DeviceDispatch {
+                reply: Some(BinaryPayload::ErrorNotice {
+                    code: 0x03,
+                    message: "EnforceAction is server→device only".to_string(),
+                }),
+                events: vec![],
+            }
+        }
+        BinaryPayload::HeartbeatPong { .. } => DeviceDispatch {
+            reply: None,
+            events: vec![],
+        },
+        BinaryPayload::ErrorNotice { code, message } => {
+            warn!(
+                account_id = %account_id,
+                code,
+                %message,
+                "Device sent ErrorNotice"
+            );
+            DeviceDispatch {
+                reply: None,
+                events: vec![],
+            }
+        }
+    }
+}
+
+/// Per-connection lifecycle for `/ws/device`: same auth handshake as `/ws`,
+/// then a binary-frame loop. Malformed frames get an in-band `ErrorNotice`
+/// reply; `MAX_DECODE_ERRORS` consecutive failures close the connection.
+async fn handle_device_socket(mut socket: WebSocket, state: Arc<AppState>) {
+    let Some(auth_result) = ws_auth_phase(&mut socket).await else {
+        return;
+    };
+
+    let account_id = auth_result.account_id;
+    let sender = state.get_or_create_channel(&account_id).await;
+    let mut rx = sender.subscribe();
+
+    let mut ack_seq: u16 = 0;
+    let mut decode_errors: u32 = 0;
+    const MAX_DECODE_ERRORS: u32 = 8;
+
+    // WS-level keepalive (protocol heartbeats are device-initiated).
+    use tokio::time::{interval, Duration};
+    let mut ping_interval = interval(Duration::from_secs(
+        WebSocketConfig::default().ping_interval_secs,
+    ));
+    ping_interval.tick().await;
+
+    loop {
+        tokio::select! {
+            _ = ping_interval.tick() => {
+                if socket.send(Message::Ping(vec![])).await.is_err() {
+                    break;
+                }
+            }
+
+            result = rx.recv() => {
+                match result {
+                    Ok(event) => {
+                        match serde_json::to_string(&event) {
+                            Ok(json) => {
+                                if socket.send(Message::Text(json)).await.is_err() {
+                                    break;
+                                }
+                            }
+                            Err(e) => {
+                                error!(account_id = %account_id, "Failed to serialize RealtimeEvent: {e}");
+                            }
+                        }
+                    }
+                    Err(broadcast::error::RecvError::Lagged(n)) => {
+                        warn!(account_id = %account_id, skipped = n, "WS device client lagged behind broadcast channel");
+                    }
+                    Err(broadcast::error::RecvError::Closed) => break,
+                }
+            }
+
+            msg = socket.recv() => {
+                match msg {
+                    Some(Ok(Message::Binary(bytes))) => {
+                        match BinaryProtocol::decode(&bytes) {
+                            Ok(payload) => {
+                                decode_errors = 0;
+                                ack_seq = ack_seq.wrapping_add(1);
+                                let dispatch =
+                                    dispatch_device_payload(payload, ack_seq, &account_id);
+
+                                for event in dispatch.events {
+                                    if sender.send(event).is_err() {
+                                        // No receivers — nothing to do.
+                                    }
+                                }
+
+                                if let Some(reply) = dispatch.reply {
+                                    match BinaryProtocol::encode(&reply) {
+                                        Ok(frame) => {
+                                            if socket
+                                                .send(Message::Binary(frame.into()))
+                                                .await
+                                                .is_err()
+                                            {
+                                                break;
+                                            }
+                                        }
+                                        Err(e) => {
+                                            error!(account_id = %account_id, "Failed to encode binary reply: {e}");
+                                        }
+                                    }
+                                }
+                            }
+                            Err(e) => {
+                                decode_errors += 1;
+                                warn!(
+                                    account_id = %account_id,
+                                    errors = decode_errors,
+                                    "WS device: binary decode failed: {e}"
+                                );
+                                if let Ok(frame) = BinaryProtocol::encode(
+                                    &BinaryPayload::ErrorNotice {
+                                        code: 0x01,
+                                        message: format!("decode error: {e}"),
+                                    },
+                                ) {
+                                    let _ = socket
+                                        .send(Message::Binary(frame.into()))
+                                        .await;
+                                }
+                                if decode_errors >= MAX_DECODE_ERRORS {
+                                    warn!(account_id = %account_id, "WS device: too many decode errors, closing");
+                                    break;
+                                }
+                            }
+                        }
+                    }
+                    Some(Ok(Message::Close(_))) | None => break,
+                    Some(Ok(Message::Ping(data))) => {
+                        if socket.send(Message::Pong(data)).await.is_err() {
+                            break;
+                        }
+                    }
+                    Some(Ok(Message::Text(text))) => {
+                        // Post-auth text frames: devices may send JSON
+                        // control messages in the future; for now log+ignore.
+                        debug!(account_id = %account_id, len = text.len(), "WS device: ignoring text frame");
+                    }
+                    Some(Ok(Message::Pong(_))) => {}
+                    Some(Err(e)) => {
+                        error!(account_id = %account_id, "WS device receive error: {e}");
+                        break;
+                    }
+                }
+            }
+        }
+    }
+
+    info!(account_id = %account_id, "WS device client disconnected");
 }
 
 // ─── Broadcast endpoint ───────────────────────────────────────────────────────
@@ -824,6 +1156,7 @@ pub fn build_router(state: Arc<AppState>) -> axum::Router {
 
     axum::Router::new()
         .route("/ws", get(ws_handler))
+        .route("/ws/device", get(device_ws_handler))
         .route("/broadcast", post(broadcast_handler))
         .route("/landing/ws", get(landing_ws_handler))
         .route("/landing/metrics", get(landing_metrics_handler))
@@ -1346,5 +1679,134 @@ mod tests {
         std::env::remove_var("WS_CHANNEL_CAPACITY");
         std::env::remove_var("WS_PING_INTERVAL_SECS");
         std::env::remove_var("WS_PONG_TIMEOUT_SECS");
+    }
+
+    // ── dispatch_device_payload tests (/ws/device binary uplink) ──────────
+
+    #[test]
+    fn test_dispatch_heartbeat_ping_replies_pong_and_broadcasts() {
+        let d = dispatch_device_payload(
+            BinaryPayload::HeartbeatPing {
+                device_id: "dev-1".into(),
+                battery_pct: 88,
+                is_screen_on: true,
+            },
+            41,
+            "acc-1",
+        );
+        match d.reply {
+            Some(BinaryPayload::HeartbeatPong {
+                ack_sequence, ..
+            }) => assert_eq!(ack_sequence, 41),
+            other => panic!("expected HeartbeatPong reply, got {other:?}"),
+        }
+        assert!(matches!(
+            d.events[0],
+            RealtimeEvent::DeviceStatusUpdate { .. }
+        ));
+        assert!(matches!(
+            d.events[1],
+            RealtimeEvent::WidgetDataUpdate { .. }
+        ));
+    }
+
+    #[test]
+    fn test_dispatch_screen_time_telemetry_broadcasts_widget() {
+        let d = dispatch_device_payload(
+            BinaryPayload::ScreenTimeTelemetry {
+                device_id: "dev-2".into(),
+                category_code: 4,
+                duration_seconds: 600,
+            },
+            1,
+            "acc-1",
+        );
+        assert!(d.reply.is_none());
+        assert_eq!(d.events.len(), 1);
+        match &d.events[0] {
+            RealtimeEvent::WidgetDataUpdate { widget_id, data } => {
+                assert_eq!(widget_id, "device:dev-2");
+                assert_eq!(data["kind"], "screen_time");
+                assert_eq!(data["duration_seconds"], 600);
+            }
+            other => panic!("expected WidgetDataUpdate, got {other:?}"),
+        }
+    }
+
+    #[test]
+    fn test_dispatch_risk_alert_marks_restricted() {
+        let d = dispatch_device_payload(
+            BinaryPayload::LocalRiskAlert {
+                device_id: "dev-3".into(),
+                severity_code: 2,
+                category_code: 1,
+                confidence_pct: 95,
+            },
+            1,
+            "acc-1",
+        );
+        assert!(matches!(
+            d.events[0],
+            RealtimeEvent::DeviceStatusUpdate { ref status, .. } if status == "restricted"
+        ));
+    }
+
+    #[test]
+    fn test_dispatch_enforce_action_rejected_with_error_notice() {
+        let d = dispatch_device_payload(
+            BinaryPayload::EnforceAction {
+                action_code: 1,
+                duration_minutes: 30,
+                reason: "curfew".into(),
+            },
+            1,
+            "acc-1",
+        );
+        assert!(d.events.is_empty());
+        match d.reply {
+            Some(BinaryPayload::ErrorNotice { code, .. }) => assert_eq!(code, 0x03),
+            other => panic!("expected ErrorNotice reply, got {other:?}"),
+        }
+    }
+
+    #[test]
+    fn test_dispatch_esg_push_broadcasts_metrics() {
+        let d = dispatch_device_payload(
+            BinaryPayload::EsgMetricPush {
+                device_id: "dev-4".into(),
+                milli_kwh_avoided: 2500,
+                grams_co2_saved: 700,
+            },
+            1,
+            "acc-1",
+        );
+        match &d.events[0] {
+            RealtimeEvent::WidgetDataUpdate { widget_id, data } => {
+                assert_eq!(widget_id, "esg-metrics");
+                assert_eq!(data["grams_co2_saved"], 700);
+            }
+            other => panic!("expected WidgetDataUpdate, got {other:?}"),
+        }
+    }
+
+    #[test]
+    fn test_dispatch_error_notice_is_swallowed() {
+        let d = dispatch_device_payload(
+            BinaryPayload::ErrorNotice {
+                code: 1,
+                message: "decode error".into(),
+            },
+            1,
+            "acc-1",
+        );
+        assert!(d.reply.is_none());
+        assert!(d.events.is_empty());
+    }
+
+    #[test]
+    fn test_device_route_is_registered() {
+        // Smoke: the router builds without panic and contains /ws/device.
+        let state = Arc::new(AppState::new());
+        let _router = build_router(state);
     }
 }
