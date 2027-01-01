@@ -98,7 +98,7 @@
     "@playwright/test": "^1.62.1",
     "@storybook/addon-a11y": "^10.6.6",
     "@storybook/addon-docs": "^10.6.6",
-    "@storybook/addon-mcp": "^10.6.6",
+    "@storybook/addon-mcp": "^11.0.4",
     "@storybook/addon-vitest": "^10.6.6",
     "@storybook/nextjs-vite": "^10.6.6",
     "@tailwindcss/postcss": "4.1.14",
