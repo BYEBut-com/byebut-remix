@@ -16,14 +16,16 @@ import AuthenticationForm from '@/components/auth/authentication-form';
 
 export default function SignupPage() {
   return (
-    <Suspense
-      fallback={
-        <div className="min-h-screen bg-zinc-950 flex items-center justify-center text-[#E8451E]-400">
-          <div className="w-8 h-8 border-2 border-[#E8451E]-500/40 border-t-emerald-400 rounded-full animate-spin" />
-        </div>
-      }
-    >
-      <AuthenticationForm idPrefix="signup" initialMode="register" />
-    </Suspense>
+    <main className="landing-editorial public-page antialiased relative min-h-screen">
+      <Suspense
+        fallback={
+          <div className="min-h-screen bg-[#F6F3EC] flex items-center justify-center text-[#e8451e]">
+            <div className="w-8 h-8 border-2 border-[#e8451e]/40 border-t-[#e8451e] rounded-full animate-spin" />
+          </div>
+        }
+      >
+        <AuthenticationForm idPrefix="signup" initialMode="register" forcePublicTheme={true} />
+      </Suspense>
+    </main>
   );
 }

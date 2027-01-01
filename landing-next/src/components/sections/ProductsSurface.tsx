@@ -40,7 +40,7 @@ const PRODUCTS = [
       'APIs de predicción y FactCheck',
       'Flujos de datos según módulo y configuración',
     ],
-    cta: 'Crear cuenta gratis',
+    cta: 'Empezar gratis',
     ctaHref: '/signup',
     badges: ['Web', 'API'],
   },

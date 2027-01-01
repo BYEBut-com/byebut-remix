@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 675" width="1200" height="675" role="img" aria-label="ByeBut Platform">
+  <defs>
+    <linearGradient id="bg-hero-home" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0F0E0D"/>
+      <stop offset="100%" stop-color="#2E2A26"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="675" fill="url(#bg-hero-home)"/>
+  
+        <rect x="600" y="110" width="510" height="430" rx="18" fill="#0F0E0D" stroke="#C84B31" stroke-opacity="0.45" stroke-width="2"/>
+        <rect x="635" y="155" width="210" height="120" rx="12" fill="#2E2A26" opacity="0.75"/>
+        <rect x="865" y="155" width="210" height="120" rx="12" fill="#C84B31" opacity="0.25"/>
+        <rect x="635" y="305" width="440" height="42" rx="8" fill="#2E2A26" opacity="0.55"/>
+        <rect x="635" y="365" width="320" height="42" rx="8" fill="#2E2A26" opacity="0.4"/>
+        <rect x="635" y="425" width="380" height="42" rx="8" fill="#C84B31" opacity="0.35"/>
+      
+  <g transform="translate(84, 210)">
+    <rect width="150" height="32" rx="16" fill="#C84B31" fill-opacity="0.2" stroke="#C84B31" stroke-opacity="0.55"/>
+    <text x="75" y="21" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="12" font-weight="600" letter-spacing="1.4" fill="#C84B31">BSRE · UI</text>
+    <text y="112" font-family="Georgia, serif" font-size="68" font-weight="600" fill="#F6F3EC">ByeBut Platform</text>
+    <text y="164" font-family="system-ui, -apple-system, sans-serif" font-size="24" fill="#F6F3EC" fill-opacity="0.82">Dashboard unificado</text>
+  </g>
+</svg>

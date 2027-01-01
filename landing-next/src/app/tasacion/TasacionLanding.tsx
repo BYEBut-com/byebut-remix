@@ -345,13 +345,13 @@ function TasacionDemo() {
   }
 
   const selectCls =
-    'w-full rounded-lg border border-white/15 bg-black/40 px-3 py-2 text-sm text-white focus:border-emerald-500/60 focus:outline-none';
+    'w-full rounded-lg border border-white/15 bg-black/40 px-3 py-2 text-sm text-white focus:border-lime-500/60 focus:outline-none';
 
   return (
     <Card className="bg-white/5 border-white/10 overflow-hidden">
       <CardHeader>
         <CardTitle className="flex items-center gap-2 text-lg">
-          <Calculator className="w-5 h-5 text-emerald-400" /> Demo en vivo — tasá tu negocio ahora
+          <Calculator className="w-5 h-5 text-[#e8451e]" /> Demo en vivo — tasá tu negocio ahora
         </CardTitle>
         <CardDescription className="text-white/60">
           Describí tu negocio con datos reales y el motor devuelve proyecciones priorizadas con
@@ -409,7 +409,7 @@ function TasacionDemo() {
             <div key={s.key}>
               <div className="flex justify-between text-xs mb-1">
                 <span className="text-white/60">{s.label}</span>
-                <span className="text-emerald-300 font-mono font-semibold">
+                <span className="text-lime-300 font-mono font-semibold">
                   {s.format ? s.format(Number(form[s.key] ?? 0)) : fmtNum(Number(form[s.key] ?? 0))}
                 </span>
               </div>
@@ -420,7 +420,7 @@ function TasacionDemo() {
                 step={s.step}
                 value={Number(form[s.key] ?? s.min)}
                 onChange={(e) => setForm((f) => ({ ...f, [s.key]: Number(e.target.value) }))}
-                className="w-full accent-emerald-500"
+                className="w-full accent-lime-500"
               />
             </div>
           ))}
@@ -429,7 +429,7 @@ function TasacionDemo() {
         <Button
           onClick={runDemo}
           disabled={loading}
-          className="bg-emerald-500 hover:bg-emerald-600 text-white font-bold"
+          className="bg-[#e8451e] hover:bg-[#cf3a17] text-white font-bold"
         >
           {loading ? 'Tasando…' : 'Tasá mi negocio'}
         </Button>
@@ -438,7 +438,7 @@ function TasacionDemo() {
 
         {items && items.length > 0 && (
           <div className="space-y-3">
-            <p className="text-xs font-semibold text-emerald-300 uppercase tracking-wide">
+            <p className="text-xs font-semibold text-lime-300 uppercase tracking-wide">
               Proyecciones priorizadas por el motor
             </p>
             {items.map((it, i) => (
@@ -450,7 +450,7 @@ function TasacionDemo() {
                   <div className="flex items-center gap-2 flex-wrap">
                     <p className="text-sm font-semibold text-white">{it.title ?? 'Proyección'}</p>
                     {typeof it.priority_score === 'number' && (
-                      <Badge className="bg-emerald-500/10 text-emerald-300 border-emerald-500/30 text-[10px]">
+                      <Badge className="bg-[#e8451e]/10 text-lime-300 border-lime-500/30 text-[10px]">
                         prioridad {fmtNum(it.priority_score)}
                       </Badge>
                     )}
@@ -475,7 +475,7 @@ function TasacionDemo() {
                   {typeof it.roi_months === 'number' && it.roi_months > 0 && (
                     <div>
                       <p className="text-white/40">Retorno en</p>
-                      <p className="font-mono text-emerald-300">{fmtNum(it.roi_months)} meses</p>
+                      <p className="font-mono text-lime-300">{fmtNum(it.roi_months)} meses</p>
                     </div>
                   )}
                   {typeof it.confidence_pct === 'number' && (
@@ -499,7 +499,7 @@ function TasacionDemo() {
         <p className="text-xs text-white/40">
           Demo limitada a 15 consultas por hora. La API completa devuelve el lote entero con cuota
           mensual por API key —{' '}
-          <Link href="/signup?type=enterprise" className="text-emerald-400 hover:underline">
+          <Link href="/signup?type=enterprise" className="text-[#e8451e] hover:underline">
             creá tu cuenta
           </Link>
           .
@@ -658,13 +658,13 @@ function TasacionKeysPanel() {
     return (
       <Card className="bg-white/5 border-white/10">
         <CardContent className="pt-6 text-center space-y-4">
-          <LogIn className="w-8 h-8 text-emerald-400 mx-auto" />
+          <LogIn className="w-8 h-8 text-[#e8451e] mx-auto" />
           <p className="text-white/70 text-sm">
             Iniciá sesión para emitir y administrar tus API keys del Motor de Tasación.
           </p>
           <Link href="/signup?type=enterprise">
-            <Button className="bg-emerald-500 hover:bg-emerald-600 text-white font-bold">
-              Crear cuenta <ArrowRight className="w-4 h-4 ml-2" />
+            <Button className="bg-[#e8451e] hover:bg-[#cf3a17] text-white font-bold">
+              Empezar gratis <ArrowRight className="w-4 h-4 ml-2" />
             </Button>
           </Link>
         </CardContent>
@@ -676,7 +676,7 @@ function TasacionKeysPanel() {
     <Card className="bg-white/5 border-white/10">
       <CardHeader>
         <CardTitle className="flex items-center gap-2 text-lg">
-          <KeyRound className="w-5 h-5 text-emerald-400" /> Tus API keys
+          <KeyRound className="w-5 h-5 text-[#e8451e]" /> Tus API keys
         </CardTitle>
         <CardDescription className="text-white/60">
           Keys bb_* de tu organización — sirven para /tasacion y el resto de APIs públicas.
@@ -684,12 +684,12 @@ function TasacionKeysPanel() {
       </CardHeader>
       <CardContent className="space-y-4">
         {newKey && (
-          <div className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-4">
-            <p className="text-xs text-emerald-300 font-semibold mb-2">
+          <div className="rounded-lg border border-lime-500/30 bg-[#e8451e]/10 p-4">
+            <p className="text-xs text-lime-300 font-semibold mb-2">
               Clave nueva — se muestra una sola vez:
             </p>
             <div className="flex items-center gap-2">
-              <code className="flex-1 text-xs text-emerald-200 break-all">{newKey}</code>
+              <code className="flex-1 text-xs text-lime-200 break-all">{newKey}</code>
               <Button
                 size="sm"
                 variant="outline"
@@ -720,8 +720,8 @@ function TasacionKeysPanel() {
                   <span
                     className={`text-[11px] font-semibold px-2 py-0.5 rounded-full border ${
                       subActive
-                        ? 'text-emerald-300 bg-emerald-500/10 border-emerald-500/30'
-                        : 'text-amber-300 bg-emerald-500/10 border-emerald-500/30'
+                        ? 'text-lime-300 bg-[#e8451e]/10 border-lime-500/30'
+                        : 'text-amber-300 bg-[#e8451e]/10 border-lime-500/30'
                     }`}
                   >
                     Plan API: {sub.status === 'active' ? 'activo' : sub.status}
@@ -768,7 +768,7 @@ function TasacionKeysPanel() {
                 <Button
                   size="sm"
                   variant="outline"
-                  className="border-emerald-500/40 text-emerald-300 hover:bg-emerald-500/10"
+                  className="border-lime-500/40 text-lime-300 hover:bg-[#e8451e]/10"
                   disabled={busy}
                   onClick={() => startCheckout(g.organization.id)}
                 >
@@ -792,7 +792,7 @@ function TasacionKeysPanel() {
         <Button
           onClick={createKey}
           disabled={busy || orgs.length === 0}
-          className="bg-emerald-500 hover:bg-emerald-600 text-white font-bold"
+          className="bg-[#e8451e] hover:bg-[#cf3a17] text-white font-bold"
         >
           <Plus className="w-4 h-4 mr-2" /> Emitir API key
         </Button>
@@ -803,22 +803,22 @@ function TasacionKeysPanel() {
 
 export default function TasacionLanding() {
   return (
-    <div className="min-h-screen bg-[#09090b] text-white">
-      <HeaderSegmentedTheme />
+    <main className="landing-editorial public-page antialiased relative min-h-screen">
+      <HeaderSegmentedTheme segment="enterprise" />
 
       {/* Hero */}
-      <section className={`relative overflow-hidden ${SPACING.section}`}>
-        <div className={`absolute inset-0 opacity-30 bg-zinc-900 ${GRADIENTS.esg.hero}`} />
+      <section className={`relative overflow-hidden le-band-obsidian ${SPACING.section}`}>
+        <div className={`absolute inset-0 opacity-30 ${GRADIENTS.esg.hero}`} />
         <div className="relative z-10 max-w-5xl mx-auto px-6 text-center">
-          <Badge className="mb-6 bg-emerald-500/10 text-emerald-300 border-emerald-500/30">
+          <Badge className="mb-6 bg-[#e8451e]/10 text-[#e8451e] border-[#e8451e]/30">
             Motor de Tasación · B2B
           </Badge>
-          <h1 className="text-4xl sm:text-6xl font-bold tracking-tight leading-[1.05]">
+          <h1 className="text-4xl sm:text-6xl font-bold tracking-tight leading-[1.05] text-[#f6f3ec]">
             Proyecciones con
             <br />
-            <span className="text-emerald-400">accuracy medido y auditable</span>
+            <span className="text-[#b8f53c]">accuracy medido y auditable</span>
           </h1>
-          <p className="mt-6 text-lg sm:text-xl text-white/75 max-w-3xl mx-auto font-light">
+          <p className="mt-6 text-lg sm:text-xl text-[#b0a89c] max-w-3xl mx-auto font-light">
             Evaluación de dominio y contexto de negocio por API. Cada dominio expone su precisión
             real medida sobre resultados observados — no una confianza inventada.
           </p>
@@ -826,7 +826,7 @@ export default function TasacionLanding() {
             <a href="#demo">
               <Button
                 size="lg"
-                className="bg-emerald-500 hover:bg-emerald-600 text-white font-bold"
+                className="bg-[#e8451e] hover:bg-[#cf3a17] text-[#faf8f4] font-bold"
               >
                 <Calculator className="w-5 h-5 mr-2" /> Probar tasación en vivo
               </Button>
@@ -835,7 +835,7 @@ export default function TasacionLanding() {
               <Button
                 size="lg"
                 variant="outline"
-                className="border-emerald-400/40 text-emerald-200 hover:bg-emerald-500/10"
+                className="border-[#e8451e]/40 text-[#e8451e] hover:bg-[#e8451e]/10"
               >
                 <Zap className="w-5 h-5 mr-2" /> Conseguir API key
               </Button>
@@ -844,7 +844,7 @@ export default function TasacionLanding() {
               <Button
                 size="lg"
                 variant="outline"
-                className="border-white/20 text-white hover:bg-white/10"
+                className="border-[#b0a89c]/20 text-[#b0a89c] hover:bg-[#b0a89c]/10"
               >
                 <Code2 className="w-5 h-5 mr-2" /> Ver la API
               </Button>
@@ -857,7 +857,7 @@ export default function TasacionLanding() {
       <section className={`relative py-20 bg-[#09090b] ${SPACING.section}`}>
         <div className="max-w-7xl mx-auto px-6">
           <div className="max-w-3xl mb-14">
-            <span className="inline-block px-4 py-1.5 rounded-full text-xs font-semibold uppercase tracking-widest text-emerald-300 bg-emerald-500/10 border border-emerald-500/20 mb-4">
+            <span className="inline-block px-4 py-1.5 rounded-full text-xs font-semibold uppercase tracking-widest text-lime-300 bg-[#e8451e]/10 border border-lime-500/20 mb-4">
               Qué se vende
             </span>
             <h2 className="text-3xl sm:text-5xl font-bold tracking-tight uppercase leading-[1.1]">
@@ -872,7 +872,7 @@ export default function TasacionLanding() {
             {FEATURES.map((f) => (
               <Card key={f.title} className="bg-white/5 border-white/10">
                 <CardHeader>
-                  <f.icon className="w-8 h-8 text-emerald-400 mb-3" />
+                  <f.icon className="w-8 h-8 text-[#e8451e] mb-3" />
                   <CardTitle className="text-lg">{f.title}</CardTitle>
                 </CardHeader>
                 <CardContent>
@@ -890,7 +890,7 @@ export default function TasacionLanding() {
       <section id="demo" className={`py-20 ${SPACING.section}`}>
         <div className="max-w-4xl mx-auto px-6">
           <div className="text-center mb-10">
-            <span className="inline-block px-4 py-1.5 rounded-full text-xs font-semibold uppercase tracking-widest text-emerald-300 bg-emerald-500/10 border border-emerald-500/20 mb-4">
+            <span className="inline-block px-4 py-1.5 rounded-full text-xs font-semibold uppercase tracking-widest text-lime-300 bg-[#e8451e]/10 border border-lime-500/20 mb-4">
               Probá antes de comprar
             </span>
             <h2 className="text-3xl sm:text-4xl font-bold tracking-tight">
@@ -903,16 +903,16 @@ export default function TasacionLanding() {
           </div>
           <div className="mb-6 grid sm:grid-cols-3 gap-3 text-xs">
             <div className="rounded-xl border border-white/10 bg-white/5 p-3 text-white/80">
-              <span className="text-emerald-400 font-semibold">1. Perfilá tu negocio:</span>{' '}
-              segmento, tier y modelo de ingresos.
+              <span className="text-[#e8451e] font-semibold">1. Perfilá tu negocio:</span> segmento,
+              tier y modelo de ingresos.
             </div>
             <div className="rounded-xl border border-white/10 bg-white/5 p-3 text-white/80">
-              <span className="text-emerald-400 font-semibold">2. Ajustá métricas:</span> usuarios,
+              <span className="text-[#e8451e] font-semibold">2. Ajustá métricas:</span> usuarios,
               churn, LTV/CAC y MRR actual.
             </div>
             <div className="rounded-xl border border-white/10 bg-white/5 p-3 text-white/80">
-              <span className="text-emerald-400 font-semibold">3. Leé el ensemble:</span>{' '}
-              proyecciones priorizadas con confianza calibrada.
+              <span className="text-[#e8451e] font-semibold">3. Leé el ensemble:</span> proyecciones
+              priorizadas con confianza calibrada.
             </div>
           </div>
           <TasacionDemo />
@@ -928,8 +928,8 @@ export default function TasacionLanding() {
           <div className="grid md:grid-cols-3 gap-8">
             {STEPS.map((s) => (
               <div key={s.n} className="text-center">
-                <div className="w-14 h-14 rounded-full bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center mx-auto mb-5">
-                  <span className="text-2xl font-bold text-emerald-400">{s.n}</span>
+                <div className="w-14 h-14 rounded-full bg-[#e8451e]/10 border border-lime-500/30 flex items-center justify-center mx-auto mb-5">
+                  <span className="text-2xl font-bold text-[#e8451e]">{s.n}</span>
                 </div>
                 <h3 className="text-xl font-bold mb-3">{s.title}</h3>
                 <p className="text-white/65 font-light leading-relaxed">{s.desc}</p>
@@ -952,9 +952,7 @@ export default function TasacionLanding() {
             </p>
           </div>
           <div className="rounded-xl border border-white/10 bg-black/60 p-6 overflow-x-auto">
-            <pre className="text-sm text-emerald-300 font-mono whitespace-pre">
-              {PREDICT_EXAMPLE}
-            </pre>
+            <pre className="text-sm text-lime-300 font-mono whitespace-pre">{PREDICT_EXAMPLE}</pre>
           </div>
           <div className="mt-8 grid sm:grid-cols-3 gap-4 text-center">
             {[
@@ -966,7 +964,7 @@ export default function TasacionLanding() {
                 key={i.text}
                 className="flex items-center justify-center gap-2 text-white/70 text-sm"
               >
-                <i.icon className="w-4 h-4 text-emerald-400" /> {i.text}
+                <i.icon className="w-4 h-4 text-[#e8451e]" /> {i.text}
               </div>
             ))}
           </div>
@@ -979,9 +977,9 @@ export default function TasacionLanding() {
       {/* Pricing */}
       <section className="py-20">
         <div className="max-w-3xl mx-auto px-6">
-          <Card className="bg-zinc-900 from-emerald-500/10 to-emerald-500/5 border-emerald-500/20">
+          <Card className="bg-zinc-900 from-lime-500/10 to-lime-500/5 border-lime-500/20">
             <CardHeader className="text-center">
-              <Badge className="mx-auto mb-3 bg-emerald-500/10 text-emerald-300 border-emerald-500/30 w-fit">
+              <Badge className="mx-auto mb-3 bg-[#e8451e]/10 text-lime-300 border-lime-500/30 w-fit">
                 Motor de Tasación
               </Badge>
               <CardTitle className="text-3xl">
@@ -996,27 +994,24 @@ export default function TasacionLanding() {
             <CardContent className="text-center space-y-4">
               <ul className="text-sm text-white/70 space-y-2 text-left max-w-md mx-auto">
                 <li className="flex gap-2">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-400 mt-0.5 shrink-0" /> Predict por
+                  <CheckCircle2 className="w-4 h-4 text-[#e8451e] mt-0.5 shrink-0" /> Predict por
                   dominio con ensemble multi-método
                 </li>
                 <li className="flex gap-2">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-400 mt-0.5 shrink-0" /> Forecast de
+                  <CheckCircle2 className="w-4 h-4 text-[#e8451e] mt-0.5 shrink-0" /> Forecast de
                   contexto de negocio
                 </li>
                 <li className="flex gap-2">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-400 mt-0.5 shrink-0" /> Accuracy
+                  <CheckCircle2 className="w-4 h-4 text-[#e8451e] mt-0.5 shrink-0" /> Accuracy
                   medido publicado por dominio
                 </li>
                 <li className="flex gap-2">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-400 mt-0.5 shrink-0" /> API keys con
+                  <CheckCircle2 className="w-4 h-4 text-[#e8451e] mt-0.5 shrink-0" /> API keys con
                   quota mensual self-service
                 </li>
               </ul>
               <Link href="/signup?type=enterprise">
-                <Button
-                  size="lg"
-                  className="bg-emerald-500 hover:bg-emerald-600 text-white font-bold"
-                >
+                <Button size="lg" className="bg-[#e8451e] hover:bg-[#cf3a17] text-white font-bold">
                   Empezar <ArrowRight className="w-5 h-5 ml-2" />
                 </Button>
               </Link>
@@ -1045,7 +1040,7 @@ export default function TasacionLanding() {
       {/* CTA final */}
       <section className={`py-20 text-center ${SPACING.section}`}>
         <div className="max-w-3xl mx-auto px-6">
-          <Calculator className="w-12 h-12 text-emerald-400 mx-auto mb-6" />
+          <Calculator className="w-12 h-12 text-[#e8451e] mx-auto mb-6" />
           <h2 className="text-3xl sm:text-5xl font-bold tracking-tight">
             Tasá con evidencia, no con fe.
           </h2>
@@ -1054,11 +1049,8 @@ export default function TasacionLanding() {
           </p>
           <div className="mt-8 flex flex-wrap justify-center gap-4">
             <Link href="/signup?type=enterprise">
-              <Button
-                size="lg"
-                className="bg-emerald-500 hover:bg-emerald-600 text-white font-bold"
-              >
-                Crear cuenta <ArrowRight className="w-5 h-5 ml-2" />
+              <Button size="lg" className="bg-[#e8451e] hover:bg-[#cf3a17] text-white font-bold">
+                Empezar gratis <ArrowRight className="w-5 h-5 ml-2" />
               </Button>
             </Link>
             <Link href="/pricing">
@@ -1074,7 +1066,7 @@ export default function TasacionLanding() {
         </div>
       </section>
 
-      <FooterPremium />
-    </div>
+      <FooterPremium segment="enterprise" />
+    </main>
   );
 }

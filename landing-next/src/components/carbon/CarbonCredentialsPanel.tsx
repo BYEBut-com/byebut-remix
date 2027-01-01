@@ -364,7 +364,7 @@ export default function CarbonCredentialsPanel({ orgId }: { orgId: string }) {
             </p>
           </Link>
           <Link
-            href="/developers"
+            href="/apis"
             className="group rounded-xl border border-slate-800 bg-slate-950/60 p-4 transition-colors hover:border-emerald-500/40"
           >
             <div className="flex items-center justify-between">

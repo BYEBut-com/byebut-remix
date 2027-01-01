@@ -505,7 +505,7 @@ export default function MediaForgeDocs() {
           <div className="mt-8 flex flex-col sm:flex-row gap-4 justify-center">
             <Link href="/signup">
               <Button size="lg" className="bg-fuchsia-500 hover:bg-fuchsia-600 text-white px-8">
-                Crear cuenta gratis
+                Empezar gratis
                 <ArrowRight className="w-4 h-4 ml-2" />
               </Button>
             </Link>

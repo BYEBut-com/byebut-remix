@@ -56,7 +56,7 @@ const menuItems: MenuItem[] = [
       {
         label: 'Para construir',
         description: 'APIs, CLI y documentación para developers',
-        href: '/developers',
+        href: '/apis',
       },
       {
         label: 'FactCheck API',
@@ -73,7 +73,7 @@ const menuItems: MenuItem[] = [
       {
         label: 'Carbon API',
         description: 'Huella de carbono y reportes ESG por API',
-        href: '/developers',
+        href: '/carbon',
         tag: 'API',
       },
       {
@@ -110,7 +110,7 @@ const menuItems: MenuItem[] = [
     label: 'Empresa',
     submenu: [
       { label: 'Partners', description: 'Alianzas y colaboración', href: '/partners' },
-      { label: 'Developers', description: 'APIs y documentación', href: '/developers' },
+      { label: 'Developers', description: 'APIs y documentación', href: '/apis' },
       { label: 'Nosotros', description: 'Quiénes somos', href: '/about' },
       { label: 'Contacto', description: 'Hablemos', href: '/contact' },
     ],
@@ -342,17 +342,13 @@ export function UnfoldingHeader({ variant = 'dark' }: { variant?: 'dark' | 'edit
                       ? 'right-0 translate-x-0'
                       : 'left-1/2 -translate-x-1/2';
                 return (
-                  <div
-                    key={item.id}
-                    className="relative"
-                    onMouseEnter={() => setActiveMenu(item.id)}
-                    onMouseLeave={() => setActiveMenu(null)}
-                  >
+                  <div key={item.id} className="relative">
                     <button
                       type="button"
                       aria-expanded={isOpen}
                       aria-haspopup="true"
                       aria-controls={`nav-menu-${item.id}`}
+                      onClick={() => setActiveMenu(isOpen ? null : item.id)}
                       className={`px-4 py-2 text-sm font-medium rounded-lg transition-all focus-visible:outline-none focus-visible:ring-2 ${
                         editorial
                           ? `focus-visible:ring-[#E8451E] ${
@@ -381,8 +377,7 @@ export function UnfoldingHeader({ variant = 'dark' }: { variant?: 'dark' | 'edit
                         id={`nav-menu-${item.id}`}
                         role="region"
                         aria-label={`Menú ${item.label}`}
-                        onMouseLeave={() => setActiveMenu(null)}
-                        className={`absolute top-full layer-site-dropdown mt-2 w-[min(440px,calc(100vw-2rem))] border rounded-2xl p-3 ${align} ${
+                        className={`absolute top-full layer-site-dropdown mt-1 w-[min(440px,calc(100vw-2rem))] border rounded-2xl p-3 z-50 ${align} ${
                           editorial
                             ? 'bg-[#FAF8F4] border-[#DDD6C8] shadow-[0_24px_60px_-20px_rgba(20,18,16,0.22)]'
                             : 'bg-zinc-900 border-zinc-800 shadow-[0_24px_60px_rgba(0,0,0,0.6)]'

@@ -19,6 +19,7 @@
 
 import { serializeJsonLd } from '@/lib/structured-data';
 import { createLandingFaqSchema, getLandingFaqs } from '@/lib/landing-faq';
+import { getPublicBaseUrl } from '@/lib/metadata';
 import { getVerifiedSameAsUrls } from '@/lib/socialChannels';
 
 interface StructuredDataProps {
@@ -39,13 +40,15 @@ export function StructuredData({ data }: StructuredDataProps) {
 // Fuente única de verdad para el schema Organization del sitio.
 // Layout lo emite globalmente (todas las páginas); las páginas no deben
 // volver a emitirlo para no duplicar JSON-LD.
+const PUBLIC_BASE_URL = getPublicBaseUrl();
+
 const ORGANIZATION_SCHEMA = {
   '@context': 'https://schema.org',
   '@type': 'Organization',
-  '@id': 'https://byebut.com/#organization',
+  '@id': `${PUBLIC_BASE_URL}/#organization`,
   name: 'ByeBut',
-  url: 'https://byebut.com',
-  logo: 'https://byebut.com/byebut-logo.svg',
+  url: PUBLIC_BASE_URL,
+  logo: `${PUBLIC_BASE_URL}/byebut-logo.svg`,
   description:
     'Herramientas web, agente de dispositivo y CLI. La disponibilidad y el tratamiento de datos dependen de cada módulo y configuración.',
   contactPoint: {
@@ -74,10 +77,10 @@ export function WebsiteSchema() {
   const data = {
     '@context': 'https://schema.org',
     '@type': 'WebSite',
-    '@id': 'https://byebut.com/#website',
+    '@id': `${PUBLIC_BASE_URL}/#website`,
     name: 'ByeBut',
-    url: 'https://byebut.com',
-    publisher: { '@id': 'https://byebut.com/#organization' },
+    url: PUBLIC_BASE_URL,
+    publisher: { '@id': `${PUBLIC_BASE_URL}/#organization` },
     inLanguage: 'es-UY',
     description:
       'Herramientas web, agente de dispositivo y CLI. La disponibilidad y el tratamiento de datos dependen de cada módulo y configuración.',
@@ -140,7 +143,7 @@ export function BreadcrumbSchema() {
         '@type': 'ListItem',
         position: 1,
         name: 'Inicio',
-        item: 'https://byebut.com',
+        item: PUBLIC_BASE_URL,
       },
     ],
   };

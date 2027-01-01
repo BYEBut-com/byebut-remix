@@ -31,7 +31,7 @@ const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? 'https://api.byebut.com';
 const BENCH_URL = '/api/v1/bench';
 const KEYS_URL = '/api/v1/tasacion-keys';
 
-const heroGradient = GRADIENTS['tech-startups']?.hero ?? GRADIENTS.enterprise.hero;
+const heroGradient = 'from-blue-900 via-slate-900 to-gray-900';
 
 const FEATURES = [
   {
@@ -274,7 +274,7 @@ function BenchKeysPanel() {
           </p>
           <Link href="/signup?type=enterprise">
             <Button className="bg-violet-500 hover:bg-violet-600 text-white font-bold">
-              Crear cuenta <ArrowRight className="w-4 h-4 ml-2" />
+              Empezar gratis <ArrowRight className="w-4 h-4 ml-2" />
             </Button>
           </Link>
         </CardContent>
@@ -415,7 +415,7 @@ function BenchKeysPanel() {
 export default function BenchLanding() {
   return (
     <div className="min-h-screen bg-[#0B0F19] text-white">
-      <HeaderSegmentedTheme segment="tech-startups" />
+      <HeaderSegmentedTheme segment="enterprise" />
 
       {/* Hero */}
       <section
@@ -445,13 +445,13 @@ export default function BenchLanding() {
                 <Zap className="w-4 h-4 mr-2" /> Emitir mi API key
               </Button>
             </a>
-            <Link href="/developers">
+            <Link href="/apis">
               <Button
                 size="lg"
                 variant="outline"
                 className="border-white/25 text-white hover:bg-white/10 px-8"
               >
-                <Code2 className="w-4 h-4 mr-2" /> Documentación API
+                <Code2 className="w-4 h-4 mr-2" /> Ver APIs
               </Button>
             </Link>
           </div>
@@ -582,20 +582,20 @@ export default function BenchLanding() {
                 Emitir API key <ArrowRight className="w-4 h-4 ml-2" />
               </Button>
             </a>
-            <Link href="/developers">
+            <Link href="/apis">
               <Button
                 size="lg"
                 variant="outline"
                 className="border-white/25 text-white hover:bg-white/10 px-8"
               >
-                Docs API <ArrowRight className="w-4 h-4 ml-2" />
+                Ver APIs <ArrowRight className="w-4 h-4 ml-2" />
               </Button>
             </Link>
           </div>
         </div>
       </section>
 
-      <FooterPremium segment="tech-startups" />
+      <FooterPremium segment="enterprise" />
     </div>
   );
 }

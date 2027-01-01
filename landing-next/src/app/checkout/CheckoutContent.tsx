@@ -123,32 +123,32 @@ export default function CheckoutContent() {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-zinc-900 from-orange-50 to-emerald-50">
+      <div className="min-h-screen flex items-center justify-center bg-[var(--le-paper)]">
         <div className="text-center p-8">
-          <Loader2 className="w-12 h-12 animate-spin text-orange-500 mx-auto mb-4" />
-          <h1 className="text-2xl font-bold text-zinc-100 mb-2">Cargando...</h1>
-          <p className="text-zinc-400">Un momento por favor</p>
+          <Loader2 className="w-12 h-12 animate-spin text-[var(--le-vermilion)] mx-auto mb-4" />
+          <h1 className="text-2xl font-bold text-[var(--le-ink)] mb-2">Cargando...</h1>
+          <p className="text-[var(--le-muted)]">Un momento por favor</p>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-zinc-900 from-orange-50 to-emerald-50 py-12 px-4">
+    <div className="min-h-screen bg-[var(--le-paper)] py-12 px-4">
       <div className="max-w-4xl mx-auto">
         {/* Header */}
         <div className="mb-8">
           <Link
             href="/"
-            className="inline-flex items-center text-zinc-400 hover:text-zinc-100 mb-4"
+            className="inline-flex items-center text-[var(--le-muted)] hover:text-[var(--le-ink)] mb-4"
           >
             <ArrowLeft className="w-4 h-4 mr-2" />
             Volver al inicio
           </Link>
-          <h1 className="text-3xl font-bold text-zinc-100 mb-2">
+          <h1 className="text-3xl font-bold text-[var(--le-ink)] mb-2 font-editorial">
             {trialExpired ? 'Reactivar Suscripción' : 'Checkout'}
           </h1>
-          <p className="text-zinc-400">
+          <p className="text-[var(--le-muted)]">
             {trialExpired
               ? 'Tu trial ha expirado. Suscríbete para continuar disfrutando de ByeBut'
               : `Completa tu suscripción a ByeBut ${planDisplayName}`}
@@ -157,10 +157,10 @@ export default function CheckoutContent() {
 
         {/* Trial Expired Banner */}
         {trialExpired && (
-          <div className="bg-orange-50 border border-orange-200 rounded-lg p-4 mb-6 flex items-start gap-3">
-            <AlertCircle className="w-5 h-5 text-orange-600 flex-shrink-0 mt-0.5" />
+          <div className="bg-[var(--le-vermilion-soft)] border border-[var(--le-vermilion)]/25 rounded-lg p-4 mb-6 flex items-start gap-3">
+            <AlertCircle className="w-5 h-5 text-[var(--le-vermilion)] flex-shrink-0 mt-0.5" />
             <div className="flex-1">
-              <p className="text-sm text-orange-800">
+              <p className="text-sm text-[var(--le-ink)]">
                 <strong>Tu trial ha expirado</strong>. Suscríbete ahora para continuar accediendo a
                 todas las funciones Premium.
               </p>
@@ -170,40 +170,44 @@ export default function CheckoutContent() {
 
         <div className="grid md:grid-cols-2 gap-8">
           {/* Plan Summary */}
-          <div className="bg-zinc-900 rounded-xl shadow-sm p-6">
-            <h2 className="text-xl font-semibold text-zinc-100 mb-4">Resumen del Plan</h2>
+          <div className="bg-[var(--le-card)] rounded-xl border border-[var(--le-rule)] shadow-sm p-6">
+            <h2 className="text-xl font-semibold text-[var(--le-ink)] mb-4 font-editorial">
+              Resumen del Plan
+            </h2>
 
             <div className="space-y-4">
-              <div className="flex justify-between items-center py-3 border-b">
-                <span className="text-zinc-400">Plan</span>
-                <span className="font-semibold text-zinc-100">{planDisplayName}</span>
+              <div className="flex justify-between items-center py-3 border-b border-[var(--le-rule)]">
+                <span className="text-[var(--le-muted)]">Plan</span>
+                <span className="font-semibold text-[var(--le-ink)]">{planDisplayName}</span>
               </div>
 
-              <div className="flex justify-between items-center py-3 border-b">
-                <span className="text-zinc-400">Ciclo de facturación</span>
-                <span className="font-semibold text-zinc-100">
+              <div className="flex justify-between items-center py-3 border-b border-[var(--le-rule)]">
+                <span className="text-[var(--le-muted)]">Ciclo de facturación</span>
+                <span className="font-semibold text-[var(--le-ink)]">
                   {billingCycle === 'annual' ? 'Anual' : 'Mensual'}
                 </span>
               </div>
 
-              <div className="flex justify-between items-center py-3 border-b">
-                <span className="text-zinc-400">Moneda</span>
-                <span className="font-semibold text-zinc-100">{currency}</span>
+              <div className="flex justify-between items-center py-3 border-b border-[var(--le-rule)]">
+                <span className="text-[var(--le-muted)]">Moneda</span>
+                <span className="font-semibold text-[var(--le-ink)]">{currency}</span>
               </div>
 
               <div className="flex justify-between items-center py-3">
-                <span className="text-zinc-400">Total</span>
-                <span className="text-2xl font-bold text-zinc-100">
+                <span className="text-[var(--le-muted)]">Total</span>
+                <span className="text-2xl font-bold text-[var(--le-ink)]">
                   {currency === 'UYU'
                     ? `$ ${pricing.toLocaleString('es-UY')}`
                     : `$${pricing.toFixed(2)}`}
-                  <span className="text-sm font-normal text-zinc-400 ml-1.5">{currency}</span>
+                  <span className="text-sm font-normal text-[var(--le-muted)] ml-1.5">
+                    {currency}
+                  </span>
                 </span>
               </div>
 
               {billingCycle === 'annual' && (
-                <div className="bg-green-50 rounded-lg p-3 mt-4">
-                  <p className="text-sm text-green-800">
+                <div className="bg-[var(--le-vermilion-soft)] rounded-lg p-3 mt-4">
+                  <p className="text-sm text-[var(--le-ink)]">
                     Ahorrás {planConfig.annualSavingsPct}% con el plan anual
                   </p>
                 </div>
@@ -214,10 +218,10 @@ export default function CheckoutContent() {
           {/* Payment Form */}
           <div className="space-y-6">
             {/* Email Input */}
-            <div className="bg-zinc-900 rounded-xl shadow-sm p-6">
+            <div className="bg-[var(--le-card)] rounded-xl border border-[var(--le-rule)] shadow-sm p-6">
               <label
                 htmlFor="checkout-email"
-                className="block text-sm font-medium text-gray-700 mb-2"
+                className="block text-sm font-medium text-[var(--le-ink)] mb-2"
               >
                 Email
               </label>
@@ -226,31 +230,35 @@ export default function CheckoutContent() {
                 type="email"
                 value={userEmail}
                 onChange={(e) => setUserEmail(e.target.value)}
-                className="w-full px-3 py-2 border border-zinc-700 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent"
+                className="w-full px-3 py-2 border border-[var(--le-rule)] rounded-lg focus:ring-2 focus:ring-[var(--le-vermilion)] focus:border-transparent bg-[var(--le-card)] text-[var(--le-ink)]"
                 placeholder="tu@email.com"
               />
             </div>
 
             {/* Payment Method Selection */}
-            <div className="bg-zinc-900 rounded-xl shadow-sm p-6">
-              <h3 className="text-lg font-semibold text-zinc-100 mb-4">Método de Pago</h3>
+            <div className="bg-[var(--le-card)] rounded-xl border border-[var(--le-rule)] shadow-sm p-6">
+              <h3 className="text-lg font-semibold text-[var(--le-ink)] mb-4 font-editorial">
+                Método de Pago
+              </h3>
 
               <div className="space-y-4">
                 {/* Mercado Pago Option (Primary / Uruguay) */}
                 <div
-                  className={`border rounded-lg p-4 hover:border-orange-500 cursor-pointer transition-colors ${
-                    paymentProvider === 'mercadopago' ? 'border-orange-500 bg-orange-50' : ''
+                  className={`border rounded-lg p-4 hover:border-[var(--le-vermilion)] cursor-pointer transition-colors ${
+                    paymentProvider === 'mercadopago'
+                      ? 'border-[var(--le-vermilion)] bg-[var(--le-vermilion-soft)]'
+                      : 'border-[var(--le-rule)]'
                   }`}
                   onClick={() => setPaymentProvider('mercadopago')}
                 >
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-3">
-                      <div className="w-12 h-8 bg-emerald-500 rounded flex items-center justify-center">
+                      <div className="w-12 h-8 bg-[var(--le-vermilion)] rounded flex items-center justify-center">
                         <span className="text-white text-xs font-bold">MP</span>
                       </div>
                       <div>
-                        <p className="font-medium text-zinc-100">Mercado Pago (Uruguay)</p>
-                        <p className="text-sm text-zinc-400">
+                        <p className="font-medium text-[var(--le-ink)]">Mercado Pago (Uruguay)</p>
+                        <p className="text-sm text-[var(--le-muted)]">
                           Tarjeta de crédito, débito, dinero en cuenta (UYU)
                         </p>
                       </div>
@@ -260,26 +268,28 @@ export default function CheckoutContent() {
                       name="payment"
                       checked={paymentProvider === 'mercadopago'}
                       onChange={() => setPaymentProvider('mercadopago')}
-                      className="text-orange-500"
+                      className="text-[var(--le-vermilion)]"
                     />
                   </div>
                 </div>
 
                 {/* dLocal Option */}
                 <div
-                  className={`border rounded-lg p-4 hover:border-orange-500 cursor-pointer transition-colors ${
-                    paymentProvider === 'dlocal' ? 'border-orange-500 bg-orange-50' : ''
+                  className={`border rounded-lg p-4 hover:border-[var(--le-vermilion)] cursor-pointer transition-colors ${
+                    paymentProvider === 'dlocal'
+                      ? 'border-[var(--le-vermilion)] bg-[var(--le-vermilion-soft)]'
+                      : 'border-[var(--le-rule)]'
                   }`}
                   onClick={() => setPaymentProvider('dlocal')}
                 >
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-3">
-                      <div className="w-12 h-8 bg-emerald-600 rounded flex items-center justify-center">
+                      <div className="w-12 h-8 bg-[var(--le-vermilion)] rounded flex items-center justify-center">
                         <span className="text-white text-xs font-bold">dL</span>
                       </div>
                       <div>
-                        <p className="font-medium text-zinc-100">dLocal</p>
-                        <p className="text-sm text-zinc-400">
+                        <p className="font-medium text-[var(--le-ink)]">dLocal</p>
+                        <p className="text-sm text-[var(--le-muted)]">
                           Tarjeta de crédito, débito, Abitab, Redpagos
                         </p>
                       </div>
@@ -289,7 +299,7 @@ export default function CheckoutContent() {
                       name="payment"
                       checked={paymentProvider === 'dlocal'}
                       onChange={() => setPaymentProvider('dlocal')}
-                      className="text-orange-500"
+                      className="text-[var(--le-vermilion)]"
                     />
                   </div>
                 </div>
@@ -298,10 +308,10 @@ export default function CheckoutContent() {
 
             {/* Error Display */}
             {error && (
-              <div className="bg-red-50 border border-red-200 rounded-lg p-4 flex items-start gap-3">
-                <AlertCircle className="w-5 h-5 text-red-600 flex-shrink-0 mt-0.5" />
+              <div className="bg-[var(--le-vermilion-soft)] border border-[var(--le-vermilion)]/25 rounded-lg p-4 flex items-start gap-3">
+                <AlertCircle className="w-5 h-5 text-[var(--le-vermilion)] flex-shrink-0 mt-0.5" />
                 <div className="flex-1">
-                  <p className="text-sm text-red-800">{error}</p>
+                  <p className="text-sm text-[var(--le-ink)]">{error}</p>
                 </div>
               </div>
             )}
@@ -310,7 +320,7 @@ export default function CheckoutContent() {
             <Button
               onClick={handleCheckout}
               disabled={loading || !userEmail}
-              className="w-full"
+              className="w-full bg-[var(--le-vermilion)] hover:bg-[var(--le-vermilion-hover)] text-white"
               size="lg"
             >
               {loading ? (
@@ -325,8 +335,8 @@ export default function CheckoutContent() {
 
             {/* Security Notice */}
             <div className="text-center">
-              <p className="text-xs text-zinc-400">
-                Tus datos están protegidos con encriptación de 256-bit
+              <p className="text-xs text-[var(--le-muted)]">
+                Pago seguro procesado por Mercado Pago
               </p>
             </div>
           </div>

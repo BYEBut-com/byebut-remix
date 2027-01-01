@@ -34,19 +34,19 @@ const CAMINO_RESOURCES: ResourceCard[] = [
     href: '/signup',
     icon: Home,
     title: 'Día a día',
-    description: 'Creá tu cuenta y empezá a ordenar tu ecosistema digital.',
+    description: 'Explorá herramientas de uso personal y revisá la disponibilidad por módulo.',
   },
   {
     href: '/enterprise',
     icon: Building2,
     title: 'Mi equipo',
-    description: 'Dashboard, roles y gobernanza para organizaciones.',
+    description: 'Consultá la propuesta para organizaciones y el alcance de cada módulo.',
   },
   {
     href: '/developers',
     icon: Terminal,
     title: 'Para construir',
-    description: 'APIs, CLI y documentación del orquestador de agentes.',
+    description: 'APIs, CLI y documentación; verificá endpoints, límites y disponibilidad.',
   },
 ];
 
@@ -55,19 +55,19 @@ const PRODUCT_RESOURCES: ResourceCard[] = [
     href: '/factcheck',
     icon: Shield,
     title: 'FactCheck API',
-    description: 'Verificación factual soberana, lista para B2B.',
+    description: 'Verificación factual con evidencia disponible por resultado.',
   },
   {
     href: '/carbon',
     icon: LineChart,
     title: 'Carbon API',
-    description: 'Huella de carbono y reportes ESG por API.',
+    description: 'Herramientas de carbono; los resultados dependen de datos y metodología.',
   },
   {
     href: '/beds/onepager',
     icon: Zap,
     title: 'BEDS',
-    description: 'Eficiencia energética de dispositivos y Smart TV.',
+    description: 'Herramientas y estimaciones energéticas; no implican certificación.',
   },
 ];
 
@@ -94,7 +94,8 @@ const GENERAL_RESOURCES: ResourceCard[] = [
     href: '/partners',
     icon: Scale,
     title: 'Partners',
-    description: 'Alianzas y programa de partners.',
+    description:
+      'Información del programa; gestión de claves y analíticas no habilitadas en el portal.',
   },
   {
     href: '/security',

@@ -116,12 +116,12 @@ const VERDICT_META: Record<
 > = {
   supported: {
     label: 'Verdadero',
-    className: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30',
+    className: 'bg-[#e8451e]/15 text-lime-300 border-lime-500/30',
     Icon: CheckCircle2,
   },
   partially_supported: {
     label: 'Parcialmente verdadero',
-    className: 'bg-emerald-500/15 text-amber-300 border-emerald-500/30',
+    className: 'bg-[#e8451e]/15 text-amber-300 border-lime-500/30',
     Icon: MinusCircle,
   },
   contradicted: {
@@ -175,22 +175,22 @@ const STEPS = [
   {
     icon: FileSearch,
     title: '1. Extracción de claims',
-    text: 'Pegás un texto o un listado de afirmaciones. La API detecta cada claim verificable (números, fechas, estadísticas) automáticamente.',
+    text: 'Ingresá una afirmación o el texto que quieras revisar. El alcance del análisis depende de los datos enviados y de la función utilizada.',
   },
   {
     icon: Database,
-    title: '2. Fuentes oficiales frescas',
-    text: 'Cada claim se cruza contra estadísticas oficiales nacionales del país detectado: INE Uruguay, BCRA Argentina, BCB Brasil, FRED EE.UU., Eurostat UE, World Bank global. Sin Google.',
+    title: '2. Fuentes disponibles',
+    text: 'La consulta puede usar fuentes disponibles para el país y el tema. La cobertura y actualización no son uniformes ni garantizadas para todas las afirmaciones.',
   },
   {
     icon: Search,
-    title: '3. Evidencia trazable',
-    text: 'Cada veredicto viene con la fuente, la URL y el fragmento exacto del dato oficial que lo respalda (o lo contradice).',
+    title: '3. Revisá la evidencia',
+    text: 'Cuando el resultado incluye referencias, consultá la fuente y el contexto original. La herramienta puede no encontrar evidencia suficiente.',
   },
   {
     icon: ShieldCheck,
-    title: '4. Veredicto + ClaimReview',
-    text: 'Recibís supported, partially_supported, contradicted o insufficient_evidence, más un bloque JSON-LD schema.org listo para embeber en tu sitio.',
+    title: '4. Resultado sujeto a revisión',
+    text: 'La respuesta puede incluir una clasificación y datos estructurados. No reemplaza una revisión humana ni garantiza que un buscador publique el resultado.',
   },
 ];
 
@@ -198,26 +198,26 @@ const SEGMENTS = [
   {
     icon: Newspaper,
     title: 'Medios y agencias',
-    text: 'Gate pre-publicación: ningún dato numérico sale a la calle sin verificación. Protege la credibilidad del medio y evita rectificaciones costosas.',
-    pain: 'Un dato errado publicado puede costar una demanda y la confianza de la audiencia.',
+    text: 'Usá la herramienta como apoyo para revisar afirmaciones antes de publicar; confirmá las fuentes y el contexto de manera independiente.',
+    pain: 'La clasificación automática no reemplaza el criterio editorial.',
   },
   {
     icon: Scale,
     title: 'Legaltech y compliance',
-    text: 'Verificación de afirmaciones en documentos, demandas y comunicaciones reguladas. Evidencia con fuente oficial citable ante terceros.',
-    pain: 'Presentar datos sin respaldo oficial expone a la organización en auditorías y litigios.',
+    text: 'Puede apoyar la revisión de afirmaciones, pero no constituye asesoramiento legal, auditoría ni evidencia certificada.',
+    pain: 'Las referencias deben verificarse en su fuente original.',
   },
   {
     icon: Briefcase,
     title: 'Fintech, pharma y consultoras',
-    text: 'Informes, whitepapers y contenido de marketing con cifras verificadas contra bancos centrales y organismos estadísticos.',
-    pain: 'Publicar proyecciones o estadísticas erradas genera riesgo regulatorio y reputacional directo.',
+    text: 'Explorá si hay fuentes disponibles para el tema. Los resultados no reemplazan asesoramiento ni validación profesional.',
+    pain: 'No se garantiza cobertura para cada país, tema o afirmación.',
   },
   {
     icon: Landmark,
     title: 'GovTech y sector público',
-    text: 'Comunicaciones gubernamentales y datos abiertos verificados contra las propias fuentes oficiales nacionales.',
-    pain: 'La información pública errada erosiona la confianza ciudadana y la legitimidad institucional.',
+    text: 'La herramienta puede asistir en la consulta de datos públicos; verificá la vigencia y autoridad de cada fuente.',
+    pain: 'No implica aprobación ni certificación por organismos públicos.',
   },
 ];
 
@@ -230,8 +230,8 @@ const PLANS = [
     requests: '10 verificaciones / día',
     features: [
       'Veredictos supported / contradicted / insufficient_evidence',
-      'World Bank y fuentes oficiales nacionales disponibles',
-      'Salida ClaimReview schema.org',
+      'Referencias cuando estén disponibles',
+      'Datos estructurados cuando el resultado los incluya',
       'Detección automática de país por claim',
       'Docs JSON en GET /api/v1/factcheck',
     ],
@@ -277,12 +277,12 @@ const PLANS = [
     name: 'Enterprise',
     price: 'Custom',
     period: 'a medida',
-    description: 'Para integraciones soberanas y volúmenes ilimitados.',
-    requests: 'Volumen ilimitado',
+    description: 'Alcance y condiciones a confirmar para cada integración.',
+    requests: 'Volumen según acuerdo',
     features: [
-      'Todo lo del plan Business',
-      'Despliegue soberano: Ollama local, sin dependencia de Google',
-      'Integración a medida y acompañamiento técnico',
+      'Alcance técnico a confirmar',
+      'Condiciones de datos y despliegue por escrito',
+      'Disponibilidad de integración a evaluar',
     ],
     cta: 'Hablemos',
     planId: 'enterprise' as const,
@@ -307,7 +307,6 @@ function formatVerdictLabel(verdict: string): string {
 }
 
 export default function FactCheckLanding() {
-  // ---- Demo state ----
   const [demoText, setDemoText] = useState(DEMO_EXAMPLE);
   const [demoCountry, setDemoCountry] = useState('auto');
   const [demoMode, setDemoMode] = useState<'fast' | 'llm'>('fast');
@@ -559,15 +558,15 @@ export default function FactCheckLanding() {
   const heroGradient = GRADIENTS.enterprise?.hero ?? 'from-blue-900 via-zinc-900 to-gray-900';
 
   return (
-    <main className="public-page antialiased bg-[#09090b] min-h-screen text-white">
+    <main className="landing-editorial public-page antialiased relative min-h-screen">
       <HeaderSegmentedTheme segment="enterprise" />
 
       {/* Retorno de Mercado Pago (checkout de créditos o suscripción) */}
       {paymentStatus === 'success' && (
-        <div className="bg-emerald-500/10 border-b border-emerald-500/30">
+        <div className="bg-[#e8451e]/10 border-b border-[#e8451e]/30">
           <div className="w-full max-w-7xl mx-auto px-6 sm:px-8 lg:px-12 py-4">
-            <Alert className="bg-emerald-500/10 border-emerald-500/30 text-emerald-100">
-              <CheckCircle2 className="h-4 w-4 text-emerald-400" />
+            <Alert className="bg-[#e8451e]/10 border-[#e8451e]/30 text-[#faf8f4]">
+              <CheckCircle2 className="h-4 w-4 text-[#e8451e]" />
               <AlertTitle>Pago recibido</AlertTitle>
               <AlertDescription>
                 Mercado Pago confirmó tu pago. Los créditos se acreditan en tu wallet en unos
@@ -592,10 +591,10 @@ export default function FactCheckLanding() {
         </div>
       )}
       {paymentStatus === 'pending' && (
-        <div className="bg-emerald-500/10 border-b border-emerald-500/30">
+        <div className="bg-[#e8451e]/10 border-b border-[#e8451e]/30">
           <div className="w-full max-w-7xl mx-auto px-6 sm:px-8 lg:px-12 py-4">
-            <Alert className="bg-emerald-500/10 border-emerald-500/30 text-amber-100">
-              <AlertTriangle className="h-4 w-4 text-emerald-400" />
+            <Alert className="bg-[#e8451e]/10 border-[#e8451e]/30 text-[#faf8f4]">
+              <AlertTriangle className="h-4 w-4 text-[#e8451e]" />
               <AlertTitle>Pago pendiente</AlertTitle>
               <AlertDescription>
                 Tu pago quedó pendiente de confirmación por Mercado Pago. Los créditos se acreditan
@@ -607,43 +606,42 @@ export default function FactCheckLanding() {
       )}
 
       {/* ================= HERO ================= */}
-      <section className={`bg-zinc-900 ${heroGradient} ${SPACING.hero}`}>
+      <section className={`le-band-obsidian ${heroGradient} ${SPACING.hero}`}>
         <div className="w-full max-w-7xl mx-auto px-6 sm:px-8 lg:px-12 text-center">
-          <Badge className="mb-6 bg-white/10 text-white border-white/20 hover:bg-white/10">
+          <Badge className="mb-6 bg-[#e8451e]/10 text-[#e8451e] border-[#e8451e]/30 hover:bg-[#e8451e]/10">
             <Globe2 className="w-3.5 h-3.5 mr-1.5" />
-            API soberana de verificación factual
+            Herramienta web y API de verificación factual
           </Badge>
-          <h1 className="text-4xl sm:text-5xl lg:text-6xl font-bold tracking-tight leading-[1.05]">
-            Verificá cualquier dato <span className="text-cyan-300">en 3 segundos</span>
+          <h1 className="text-4xl sm:text-5xl lg:text-6xl font-bold tracking-tight leading-[1.05] text-[#f6f3ec]">
+            Revisá afirmaciones con <span className="text-[#b8f53c]">evidencia disponible</span>
           </h1>
-          <p className="mt-6 text-lg sm:text-xl text-white/85 max-w-3xl mx-auto font-light">
-            FACtCHEC cruza cada afirmación contra <strong>World Bank y fuentes nacionales</strong> y{' '}
-            <strong>fuentes oficiales nacionales frescas</strong> donde existen — INE Uruguay, BCRA
-            Argentina, BCB Brasil, FRED EE.UU., Eurostat UE. Sin Google. Con evidencia trazable y{' '}
-            <strong>ClaimReview schema.org</strong> listo para SEO.
+          <p className="mt-6 text-lg sm:text-xl text-[#b0a89c] max-w-3xl mx-auto font-light">
+            La cobertura y las fuentes dependen del tema, el país y la consulta. Revisá cada
+            referencia en su origen; la herramienta puede abstenerse o no disponer de evidencia
+            suficiente.
           </p>
           <div className="mt-10 flex flex-col sm:flex-row gap-4 justify-center">
             <a
               href="#demo"
-              className="inline-flex items-center justify-center gap-2 bg-emerald-500 text-zinc-950 px-8 py-4 rounded-lg font-semibold hover:bg-emerald-400 transition-colors"
+              className="inline-flex items-center justify-center gap-2 bg-[#e8451e] text-[#faf8f4] px-8 py-4 rounded-lg font-semibold hover:bg-[#cf3a17] transition-colors"
             >
               <Zap className="w-5 h-5" />
               Probar la demo
             </a>
             <a
               href="#precios"
-              className="inline-flex items-center justify-center gap-2 bg-white/10 border border-white/25 text-white px-8 py-4 rounded-lg font-semibold hover:bg-white/20 transition-colors"
+              className="inline-flex items-center justify-center gap-2 bg-white/10 border border-white/25 text-[#f6f3ec] px-8 py-4 rounded-lg font-semibold hover:bg-white/20 transition-colors"
             >
               Ver planes y precios
               <ArrowRight className="w-5 h-5" />
             </a>
           </div>
-          <div className="mt-12 flex flex-wrap items-center justify-center gap-x-8 gap-y-3 text-sm text-white/70">
+          <div className="mt-12 flex flex-wrap items-center justify-center gap-x-8 gap-y-3 text-sm text-[#b0a89c]">
             <span className="flex items-center gap-2">
-              <Database className="w-4 h-4 text-cyan-300" /> Fuentes según el tema y el país
+              <Database className="w-4 h-4 text-[#e8451e]" /> Fuentes según el tema y el país
             </span>
             <span className="flex items-center gap-2">
-              <ShieldCheck className="w-4 h-4 text-cyan-300" /> Política conservadora: sin
+              <ShieldCheck className="w-4 h-4 text-[#e8451e]" /> Política conservadora: sin
               evidencia, se abstiene
             </span>
           </div>
@@ -654,7 +652,7 @@ export default function FactCheckLanding() {
       <section id="como-funciona" className={`${SPACING.section} bg-[#09090b]`}>
         <div className="w-full max-w-7xl mx-auto px-6 sm:px-8 lg:px-12">
           <div className="text-center mb-14">
-            <span className="inline-block px-4 py-1.5 rounded-full text-xs font-semibold uppercase tracking-widest text-cyan-300 bg-emerald-500/10 border border-emerald-500/20 mb-4">
+            <span className="inline-block px-4 py-1.5 rounded-full text-xs font-semibold uppercase tracking-widest text-lime-300 bg-[#e8451e]/10 border border-lime-500/20 mb-4">
               Cómo funciona
             </span>
             <h2 className="text-3xl sm:text-4xl font-bold tracking-tight">
@@ -669,8 +667,8 @@ export default function FactCheckLanding() {
             {STEPS.map((step) => (
               <Card key={step.title} className="bg-white/5 border-white/10">
                 <CardHeader>
-                  <div className="w-12 h-12 rounded-lg bg-emerald-500/15 border border-emerald-500/25 flex items-center justify-center mb-2">
-                    <step.icon className="w-6 h-6 text-cyan-300" />
+                  <div className="w-12 h-12 rounded-lg bg-[#e8451e]/15 border border-lime-500/25 flex items-center justify-center mb-2">
+                    <step.icon className="w-6 h-6 text-lime-300" />
                   </div>
                   <CardTitle className="text-white text-lg">{step.title}</CardTitle>
                 </CardHeader>
@@ -687,7 +685,7 @@ export default function FactCheckLanding() {
       <section className={`${SPACING.section} bg-[#09090b]`}>
         <div className="w-full max-w-7xl mx-auto px-6 sm:px-8 lg:px-12">
           <div className="text-center mb-14">
-            <span className="inline-block px-4 py-1.5 rounded-full text-xs font-semibold uppercase tracking-widest text-cyan-300 bg-emerald-500/10 border border-emerald-500/20 mb-4">
+            <span className="inline-block px-4 py-1.5 rounded-full text-xs font-semibold uppercase tracking-widest text-lime-300 bg-[#e8451e]/10 border border-lime-500/20 mb-4">
               Para quién
             </span>
             <h2 className="text-3xl sm:text-4xl font-bold tracking-tight">
@@ -703,7 +701,7 @@ export default function FactCheckLanding() {
               <Card key={seg.title} className="bg-white/5 border-white/10">
                 <CardHeader>
                   <div className="flex items-center gap-3">
-                    <div className="w-11 h-11 rounded-lg bg-emerald-500/15 border border-emerald-500/25 flex items-center justify-center">
+                    <div className="w-11 h-11 rounded-lg bg-[#e8451e]/15 border border-lime-500/25 flex items-center justify-center">
                       <seg.icon className="w-5 h-5 text-blue-300" />
                     </div>
                     <CardTitle className="text-white text-xl">{seg.title}</CardTitle>
@@ -725,15 +723,15 @@ export default function FactCheckLanding() {
       <section id="precios" className={`${SPACING.section} bg-[#09090b]`}>
         <div className="w-full max-w-7xl mx-auto px-6 sm:px-8 lg:px-12">
           <div className="text-center mb-14">
-            <span className="inline-block px-4 py-1.5 rounded-full text-xs font-semibold uppercase tracking-widest text-cyan-300 bg-emerald-500/10 border border-emerald-500/20 mb-4">
+            <span className="inline-block px-4 py-1.5 rounded-full text-xs font-semibold uppercase tracking-widest text-lime-300 bg-[#e8451e]/10 border border-lime-500/20 mb-4">
               Precios
             </span>
             <h2 className="text-3xl sm:text-4xl font-bold tracking-tight">
               Planes claros, por volumen
             </h2>
             <p className="mt-4 text-lg text-zinc-300 font-light max-w-3xl mx-auto">
-              Pagás por verificaciones por día. Free para probar, Pro para equipos de contenido,
-              Business para escala y Enterprise para soberanía total.
+              Los planes muestran los límites publicados. La cobertura, disponibilidad y condiciones
+              empresariales deben confirmarse para el uso concreto.
             </p>
           </div>
 
@@ -746,7 +744,7 @@ export default function FactCheckLanding() {
                 <a href="mailto:support@byebut.com" className="underline">
                   Escribinos a support@byebut.com
                 </a>{' '}
-                y activamos tu plan manualmente.
+                para consultar las opciones de contratación.
               </AlertDescription>
             </Alert>
           )}
@@ -757,7 +755,7 @@ export default function FactCheckLanding() {
                 key={plan.name}
                 className={`flex flex-col bg-white/5 ${
                   plan.highlight
-                    ? 'border-emerald-500/60 shadow-[0_0_40px_-10px_rgba(34,211,238,0.35)]'
+                    ? 'border-lime-500/60 shadow-[0_0_40px_-10px_rgba(34,211,238,0.35)]'
                     : 'border-white/10'
                 }`}
               >
@@ -765,7 +763,7 @@ export default function FactCheckLanding() {
                   <div className="flex items-center justify-between">
                     <CardTitle className="text-white text-xl">{plan.name}</CardTitle>
                     {plan.highlight && (
-                      <Badge className="bg-emerald-500/20 text-cyan-200 border-emerald-500/40">
+                      <Badge className="bg-[#e8451e]/20 text-lime-200 border-lime-500/40">
                         Popular
                       </Badge>
                     )}
@@ -775,13 +773,13 @@ export default function FactCheckLanding() {
                     <span className="text-3xl font-bold text-white">{plan.price}</span>
                     <span className="text-zinc-400 text-sm"> / {plan.period}</span>
                   </div>
-                  <p className="text-cyan-300 text-sm font-medium">{plan.requests}</p>
+                  <p className="text-lime-300 text-sm font-medium">{plan.requests}</p>
                 </CardHeader>
                 <CardContent className="flex-1 flex flex-col">
                   <ul className="space-y-2.5 mb-6 flex-1">
                     {plan.features.map((f) => (
                       <li key={f} className="flex items-start gap-2 text-sm text-zinc-300">
-                        <CheckCircle2 className="w-4 h-4 text-emerald-400 mt-0.5 shrink-0" />
+                        <CheckCircle2 className="w-4 h-4 text-lime-400 mt-0.5 shrink-0" />
                         {f}
                       </li>
                     ))}
@@ -791,7 +789,7 @@ export default function FactCheckLanding() {
                     disabled={checkoutLoading !== null}
                     className={
                       plan.highlight
-                        ? 'bg-emerald-500 hover:bg-emerald-500 text-zinc-950 font-semibold'
+                        ? 'bg-[#e8451e] hover:bg-[#e8451e] text-zinc-950 font-semibold'
                         : 'bg-white/10 hover:bg-white/20 text-white border border-white/20'
                     }
                   >
@@ -810,7 +808,7 @@ export default function FactCheckLanding() {
           </div>
           <p className="text-center text-zinc-400 text-sm mt-8">
             Pro y Business se contratan vía Mercado Pago. Enterprise se cotiza a medida —{' '}
-            <a href="mailto:enterprise@byebut.com" className="text-cyan-300 hover:underline">
+            <a href="mailto:enterprise@byebut.com" className="text-lime-300 hover:underline">
               escribinos
             </a>
             .
@@ -819,7 +817,7 @@ export default function FactCheckLanding() {
           {/* ---- Créditos pay-per-use ---- */}
           <div className="mt-14 max-w-5xl mx-auto">
             <div className="text-center mb-8">
-              <span className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-xs font-semibold uppercase tracking-widest text-amber-300 bg-emerald-500/10 border border-emerald-500/20 mb-4">
+              <span className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-xs font-semibold uppercase tracking-widest text-amber-300 bg-[#e8451e]/10 border border-lime-500/20 mb-4">
                 <Coins className="w-3.5 h-3.5" />O pagá por uso, sin suscripción
               </span>
               <h3 className="text-2xl sm:text-3xl font-bold tracking-tight">Packs de créditos</h3>
@@ -835,7 +833,7 @@ export default function FactCheckLanding() {
                         ? 'text-rose-300 font-semibold'
                         : creditWallet.low_balance
                           ? 'text-amber-300 font-semibold'
-                          : 'text-emerald-300 font-semibold'
+                          : 'text-lime-300 font-semibold'
                     }
                   >
                     Tu saldo: {creditWallet.credits_balance.toLocaleString('es-UY')} créditos
@@ -874,7 +872,7 @@ export default function FactCheckLanding() {
                         onClick={() => void startCreditsCheckout(pack.id)}
                         disabled={creditsLoading !== null}
                         variant="outline"
-                        className="w-full border-emerald-500/40 text-amber-200 hover:bg-emerald-500/10"
+                        className="w-full border-lime-500/40 text-amber-200 hover:bg-[#e8451e]/10"
                       >
                         {creditsLoading === pack.id ? (
                           <>
@@ -899,7 +897,7 @@ export default function FactCheckLanding() {
           {/* ---- Mis API keys ---- */}
           <div className="mt-14 max-w-3xl mx-auto">
             <div className="text-center mb-6">
-              <span className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-xs font-semibold uppercase tracking-widest text-cyan-300 bg-emerald-500/10 border border-emerald-500/20 mb-4">
+              <span className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-xs font-semibold uppercase tracking-widest text-lime-300 bg-[#e8451e]/10 border border-lime-500/20 mb-4">
                 <KeyRound className="w-3.5 h-3.5" />
                 Tus API keys
               </span>
@@ -925,7 +923,7 @@ export default function FactCheckLanding() {
                       <CardContent className="py-4 flex flex-col sm:flex-row sm:items-center gap-3">
                         <div className="flex-1 min-w-0">
                           <div className="flex items-center gap-2">
-                            <Badge className="bg-emerald-500/10 text-cyan-300 border-emerald-500/30 uppercase text-xs">
+                            <Badge className="bg-[#e8451e]/10 text-lime-300 border-lime-500/30 uppercase text-xs">
                               {k.plan}
                             </Badge>
                             <span className="text-xs text-zinc-500">
@@ -960,7 +958,7 @@ export default function FactCheckLanding() {
                     onClick={() => void revealKeys()}
                     disabled={keysBusy}
                     variant="outline"
-                    className="w-full border-emerald-500/40 text-cyan-200 hover:bg-emerald-500/10"
+                    className="w-full border-lime-500/40 text-lime-200 hover:bg-[#e8451e]/10"
                   >
                     {keysBusy ? (
                       <>
@@ -979,7 +977,7 @@ export default function FactCheckLanding() {
               </div>
             )}
             {paymentStatus === 'success' && apiKeys.length === 0 && (
-              <p className="mt-4 text-center text-emerald-300 text-sm">
+              <p className="mt-4 text-center text-lime-300 text-sm">
                 Pago confirmado — tu key se está provisionando. Recargá en unos segundos si no
                 aparece.
               </p>
@@ -992,7 +990,7 @@ export default function FactCheckLanding() {
       <section id="demo" className={`${SPACING.section} bg-[#09090b]`}>
         <div className="w-full max-w-7xl mx-auto px-6 sm:px-8 lg:px-12">
           <div className="text-center mb-14">
-            <span className="inline-block px-4 py-1.5 rounded-full text-xs font-semibold uppercase tracking-widest text-cyan-300 bg-emerald-500/10 border border-emerald-500/20 mb-4">
+            <span className="inline-block px-4 py-1.5 rounded-full text-xs font-semibold uppercase tracking-widest text-lime-300 bg-[#e8451e]/10 border border-lime-500/20 mb-4">
               Demo en vivo
             </span>
             <h2 className="text-3xl sm:text-4xl font-bold tracking-tight">
@@ -1000,14 +998,14 @@ export default function FactCheckLanding() {
             </h2>
             <p className="mt-4 text-lg text-zinc-300 font-light max-w-3xl mx-auto">
               Pegá un texto con datos y mirá los veredictos con su evidencia. La demo llama al
-              endpoint real <code className="text-cyan-300">POST /api/v1/factcheck</code>.
+              endpoint real <code className="text-lime-300">POST /api/v1/factcheck</code>.
             </p>
           </div>
 
-          <div className="mb-8 rounded-2xl border border-cyan-500/20 bg-cyan-500/5 p-4 sm:p-5">
+          <div className="mb-8 rounded-2xl border border-lime-500/20 bg-lime-500/5 p-4 sm:p-5">
             <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
               <div className="flex items-center gap-3 text-xs sm:text-sm text-zinc-200">
-                <span className="px-2.5 py-1 rounded-full bg-cyan-500/20 text-cyan-200 font-semibold">
+                <span className="px-2.5 py-1 rounded-full bg-lime-500/20 text-lime-200 font-semibold">
                   Onboarding 1→2→3
                 </span>
                 <span>1. Elegí un caso de prueba · 2. Ajustá país/modo · 3. Auditá fuentes</span>
@@ -1042,7 +1040,7 @@ export default function FactCheckLanding() {
                       setDemoText(preset.text);
                       setDemoCountry(preset.country);
                     }}
-                    className="px-3 py-1.5 rounded-lg text-xs font-medium bg-white/5 hover:bg-cyan-500/20 border border-white/10 hover:border-cyan-400/40 text-zinc-200 transition-colors"
+                    className="px-3 py-1.5 rounded-lg text-xs font-medium bg-white/5 hover:bg-lime-500/20 border border-white/10 hover:border-lime-400/40 text-zinc-200 transition-colors"
                   >
                     {preset.label}
                   </button>
@@ -1114,7 +1112,7 @@ export default function FactCheckLanding() {
                 <Button
                   onClick={runDemo}
                   disabled={demoLoading || !demoText.trim()}
-                  className="w-full bg-emerald-500 hover:bg-emerald-500 text-zinc-950 font-semibold"
+                  className="w-full bg-[#e8451e] hover:bg-[#e8451e] text-zinc-950 font-semibold"
                 >
                   {demoLoading ? (
                     <>
@@ -1165,7 +1163,7 @@ export default function FactCheckLanding() {
               </CardHeader>
               <CardContent>
                 {showRawJson && demoResult?.claim_review ? (
-                  <pre className="bg-zinc-950 border border-white/10 rounded-lg p-4 text-xs text-cyan-200 overflow-x-auto max-h-[480px] overflow-y-auto">
+                  <pre className="bg-zinc-950 border border-white/10 rounded-lg p-4 text-xs text-lime-200 overflow-x-auto max-h-[480px] overflow-y-auto">
                     {JSON.stringify(demoResult.claim_review, null, 2)}
                   </pre>
                 ) : demoResult?.claims && demoResult.claims.length > 0 ? (
@@ -1175,19 +1173,19 @@ export default function FactCheckLanding() {
                       const cred = credibilityOf(demoResult.claims ?? []);
                       const tone =
                         cred.tone === 'good'
-                          ? 'border-emerald-500/40 bg-emerald-500/10'
+                          ? 'border-lime-500/40 bg-[#e8451e]/10'
                           : cred.tone === 'warn'
                             ? 'border-amber-500/40 bg-amber-500/10'
                             : 'border-rose-500/40 bg-rose-500/10';
                       const bar =
                         cred.tone === 'good'
-                          ? 'bg-emerald-400'
+                          ? 'bg-lime-400'
                           : cred.tone === 'warn'
                             ? 'bg-amber-400'
                             : 'bg-rose-400';
                       const text =
                         cred.tone === 'good'
-                          ? 'text-emerald-300'
+                          ? 'text-lime-300'
                           : cred.tone === 'warn'
                             ? 'text-amber-300'
                             : 'text-rose-300';
@@ -1250,14 +1248,14 @@ export default function FactCheckLanding() {
                                   key={j}
                                   className="bg-zinc-950/70 border border-white/5 rounded p-3 text-xs"
                                 >
-                                  <p className="text-cyan-300 font-medium">{ev.source}</p>
+                                  <p className="text-lime-300 font-medium">{ev.source}</p>
                                   {ev.snippet && <p className="text-zinc-300 mt-1">{ev.snippet}</p>}
                                   {ev.url && (
                                     <a
                                       href={ev.url}
                                       target="_blank"
                                       rel="noopener noreferrer"
-                                      className="text-zinc-500 hover:text-cyan-300 break-all"
+                                      className="text-zinc-500 hover:text-lime-300 break-all"
                                     >
                                       {ev.url}
                                     </a>
@@ -1294,14 +1292,14 @@ export default function FactCheckLanding() {
           <Card className="mt-8 bg-zinc-950 border-white/10">
             <CardHeader>
               <CardTitle className="text-white text-lg flex items-center gap-2">
-                <Code2 className="w-5 h-5 text-cyan-300" />
+                <Code2 className="w-5 h-5 text-lime-300" />
                 Integración por curl
               </CardTitle>
               <CardDescription className="text-zinc-400">
                 Endpoint:{' '}
-                <code className="text-cyan-300">POST {FACTCHECK_BASE_URL}/api/v1/factcheck</code> ·
-                Auth: <code className="text-cyan-300">x-api-key</code> o{' '}
-                <code className="text-cyan-300">Authorization: Bearer</code>
+                <code className="text-lime-300">POST {FACTCHECK_BASE_URL}/api/v1/factcheck</code> ·
+                Auth: <code className="text-lime-300">x-api-key</code> o{' '}
+                <code className="text-lime-300">Authorization: Bearer</code>
               </CardDescription>
             </CardHeader>
             <CardContent>
@@ -1329,35 +1327,34 @@ export default function FactCheckLanding() {
         <div className="w-full max-w-7xl mx-auto px-6 sm:px-8 lg:px-12">
           <div className="grid lg:grid-cols-2 gap-10 items-start">
             <div>
-              <span className="inline-block px-4 py-1.5 rounded-full text-xs font-semibold uppercase tracking-widest text-cyan-300 bg-emerald-500/10 border border-emerald-500/20 mb-4">
-                ClaimReview / SEO
+              <span className="inline-block px-4 py-1.5 rounded-full text-xs font-semibold uppercase tracking-widest text-lime-300 bg-[#e8451e]/10 border border-lime-500/20 mb-4">
+                Formato estructurado (si está disponible)
               </span>
               <h2 className="text-3xl sm:text-4xl font-bold tracking-tight">
-                Tus verificaciones, visibles en Google
+                Datos estructurados, sin prometer indexación
               </h2>
               <p className="mt-4 text-zinc-300 font-light leading-relaxed">
-                Cada respuesta incluye un bloque{' '}
-                <code className="text-cyan-300">claim_review[]</code> con JSON-LD{' '}
-                <strong>schema.org ClaimReview</strong>. Lo embevés directo en el{' '}
-                <code className="text-cyan-300">&lt;head&gt;</code> de tu artículo y los motores de
-                búsqueda pueden mostrar tu veredicto como fact check en los resultados.
+                Algunos resultados pueden incluir un bloque{' '}
+                <code className="text-lime-300">claim_review[]</code> con datos estructurados
+                <strong> schema.org ClaimReview</strong>. Verificá el payload y las pautas del
+                buscador antes de publicarlo; no se garantiza su indexación.
               </p>
               <ul className="mt-6 space-y-3">
                 {[
-                  'Esquema estándar: mismo formato que usan los fact checkers grandes',
-                  'ratingValue 1-4 mapeado desde el veredicto de la API',
-                  'author y datePublished automáticos para cada revisión',
-                  'Ideal para portales de noticias, blogs y reportes verificados',
+                  'La salida depende del endpoint y del resultado',
+                  'Validá el esquema antes de incorporarlo a tu página',
+                  'Los buscadores determinan cómo mostrar el contenido',
+                  'El formato no certifica la veracidad de una afirmación',
                 ].map((item) => (
                   <li key={item} className="flex items-start gap-3 text-zinc-200 text-sm">
-                    <CheckCircle2 className="w-4 h-4 text-emerald-400 mt-0.5 shrink-0" />
+                    <CheckCircle2 className="w-4 h-4 text-lime-400 mt-0.5 shrink-0" />
                     {item}
                   </li>
                 ))}
               </ul>
             </div>
             <div>
-              <span className="inline-block px-4 py-1.5 rounded-full text-xs font-semibold uppercase tracking-widest text-cyan-300 bg-emerald-500/10 border border-emerald-500/20 mb-4">
+              <span className="inline-block px-4 py-1.5 rounded-full text-xs font-semibold uppercase tracking-widest text-lime-300 bg-[#e8451e]/10 border border-lime-500/20 mb-4">
                 Alcance y límites
               </span>
               <h2 className="text-3xl sm:text-4xl font-bold tracking-tight">
@@ -1383,12 +1380,13 @@ export default function FactCheckLanding() {
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
           <h2 className="text-3xl font-bold mb-4">Dejá de publicar datos sin verificar</h2>
           <p className="text-xl text-white/85 mb-8 font-light">
-            Probá la demo gratis, integrá la API en minutos y sumá ClaimReview a tu SEO.
+            Probá la herramienta y revisá la documentación, las fuentes y los límites antes de
+            integrarla.
           </p>
           <div className="flex flex-col sm:flex-row gap-4 justify-center">
             <a
               href="#demo"
-              className="inline-flex items-center justify-center gap-2 bg-emerald-500 text-zinc-950 px-8 py-4 rounded-lg font-semibold hover:bg-emerald-400 transition-colors"
+              className="inline-flex items-center justify-center gap-2 bg-[#e8451e] text-zinc-950 px-8 py-4 rounded-lg font-semibold hover:bg-lime-400 transition-colors"
             >
               Probar gratis
             </a>
@@ -1408,14 +1406,14 @@ export default function FactCheckLanding() {
           <p className="mt-3 text-sm leading-relaxed text-zinc-500">
             El fact-checking asistido por IA es una herramienta de apoyo: puede equivocarse, omitir
             contexto o quedar desactualizado. No reemplaza verificación humana, criterio editorial
-            ni asesoramiento profesional (legal, médico, financiero). Toda afirmación marcada como
-            verificada incluye fuentes y fecha de verificación para que puedas auditarla. Al usar el
-            servicio aceptás los{' '}
-            <Link href="/legal/terms-of-service" className="text-emerald-400 hover:underline">
+            ni asesoramiento profesional (legal, médico, financiero). Algunos resultados pueden
+            incluir referencias y fechas; revisá cada resultado y su fuente original antes de usarlo
+            o publicarlo. Al usar el servicio aceptás los{' '}
+            <Link href="/legal/terms-of-service" className="text-lime-400 hover:underline">
               términos de servicio
             </Link>{' '}
             y el{' '}
-            <Link href="/legal/risk-disclosure" className="text-emerald-400 hover:underline">
+            <Link href="/legal/risk-disclosure" className="text-lime-400 hover:underline">
               descargo de riesgos
             </Link>
             .

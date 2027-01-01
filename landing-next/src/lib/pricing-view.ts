@@ -162,9 +162,8 @@ function familyPlans(currency: CurrencyCode): PricingPlanCard[] {
       description: 'Para probar el bienestar digital en un dispositivo.',
       features: [
         '1 dispositivo',
-        'Descanso nocturno automático',
-        'Reporte semanal de hábitos',
-        '100% privado: tus datos quedan en tu dispositivo',
+        'Precio mensual de USD 0',
+        'Funciones y tratamiento de datos según módulo',
       ],
       cta: 'Empezar gratis',
       ctaHref: '/signup',
@@ -176,10 +175,9 @@ function familyPlans(currency: CurrencyCode): PricingPlanCard[] {
       description: 'Bienestar digital esencial para el hogar.',
       features: [
         'Hasta 10 dispositivos',
-        'Límites de tiempo y horarios flexibles',
-        `Prueba de ${FAMILY_PRICING.basic.trialDays} días`,
-        'Reporte semanal de hábitos',
-        'Pago con Mercado Pago o tarjeta',
+        `Prueba de hasta ${FAMILY_PRICING.basic.trialDays} días, sujeta a elegibilidad`,
+        'Opciones de facturación mensual y anual',
+        'Condiciones del plan en el checkout',
       ],
       cta: 'Elegir plan Básico',
       ctaHref: '/signup?plan=family-basic',
@@ -193,10 +191,9 @@ function familyPlans(currency: CurrencyCode): PricingPlanCard[] {
       description: 'La experiencia completa para familias y profesionales.',
       features: [
         'Hasta 20 dispositivos',
-        'Límites inteligentes que aprenden tus rutinas',
-        'Bloques de concentración personalizables',
-        `Prueba de ${FAMILY_PRICING.premium.trialDays} días`,
-        'Soporte prioritario',
+        `Prueba de hasta ${FAMILY_PRICING.premium.trialDays} días, sujeta a elegibilidad`,
+        'Opciones de facturación mensual y anual',
+        'Condiciones del plan en el checkout',
       ],
       cta: 'Elegir Premium',
       ctaHref: '/signup?plan=family-premium',
@@ -216,7 +213,7 @@ function familyPlans(currency: CurrencyCode): PricingPlanCard[] {
       typeof d.plan.maxDevices === 'number' &&
       d.plan.maxDevices > 0 &&
       d.plan.monthlyUSD > 0
-        ? `≈ $${(d.plan.monthlyUSD / d.plan.maxDevices).toFixed(2)} por dispositivo/mes`
+        ? `≈ $${(d.plan.monthlyUSD / d.plan.maxDevices).toFixed(2)} por dispositivo/mes al límite del plan`
         : undefined;
     return {
       id: d.id,

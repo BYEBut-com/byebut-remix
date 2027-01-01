@@ -54,8 +54,9 @@ export function PricingEditorialV2({ segment = null }: PricingEditorialV2Props) 
             Planes pensados para <em className="italic font-normal">empezar hoy.</em>
           </h2>
           <p className="mt-4 text-base sm:text-lg text-[#5C564D] leading-relaxed">
-            Sin costos ocultos ni contratos largos. Cambiá de audiencia para ver los planes de
-            personas, escuelas, equipos y ESG.
+            Los precios y alcances publicados salen de la tabla vigente. Cambiá de audiencia para
+            comparar planes de personas, escuelas, equipos y ESG; revisá las condiciones de cada
+            opción antes de contratar.
           </p>
         </div>
 
@@ -113,8 +114,9 @@ export function PricingEditorialV2({ segment = null }: PricingEditorialV2Props) 
                   ))}
                 </div>
                 <InfoHint label="¿Cómo funciona el ciclo anual?" title="Facturación flexible">
-                  Pagás una vez al año con el descuento mostrado. Podés cancelar la renovación en
-                  cualquier momento desde tu panel.
+                  El precio anual y el descuento se muestran para el plan seleccionado. Podés
+                  solicitar la cancelación desde tu panel; revisá las condiciones del plan para
+                  conocer la fecha efectiva y el acceso posterior.
                 </InfoHint>
               </div>
 
@@ -153,6 +155,33 @@ export function PricingEditorialV2({ segment = null }: PricingEditorialV2Props) 
           <OrganizationEditorialTables table={activeTable} />
         ) : (
           <EditorialPlanCards table={activeTable} cycle={cycle} />
+        )}
+
+        {audience === 'families' && (
+          <div className="mx-auto mt-10 max-w-4xl rounded-2xl border border-[#DDD6C8] bg-[#FAF8F4] p-6 text-sm leading-relaxed text-[#5C564D]">
+            <h3 className="font-semibold text-[#141210]">Alcance y condiciones</h3>
+            <p className="mt-2">
+              El agente de escritorio se ofrece para Windows. El registro de dispositivos usa
+              almacenamiento cloud por defecto; los modos local e híbrido y el flujo de datos
+              dependen del módulo y sus requisitos de consentimiento.
+            </p>
+            <p className="mt-2">
+              El catálogo de precios define límites de dispositivos, pero no publica una cuota
+              universal de almacenamiento, agentes o automatizaciones. Al cancelar, el estado pasa a
+              cancelado y los controles de acceso no lo consideran activo; no prometemos acceso
+              hasta el fin del período solo porque esa fecha quede registrada.
+            </p>
+            <p className="mt-2">
+              Los importes en UYU se muestran desde el catálogo local. Revisá el total y las
+              condiciones de facturación en el checkout antes de confirmar.
+            </p>
+            <Link
+              href="/privacy-center"
+              className="mt-3 inline-flex font-semibold text-[#9A3219] underline underline-offset-4"
+            >
+              Ver mapa de datos y privacidad
+            </Link>
+          </div>
         )}
 
         {activeTable?.footnote && (

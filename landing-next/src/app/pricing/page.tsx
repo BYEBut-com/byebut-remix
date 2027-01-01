@@ -138,11 +138,7 @@ function PlanCard({
       )}
     </>
   );
-  return href || onClick ? (
-    <div className={className}>{inner}</div>
-  ) : (
-    <div className={className}>{inner}</div>
-  );
+  return <div className={className}>{inner}</div>;
 }
 
 function SectionTitle({
@@ -237,18 +233,18 @@ export default function PricingPage() {
         {/* Hero */}
         <div className="text-center space-y-4">
           <p className="text-xs font-mono uppercase tracking-widest text-[var(--le-vermilion)]">
-            Planes y licencias reales · Mercado Pago
+            Planes publicados · condiciones por producto
           </p>
           <h1
             className="text-4xl sm:text-5xl font-bold tracking-tight text-[var(--le-ink)]"
             style={{ fontFamily: 'var(--le-font-editorial)' }}
           >
-            Precios claros. Ahorro que se nota.
+            Precios por producto y condiciones visibles.
           </h1>
           <p className="text-[var(--le-muted)] max-w-2xl mx-auto">
-            Cada plan se cobra por Mercado Pago — tarjeta de débito o crédito, y también podés pagar
-            con saldo de tu cuenta MP. Probá 7 días gratis, sin tarjeta. Y en los modelos por
-            resultado, pagás menos cuanto más ahorrás.
+            Las condiciones, los medios de pago y la elegibilidad para pruebas dependen del
+            producto. Los importes familiares en UYU se muestran desde el catálogo vigente; el
+            checkout informa el total antes de confirmar.
           </p>
         </div>
 
@@ -263,7 +259,7 @@ export default function PricingPage() {
           <SectionTitle
             icon={ShieldCheck}
             title="FactCheck API"
-            subtitle="Verificación factual soberana con fuentes oficiales. Ideal para medios, legaltech, fintech y GovTech."
+            subtitle="Planes para integrar la herramienta de verificación factual. Revisá cobertura, fuentes y límites en la documentación."
           />
           <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
             <PlanCard
@@ -415,7 +411,7 @@ export default function PricingPage() {
           <SectionTitle
             icon={Users}
             title="ByeBut Familia"
-            subtitle="Bienestar digital para tu casa: control de tiempo de pantalla, hijxs, footprint y más. 7 días de prueba gratis."
+            subtitle="Planes familiares con límites por cantidad de dispositivos. Las pruebas y funciones dependen de la elegibilidad y del plan."
           />
           <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
             <PlanCard
@@ -423,21 +419,25 @@ export default function PricingPage() {
               price="$0"
               period="mes"
               description="Para empezar"
-              features={['1 dispositivo', 'Funciones básicas', 'Sin tarjeta']}
-              cta="Crear cuenta"
+              features={[
+                '1 dispositivo',
+                'Precio mensual USD 0',
+                'Condiciones visibles en el producto',
+              ]}
+              cta="Ver plan gratuito"
               href="/signup"
             />
             <PlanCard
               name="Basic"
               price={`$${family.basic.monthlyUSD}`}
               period="mes"
-              description="La familia completa"
+              description="Hasta 10 dispositivos"
               features={[
                 `Hasta ${family.basic.maxDevices} dispositivos`,
-                '7 días de prueba gratis',
+                `Prueba de hasta ${family.basic.trialDays} días, sujeta a elegibilidad`,
                 `o $${family.basic.monthlyUYU} UYU/mes`,
               ]}
-              cta="Probar 7 días"
+              cta="Elegir Básico"
               href="/signup?plan=family-basic"
               highlight
             />
@@ -445,19 +445,25 @@ export default function PricingPage() {
               name="Premium"
               price={`$${family.premium.monthlyUSD}`}
               period="mes"
-              description="Todo desbloqueado"
+              description="Hasta 20 dispositivos"
               features={[
                 `Hasta ${family.premium.maxDevices} dispositivos`,
-                '7 días de prueba gratis',
+                `Prueba de hasta ${family.premium.trialDays} días, sujeta a elegibilidad`,
                 `o $${family.premium.monthlyUYU} UYU/mes`,
               ]}
-              cta="Probar 7 días"
+              cta="Elegir Premium"
               href="/signup?plan=family-premium"
             />
           </div>
           <p className="text-xs text-[var(--le-muted)] mt-3">
             Cobro en UYU por Mercado Pago — débito o crédito. Consultá las condiciones de
             facturación y descuentos vigentes en el dashboard.
+          </p>
+          <p className="text-xs text-[var(--le-muted)] mt-2">
+            El agente de escritorio se ofrece para Windows. El catálogo publica límites de
+            dispositivos, pero no una cuota universal de almacenamiento, agentes o automatizaciones.
+            Al cancelar, el estado queda como cancelado y los controles de acceso no lo consideran
+            activo; no se promete acceso hasta el fin del período registrado.
           </p>
         </section>
 

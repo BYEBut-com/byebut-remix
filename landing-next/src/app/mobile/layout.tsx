@@ -3,8 +3,12 @@ import { redirect } from 'next/navigation';
 import type { Viewport } from 'next';
 
 export const metadata = {
-  title: 'ByeBut',
-  description: 'Bienestar digital inteligente: control parental, enfoque y sostenibilidad',
+  title: 'Área móvil de ByeBut',
+  description: 'Superficie móvil autenticada para funciones disponibles según cuenta y módulo.',
+  robots: {
+    index: false,
+    follow: false,
+  },
 };
 
 export const viewport: Viewport = {

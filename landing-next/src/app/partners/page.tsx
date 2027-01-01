@@ -1,11 +1,11 @@
 /**
- * ByeBut Partner Portal
- * Dashboard for B2B partners to manage their white-label integration
+ * Public information page for the partner program.
  */
 
 'use client';
 
 import { useState } from 'react';
+import Link from 'next/link';
 import { Header } from '@/components/sections/Header';
 
 interface ApiKey {
@@ -41,7 +41,7 @@ export default function PartnersPage() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex justify-between items-center h-16">
             <div className="flex items-center">
-              <h1 className="text-2xl font-bold text-zinc-100">Portal de Partners</h1>
+              <h1 className="text-2xl font-bold text-zinc-100">Programa de partners</h1>
             </div>
             <div className="flex items-center space-x-4">
               <span className="text-sm text-zinc-400">
@@ -55,15 +55,29 @@ export default function PartnersPage() {
         </div>
       </header>
 
+      <section
+        aria-label="Estado del portal"
+        className="mx-auto mt-6 max-w-7xl px-4 sm:px-6 lg:px-8"
+      >
+        <div className="rounded-lg border border-amber-700/50 bg-amber-950/30 p-4 text-sm text-amber-100">
+          Este portal es una vista preliminar y no está conectado a un servicio de partners. No se
+          pueden crear claves, guardar branding ni consultar analíticas desde acá.{' '}
+          <Link className="underline underline-offset-2" href="/contact?type=partner">
+            Consultá el programa
+          </Link>
+          .
+        </div>
+      </section>
+
       {/* Tabs */}
       <div className="bg-zinc-900 border-b border-zinc-800">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <nav className="flex space-x-8">
             {[
               { id: 'overview', label: 'Resumen' },
-              { id: 'api-keys', label: 'Claves API' },
-              { id: 'branding', label: 'Branding' },
-              { id: 'analytics', label: 'Analíticas' },
+              { id: 'api-keys', label: 'API (no disponible)' },
+              { id: 'branding', label: 'Branding (no disponible)' },
+              { id: 'analytics', label: 'Analíticas (no disponible)' },
             ].map((tab) => (
               <button
                 key={tab.id}
@@ -122,8 +136,8 @@ function OverviewTab({ organization }: { organization: Organization | null }) {
           </dl>
         ) : (
           <p className="text-sm text-zinc-400">
-            Todavía no hay una organización asociada a este portal. Contactanos para habilitar el
-            acceso de tu empresa como partner.
+            No hay una organización conectada a esta vista preliminar. Contactanos para consultar si
+            el programa se ajusta a tu caso.
           </p>
         )}
       </div>
@@ -190,9 +204,12 @@ function ApiKeysTab({ apiKeys }: { apiKeys: ApiKey[] }) {
 
       {apiKeys.length === 0 ? (
         <div className="bg-zinc-900 rounded-lg shadow p-10 text-center">
-          <p className="text-sm text-zinc-400">No hay claves API</p>
+          <p className="text-sm text-zinc-400">
+            La administración de claves no está disponible acá
+          </p>
           <p className="text-xs text-gray-400 mt-1">
-            Cuando tu organización tenga acceso habilitado, tus claves aparecerán acá.
+            Esta página no está conectada al servicio de partners y no puede mostrar ni crear
+            claves.
           </p>
         </div>
       ) : (
@@ -265,8 +282,8 @@ function BrandingTab() {
       <h2 className="text-lg font-medium text-zinc-100">Branding white-label</h2>
       <div className="bg-amber-50 border border-amber-200 rounded-lg p-4">
         <p className="text-sm text-amber-800">
-          La personalización de marca estará disponible próximamente. El formulario se muestra como
-          vista previa y todavía no guarda cambios.
+          La personalización de marca no está disponible en esta vista. El formulario es una
+          referencia visual y no guarda cambios.
         </p>
       </div>
 
@@ -379,10 +396,9 @@ function AnalyticsTab() {
       <h2 className="text-lg font-medium text-zinc-100">Analíticas</h2>
 
       <div className="bg-zinc-900 rounded-lg shadow p-10 text-center">
-        <p className="text-sm text-zinc-400">Métricas de partners disponibles próximamente</p>
+        <p className="text-sm text-zinc-400">Las analíticas de partners no están disponibles acá</p>
         <p className="text-xs text-gray-400 mt-1">
-          Cuando el servicio de analíticas esté habilitado vas a ver acá el uso de API, la actividad
-          de dispositivos y los endpoints más llamados.
+          Esta página no consulta datos de uso, actividad de dispositivos ni llamadas a endpoints.
         </p>
       </div>
     </div>

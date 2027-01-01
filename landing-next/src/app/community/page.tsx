@@ -212,12 +212,12 @@ export default function CommunityPage() {
   const community = SEGMENT_COMMUNITY[segment];
 
   return (
-    <main className="public-page min-h-screen bg-[#F7F8F7]">
+    <main className="public-page min-h-screen bg-[#09090b] text-white">
       <Header />
 
       <div className="max-w-4xl mx-auto px-5 py-20">
         <div className="mb-8">
-          <Link href="/" className="text-[#1A5F1A] hover:underline text-sm">
+          <Link href="/" className="text-lime-400 hover:underline text-sm">
             ← Volver al inicio
           </Link>
         </div>
@@ -244,8 +244,8 @@ export default function CommunityPage() {
               onClick={() => setSegment(seg)}
               className={`px-4 py-2 rounded-full text-sm font-medium transition-all ${
                 segment === seg
-                  ? 'bg-black text-white shadow-lg'
-                  : 'bg-zinc-900 text-[#4B5563] border border-[#E2E8F0] hover:border-[#09090b]'
+                  ? 'bg-lime-500 text-white shadow-lg'
+                  : 'bg-zinc-900 text-zinc-400 border border-zinc-800 hover:border-lime-500/50'
               }`}
             >
               {seg === 'families' && '👨‍👩‍👧‍👦 Familias'}
@@ -263,13 +263,13 @@ export default function CommunityPage() {
           ))}
         </div>
 
-        <h1 className="text-4xl font-bold text-[#09090b] mb-6">{community.title}</h1>
+        <h1 className="text-4xl font-bold text-white mb-6">{community.title}</h1>
 
-        <p className="text-xl text-[#4B5563] mb-8">{community.description}</p>
+        <p className="text-xl text-zinc-300 mb-8">{community.description}</p>
 
-        <div className="bg-zinc-900 rounded-2xl p-8 border border-[#E2E8F0] mb-8">
-          <h2 className="text-2xl font-bold text-[#09090b] mb-4">🚧 Comunidad en Desarrollo</h2>
-          <p className="text-[#6B7280] mb-6">
+        <div className="bg-zinc-900 rounded-2xl p-8 border border-zinc-800 mb-8">
+          <h2 className="text-2xl font-bold text-white mb-4">🚧 Comunidad en Desarrollo</h2>
+          <p className="text-zinc-400 mb-6">
             Estamos construyendo una comunidad donde{' '}
             {segment === 'families'
               ? 'las familias'
@@ -279,10 +279,10 @@ export default function CommunityPage() {
             puedan:
           </p>
 
-          <ul className="space-y-3 text-[#4B5563] mb-6">
+          <ul className="space-y-3 text-zinc-300 mb-6">
             {community.features.map((feature, idx) => (
               <li key={idx} className="flex items-start gap-3">
-                <span className="text-[#10B981] mt-1">✓</span>
+                <span className="text-lime-400 mt-1">✓</span>
                 <span>{feature}</span>
               </li>
             ))}
@@ -296,7 +296,7 @@ export default function CommunityPage() {
                 <Link
                   key={idx}
                   href={action.href}
-                  className="block text-emerald-400 hover:underline text-sm"
+                  className="block text-lime-400 hover:underline text-sm"
                 >
                   → {action.label}
                 </Link>

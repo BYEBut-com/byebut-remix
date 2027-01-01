@@ -195,13 +195,13 @@ function CbamDemo() {
   }
 
   const selectCls =
-    'w-full rounded-lg border border-white/15 bg-black/40 px-3 py-2 text-sm text-white focus:border-emerald-500/60 focus:outline-none';
+    'w-full rounded-lg border border-white/15 bg-black/40 px-3 py-2 text-sm text-white focus:border-lime-500/60 focus:outline-none';
 
   return (
     <Card className="bg-white/5 border-white/10 overflow-hidden">
       <CardHeader>
         <CardTitle className="flex items-center gap-2 text-lg">
-          <Leaf className="w-5 h-5 text-emerald-400" /> Calculadora CBAM — ¿cuánto te cuesta el
+          <Leaf className="w-5 h-5 text-lime-400" /> Calculadora CBAM — ¿cuánto te cuesta el
           carbono?
         </CardTitle>
         <CardDescription className="text-white/60">
@@ -249,7 +249,7 @@ function CbamDemo() {
         <div>
           <div className="flex justify-between text-xs mb-1">
             <span className="text-white/60">Energía limpia en tu proceso (%)</span>
-            <span className="text-emerald-300 font-mono font-semibold">{cleanPct}%</span>
+            <span className="text-lime-300 font-mono font-semibold">{cleanPct}%</span>
           </div>
           <input
             type="range"
@@ -258,7 +258,7 @@ function CbamDemo() {
             step={5}
             value={cleanPct}
             onChange={(e) => setCleanPct(Number(e.target.value))}
-            className="w-full accent-emerald-500"
+            className="w-full accent-lime-500"
           />
           <p className="text-[11px] text-white/40 mt-1">
             Cada punto de energía limpia reduce las emisiones embebidas — y el arancel que pagás.
@@ -268,7 +268,7 @@ function CbamDemo() {
         <Button
           onClick={runCalc}
           disabled={loading || !sector}
-          className="bg-emerald-500 hover:bg-emerald-600 text-white font-bold"
+          className="bg-lime-500 hover:bg-lime-600 text-white font-bold"
         >
           {loading ? 'Calculando…' : 'Calcular costo de carbono'}
         </Button>
@@ -276,8 +276,8 @@ function CbamDemo() {
         {error && <p className="text-sm text-red-400">{error}</p>}
 
         {result && (
-          <div className="rounded-lg border border-emerald-500/20 bg-emerald-500/5 p-5 space-y-4">
-            <p className="text-xs font-semibold text-emerald-300 uppercase tracking-wide">
+          <div className="rounded-lg border border-lime-500/20 bg-lime-500/5 p-5 space-y-4">
+            <p className="text-xs font-semibold text-lime-300 uppercase tracking-wide">
               {result.sector_label} — {fmtNum(result.quantity)} {result.quantity_unit}/año
               exportados a la UE
             </p>
@@ -321,7 +321,7 @@ function CbamDemo() {
         <p className="text-xs text-white/40">
           Calculadora limitada a 30 consultas por hora. El producto completo mide tu huella real con
           factores trazables —{' '}
-          <Link href="/signup?type=enterprise" className="text-emerald-400 hover:underline">
+          <Link href="/signup?type=enterprise" className="text-lime-400 hover:underline">
             creá tu cuenta
           </Link>
           .
@@ -333,20 +333,20 @@ function CbamDemo() {
 
 export default function CarbonLanding() {
   return (
-    <div className="min-h-screen bg-[#09090b] text-white">
-      <HeaderSegmentedTheme />
+    <main className="public-page antialiased bg-[#09090b] min-h-screen text-white">
+      <HeaderSegmentedTheme segment="esg" />
 
       {/* Hero */}
       <section className={`relative overflow-hidden ${SPACING.section}`}>
         <div className={`absolute inset-0 opacity-30 bg-zinc-900 ${GRADIENTS.esg.hero}`} />
         <div className="relative z-10 max-w-5xl mx-auto px-6 text-center">
-          <Badge className="mb-6 bg-emerald-500/10 text-emerald-300 border-emerald-500/30">
+          <Badge className="mb-6 bg-lime-500/10 text-lime-300 border-lime-500/30">
             Carbon API · B2B
           </Badge>
           <h1 className="text-4xl sm:text-6xl font-bold tracking-tight leading-[1.05]">
             Tu huella de carbono,
             <br />
-            <span className="text-emerald-400">por API y con evidencia</span>
+            <span className="text-lime-400">por API y con evidencia</span>
           </h1>
           <p className="mt-6 text-lg sm:text-xl text-white/75 max-w-3xl mx-auto font-light">
             Inventario Scope 1/2/3 por organización, reportes ESRS E1 listos para CSRD y
@@ -354,20 +354,17 @@ export default function CarbonLanding() {
           </p>
           <div className="mt-10 flex flex-wrap justify-center gap-4">
             <a href="#cbam-demo">
-              <Button
-                size="lg"
-                className="bg-emerald-500 hover:bg-emerald-600 text-black font-bold"
-              >
+              <Button size="lg" className="bg-lime-500 hover:bg-lime-600 text-black font-bold">
                 <Leaf className="w-5 h-5 mr-2" /> Simular huella / CBAM
               </Button>
             </a>
-            <Link href="/developers">
+            <Link href="/apis">
               <Button
                 size="lg"
                 variant="outline"
-                className="border-emerald-400/40 text-emerald-200 hover:bg-emerald-500/10"
+                className="border-lime-400/40 text-lime-200 hover:bg-lime-500/10"
               >
-                <Code2 className="w-5 h-5 mr-2" /> Ver documentación API
+                <Code2 className="w-5 h-5 mr-2" /> Ver APIs
               </Button>
             </Link>
             <Link href="/signup?type=enterprise">
@@ -376,7 +373,7 @@ export default function CarbonLanding() {
                 variant="outline"
                 className="border-white/20 text-white hover:bg-white/10"
               >
-                Crear cuenta <ArrowRight className="w-5 h-5 ml-2" />
+                Empezar gratis <ArrowRight className="w-5 h-5 ml-2" />
               </Button>
             </Link>
           </div>
@@ -387,7 +384,7 @@ export default function CarbonLanding() {
       <section className={`relative py-20 bg-[#09090b] ${SPACING.section}`}>
         <div className="max-w-7xl mx-auto px-6">
           <div className="max-w-3xl mb-14">
-            <span className="inline-block px-4 py-1.5 rounded-full text-xs font-semibold uppercase tracking-widest text-emerald-300 bg-emerald-500/10 border border-emerald-500/20 mb-4">
+            <span className="inline-block px-4 py-1.5 rounded-full text-xs font-semibold uppercase tracking-widest text-lime-300 bg-lime-500/10 border border-lime-500/20 mb-4">
               Plataforma de medición
             </span>
             <h2 className="text-3xl sm:text-5xl font-bold tracking-tight uppercase leading-[1.1]">
@@ -402,7 +399,7 @@ export default function CarbonLanding() {
             {FEATURES.map((f) => (
               <Card key={f.title} className="bg-white/5 border-white/10">
                 <CardHeader>
-                  <f.icon className="w-8 h-8 text-emerald-400 mb-3" />
+                  <f.icon className="w-8 h-8 text-lime-400 mb-3" />
                   <CardTitle className="text-lg">{f.title}</CardTitle>
                 </CardHeader>
                 <CardContent>
@@ -420,7 +417,7 @@ export default function CarbonLanding() {
       <section id="cbam-demo" className={`py-20 ${SPACING.section}`}>
         <div className="max-w-4xl mx-auto px-6">
           <div className="text-center mb-10">
-            <span className="inline-block px-4 py-1.5 rounded-full text-xs font-semibold uppercase tracking-widest text-emerald-300 bg-emerald-500/10 border border-emerald-500/20 mb-4">
+            <span className="inline-block px-4 py-1.5 rounded-full text-xs font-semibold uppercase tracking-widest text-lime-300 bg-lime-500/10 border border-lime-500/20 mb-4">
               El costo de exportar a Europa
             </span>
             <h2 className="text-3xl sm:text-4xl font-bold tracking-tight">
@@ -433,16 +430,16 @@ export default function CarbonLanding() {
           </div>
           <div className="mb-6 grid sm:grid-cols-3 gap-3 text-xs">
             <div className="rounded-xl border border-white/10 bg-white/5 p-3 text-white/80">
-              <span className="text-emerald-400 font-semibold">1. Elegí sector y origen:</span>{' '}
-              definí el tipo de actividad o importación.
+              <span className="text-lime-400 font-semibold">1. Elegí sector y origen:</span> definí
+              el tipo de actividad o importación.
             </div>
             <div className="rounded-xl border border-white/10 bg-white/5 p-3 text-white/80">
-              <span className="text-emerald-400 font-semibold">2. Cargá volumen:</span> toneladas o
+              <span className="text-lime-400 font-semibold">2. Cargá volumen:</span> toneladas o
               consumo para aplicar factores trazables.
             </div>
             <div className="rounded-xl border border-white/10 bg-white/5 p-3 text-white/80">
-              <span className="text-emerald-400 font-semibold">3. Auditá el cálculo:</span>{' '}
-              intensidad, exposición CBAM y metodología.
+              <span className="text-lime-400 font-semibold">3. Auditá el cálculo:</span> intensidad,
+              exposición CBAM y metodología.
             </div>
           </div>
           <CbamDemo />
@@ -458,8 +455,8 @@ export default function CarbonLanding() {
           <div className="grid md:grid-cols-3 gap-8">
             {STEPS.map((s) => (
               <div key={s.n} className="text-center">
-                <div className="w-14 h-14 rounded-full bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center mx-auto mb-5">
-                  <span className="text-2xl font-bold text-emerald-400">{s.n}</span>
+                <div className="w-14 h-14 rounded-full bg-lime-500/10 border border-lime-500/30 flex items-center justify-center mx-auto mb-5">
+                  <span className="text-2xl font-bold text-lime-400">{s.n}</span>
                 </div>
                 <h3 className="text-xl font-bold mb-3">{s.title}</h3>
                 <p className="text-white/65 font-light leading-relaxed">{s.desc}</p>
@@ -481,7 +478,7 @@ export default function CarbonLanding() {
             </p>
           </div>
           <div className="rounded-xl border border-white/10 bg-black/60 p-6 overflow-x-auto">
-            <pre className="text-sm text-emerald-300 font-mono whitespace-pre">{CURL_EXAMPLE}</pre>
+            <pre className="text-sm text-lime-300 font-mono whitespace-pre">{CURL_EXAMPLE}</pre>
           </div>
           <div className="mt-8 grid sm:grid-cols-3 gap-4 text-center">
             {[
@@ -493,7 +490,7 @@ export default function CarbonLanding() {
                 key={i.text}
                 className="flex items-center justify-center gap-2 text-white/70 text-sm"
               >
-                <i.icon className="w-4 h-4 text-emerald-400" /> {i.text}
+                <i.icon className="w-4 h-4 text-lime-400" /> {i.text}
               </div>
             ))}
           </div>
@@ -503,9 +500,9 @@ export default function CarbonLanding() {
       {/* Planes */}
       <section className="py-20">
         <div className="max-w-3xl mx-auto px-6">
-          <Card className="bg-zinc-900 from-emerald-500/10 to-emerald-500/5 border-emerald-500/20">
+          <Card className="bg-zinc-900 from-lime-500/10 to-lime-500/5 border-lime-500/20">
             <CardHeader className="text-center">
-              <Badge className="mx-auto mb-3 bg-emerald-500/10 text-emerald-300 border-emerald-500/30 w-fit">
+              <Badge className="mx-auto mb-3 bg-lime-500/10 text-lime-300 border-lime-500/30 w-fit">
                 Carbon API
               </Badge>
               <CardTitle className="text-3xl">
@@ -520,27 +517,24 @@ export default function CarbonLanding() {
             <CardContent className="text-center space-y-4">
               <ul className="text-sm text-white/70 space-y-2 text-left max-w-md mx-auto">
                 <li className="flex gap-2">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-400 mt-0.5 shrink-0" /> Reporte
-                  Scope 1/2/3 con provenance
+                  <CheckCircle2 className="w-4 h-4 text-lime-400 mt-0.5 shrink-0" /> Reporte Scope
+                  1/2/3 con provenance
                 </li>
                 <li className="flex gap-2">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-400 mt-0.5 shrink-0" /> ESRS E1 /
+                  <CheckCircle2 className="w-4 h-4 text-lime-400 mt-0.5 shrink-0" /> ESRS E1 /
                   CSRD-ready
                 </li>
                 <li className="flex gap-2">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-400 mt-0.5 shrink-0" /> API keys con
+                  <CheckCircle2 className="w-4 h-4 text-lime-400 mt-0.5 shrink-0" /> API keys con
                   quota y contadores
                 </li>
                 <li className="flex gap-2">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-400 mt-0.5 shrink-0" /> Atestación
-                  con anclaje blockchain
+                  <CheckCircle2 className="w-4 h-4 text-lime-400 mt-0.5 shrink-0" /> Atestación con
+                  anclaje blockchain
                 </li>
               </ul>
-              <Link href="/developers">
-                <Button
-                  size="lg"
-                  className="bg-emerald-500 hover:bg-emerald-600 text-black font-bold"
-                >
+              <Link href="/enterprise">
+                <Button size="lg" className="bg-lime-500 hover:bg-lime-600 text-black font-bold">
                   <Building2 className="w-5 h-5 mr-2" /> Empezar con la API
                 </Button>
               </Link>
@@ -569,7 +563,7 @@ export default function CarbonLanding() {
       {/* CTA final */}
       <section className={`py-20 text-center ${SPACING.section}`}>
         <div className="max-w-3xl mx-auto px-6">
-          <Leaf className="w-12 h-12 text-emerald-400 mx-auto mb-6" />
+          <Leaf className="w-12 h-12 text-lime-400 mx-auto mb-6" />
           <h2 className="text-3xl sm:text-5xl font-bold tracking-tight">
             Reportá tu huella con evidencia.
           </h2>
@@ -577,11 +571,8 @@ export default function CarbonLanding() {
             CSRD llega para las empresas europeas. Llegá con datos trazables.
           </p>
           <div className="mt-8 flex flex-wrap justify-center gap-4">
-            <Link href="/developers">
-              <Button
-                size="lg"
-                className="bg-emerald-500 hover:bg-emerald-600 text-black font-bold"
-              >
+            <Link href="/enterprise">
+              <Button size="lg" className="bg-lime-500 hover:bg-lime-600 text-black font-bold">
                 Documentación API <ArrowRight className="w-5 h-5 ml-2" />
               </Button>
             </Link>
@@ -599,6 +590,6 @@ export default function CarbonLanding() {
       </section>
 
       <FooterPremium />
-    </div>
+    </main>
   );
 }

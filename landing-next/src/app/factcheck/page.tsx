@@ -1,37 +1,14 @@
 import type { Metadata } from 'next';
 import FactCheckLanding from './FactCheckLanding';
 import { serializeJsonLd } from '@/lib/structured-data';
+import { buildPageMetadata, getPublicBaseUrl } from '@/lib/metadata';
 
-export const metadata: Metadata = {
-  title: 'FACtCHEC | Verificación factual soberana por API — fuentes oficiales, no Google',
+export const metadata: Metadata = buildPageMetadata({
+  title: 'FactCheck | Verificación factual',
   description:
-    'API de verificación factual multi-país con fuentes oficiales nacionales frescas (INE, BCRA, BCB, FRED, Eurostat, World Bank). Veredictos supported/contradicted con evidencia y ClaimReview schema.org para SEO. Para medios, legaltech, fintech y GovTech.',
-  keywords: [
-    'verificación factual API',
-    'fact check automático',
-    'ClaimReview schema.org',
-    'fuentes oficiales estadísticas',
-    'verificación de datos Uruguay Argentina Brasil',
-    'factcheck soberano',
-    'gate de publicación contenido IA',
-  ],
-  openGraph: {
-    title: 'FACtCHEC | Verificación factual soberana por API',
-    description:
-      'Verificá cualquier dato en 3 segundos contra fuentes oficiales nacionales frescas. ~110 países, evidencia trazable y ClaimReview para SEO.',
-    url: 'https://byebut.com/factcheck',
-    type: 'website',
-    images: [
-      {
-        url: 'https://byebut.com/og-image.jpg',
-        width: 1200,
-        height: 630,
-        alt: 'ByeBut FACtCHEC — API de verificación factual',
-      },
-    ],
-  },
-  alternates: { canonical: 'https://byebut.com/factcheck' },
-};
+    'Herramienta web y API para analizar afirmaciones con la evidencia disponible. Revisá fuentes, límites y planes antes de integrar; los resultados no sustituyen una revisión editorial.',
+  path: '/factcheck',
+});
 
 export const dynamic = 'force-dynamic';
 
@@ -39,6 +16,8 @@ export const dynamic = 'force-dynamic';
  * JSON-LD: SoftwareApplication para que Google entienda el producto
  * y FAQPage para rich snippets en resultados de búsqueda.
  */
+const FACTCHECK_URL = `${getPublicBaseUrl()}/factcheck`;
+
 const SOFTWARE_JSON_LD = {
   '@context': 'https://schema.org',
   '@type': 'SoftwareApplication',
@@ -46,15 +25,8 @@ const SOFTWARE_JSON_LD = {
   applicationCategory: 'DeveloperApplication',
   operatingSystem: 'Web API',
   description:
-    'API de verificación factual soberana multi-país. Veredictos con evidencia de fuentes oficiales nacionales frescas y salida ClaimReview schema.org.',
-  offers: {
-    '@type': 'AggregateOffer',
-    lowPrice: '0',
-    highPrice: '299',
-    priceCurrency: 'USD',
-    offerCount: '4',
-  },
-  url: 'https://byebut.com/factcheck',
+    'Herramienta web y API para analizar afirmaciones con evidencia disponible; los resultados no sustituyen una revisión editorial.',
+  url: FACTCHECK_URL,
 };
 
 const FAQ_JSON_LD = {
@@ -66,7 +38,7 @@ const FAQ_JSON_LD = {
       name: '¿De dónde salen las fuentes de FACtCHEC?',
       acceptedAnswer: {
         '@type': 'Answer',
-        text: 'De fuentes oficiales nacionales frescas por país: INE Uruguay, BCRA Argentina, BCB Brasil, FRED y BLS de EE.UU., Eurostat para la UE y World Bank como capa global. No depende de Google.',
+        text: 'Las fuentes y la cobertura dependen de la consulta. Revisá la evidencia y las referencias disponibles en cada resultado y en la documentación de la API.',
       },
     },
     {
@@ -82,7 +54,7 @@ const FAQ_JSON_LD = {
       name: '¿Qué es el bloque ClaimReview?',
       acceptedAnswer: {
         '@type': 'Answer',
-        text: 'Un JSON-LD schema.org listo para embeber en el HTML de tu sitio. Permite que Google y otros motores muestren tus verificaciones como fact checks visibles en los resultados de búsqueda.',
+        text: 'Un formato estructurado para describir verificaciones. La publicación y visualización dependen de los datos incluidos y de las políticas de cada buscador.',
       },
     },
   ],

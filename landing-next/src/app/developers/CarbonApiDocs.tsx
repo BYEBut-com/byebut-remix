@@ -269,8 +269,8 @@ function MethodBadge({ method }: { method: string }) {
     <span
       className={`inline-block px-2 py-0.5 rounded text-[11px] font-mono font-bold ${
         isGet
-          ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30'
-          : 'bg-emerald-500/15 text-cyan-300 border border-emerald-500/30'
+          ? 'bg-lime-500/15 text-[#e8451e] border border-lime-500/30'
+          : 'bg-lime-500/15 text-cyan-300 border border-lime-500/30'
       }`}
     >
       {method}
@@ -280,7 +280,7 @@ function MethodBadge({ method }: { method: string }) {
 
 export default function CarbonApiDocs() {
   return (
-    <main className="public-page antialiased bg-[#09090b] min-h-screen text-white">
+    <main className="landing-editorial public-page antialiased relative min-h-screen">
       <HeaderSegmentedTheme segment="esg" />
 
       {/* ================= HERO ================= */}
@@ -291,7 +291,7 @@ export default function CarbonApiDocs() {
             API pública B2B — Carbon Accounting
           </Badge>
           <h1 className="text-4xl sm:text-5xl lg:text-6xl font-bold tracking-tight leading-[1.05]">
-            Carbon API: emisiones <span className="text-emerald-300">Scope 1/2/3</span>, por API
+            Carbon API: emisiones <span className="text-[#e8451e]">Scope 1/2/3</span>, por API
           </h1>
           <p className="mt-6 text-lg sm:text-xl text-white/85 max-w-3xl mx-auto font-light">
             Reporte de carbono agregado de tu organización con{' '}
@@ -318,14 +318,14 @@ export default function CarbonApiDocs() {
           </div>
           <div className="mt-12 flex flex-wrap items-center justify-center gap-x-8 gap-y-3 text-sm text-white/70">
             <span className="flex items-center gap-2">
-              <ShieldCheck className="w-4 h-4 text-emerald-300" /> API key por organización
+              <ShieldCheck className="w-4 h-4 text-[#e8451e]" /> API key por organización
               (aislamiento total)
             </span>
             <span className="flex items-center gap-2">
-              <FileJson className="w-4 h-4 text-emerald-300" /> JSON REST, sin SDK obligatorio
+              <FileJson className="w-4 h-4 text-[#e8451e]" /> JSON REST, sin SDK obligatorio
             </span>
             <span className="flex items-center gap-2">
-              <Globe2 className="w-4 h-4 text-emerald-300" /> Factores IEA / Ember por región
+              <Globe2 className="w-4 h-4 text-[#e8451e]" /> Factores IEA / Ember por región
             </span>
           </div>
         </div>
@@ -335,7 +335,7 @@ export default function CarbonApiDocs() {
       <section className={`${SPACING.section} bg-[#09090b]`}>
         <div className="w-full max-w-7xl mx-auto px-6 sm:px-8 lg:px-12">
           <div className="text-center mb-14">
-            <span className="inline-block px-4 py-1.5 rounded-full text-xs font-semibold uppercase tracking-widest text-emerald-300 bg-emerald-500/10 border border-emerald-500/20 mb-4">
+            <span className="inline-block px-4 py-1.5 rounded-full text-xs font-semibold uppercase tracking-widest text-[#e8451e] bg-lime-500/10 border border-lime-500/20 mb-4">
               Qué es la Carbon API
             </span>
             <h2 className="text-3xl sm:text-4xl font-bold tracking-tight">
@@ -351,8 +351,8 @@ export default function CarbonApiDocs() {
             {FEATURES.map((f) => (
               <Card key={f.title} className="bg-white/5 border-white/10">
                 <CardHeader>
-                  <div className="w-12 h-12 rounded-lg bg-emerald-500/15 border border-emerald-500/25 flex items-center justify-center mb-2">
-                    <f.icon className="w-6 h-6 text-emerald-300" />
+                  <div className="w-12 h-12 rounded-lg bg-lime-500/15 border border-lime-500/25 flex items-center justify-center mb-2">
+                    <f.icon className="w-6 h-6 text-[#e8451e]" />
                   </div>
                   <CardTitle className="text-white text-lg">{f.title}</CardTitle>
                 </CardHeader>
@@ -371,7 +371,7 @@ export default function CarbonApiDocs() {
       <section id="quickstart" className={`${SPACING.section} bg-[#09090b]`}>
         <div className="w-full max-w-7xl mx-auto px-6 sm:px-8 lg:px-12">
           <div className="text-center mb-14">
-            <span className="inline-block px-4 py-1.5 rounded-full text-xs font-semibold uppercase tracking-widest text-emerald-300 bg-emerald-500/10 border border-emerald-500/20 mb-4">
+            <span className="inline-block px-4 py-1.5 rounded-full text-xs font-semibold uppercase tracking-widest text-[#e8451e] bg-lime-500/10 border border-lime-500/20 mb-4">
               Quickstart
             </span>
             <h2 className="text-3xl sm:text-4xl font-bold tracking-tight">
@@ -379,7 +379,7 @@ export default function CarbonApiDocs() {
             </h2>
             <p className="mt-4 text-lg text-zinc-300 font-light max-w-3xl mx-auto">
               Base URL canónica:{' '}
-              <code className="text-emerald-300 font-mono text-base">{API_BASE}</code>. Existe un
+              <code className="text-[#e8451e] font-mono text-base">{API_BASE}</code>. Existe un
               alias legacy en{' '}
               <code className="text-zinc-400 font-mono text-base">/api/public/v1</code> que emite
               headers de deprecación: usá siempre la ruta versionada.
@@ -390,8 +390,8 @@ export default function CarbonApiDocs() {
             {QUICKSTART_STEPS.map((s) => (
               <Card key={s.title} className="bg-white/5 border-white/10">
                 <CardHeader>
-                  <div className="w-12 h-12 rounded-lg bg-emerald-500/15 border border-emerald-500/25 flex items-center justify-center mb-2">
-                    <s.icon className="w-6 h-6 text-emerald-300" />
+                  <div className="w-12 h-12 rounded-lg bg-lime-500/15 border border-lime-500/25 flex items-center justify-center mb-2">
+                    <s.icon className="w-6 h-6 text-[#e8451e]" />
                   </div>
                   <CardTitle className="text-white text-lg">{s.title}</CardTitle>
                 </CardHeader>
@@ -409,7 +409,7 @@ export default function CarbonApiDocs() {
               <h3 className="text-sm font-semibold uppercase tracking-widest text-zinc-400 mb-3">
                 Request
               </h3>
-              <pre className="bg-zinc-950 border border-white/10 rounded-lg p-4 text-xs text-emerald-200 overflow-x-auto">
+              <pre className="bg-zinc-950 border border-white/10 rounded-lg p-4 text-xs text-lime-200 overflow-x-auto">
                 {CURL_EXAMPLE}
               </pre>
             </div>
@@ -424,7 +424,7 @@ export default function CarbonApiDocs() {
           </div>
 
           <div className="mt-8">
-            <div className="rounded-lg border border-emerald-500/25 bg-emerald-500/10 p-4 flex gap-3">
+            <div className="rounded-lg border border-lime-500/25 bg-lime-500/10 p-4 flex gap-3">
               <AlertTriangle className="w-5 h-5 text-amber-300 shrink-0 mt-0.5" />
               <p className="text-sm text-amber-100/90 leading-relaxed">
                 <strong>Cómo leer la respuesta:</strong> los valores de ejemplo son ilustrativos. En
@@ -445,7 +445,7 @@ export default function CarbonApiDocs() {
       <section id="referencia" className={`${SPACING.section} bg-[#09090b]`}>
         <div className="w-full max-w-7xl mx-auto px-6 sm:px-8 lg:px-12">
           <div className="text-center mb-14">
-            <span className="inline-block px-4 py-1.5 rounded-full text-xs font-semibold uppercase tracking-widest text-emerald-300 bg-emerald-500/10 border border-emerald-500/20 mb-4">
+            <span className="inline-block px-4 py-1.5 rounded-full text-xs font-semibold uppercase tracking-widest text-[#e8451e] bg-lime-500/10 border border-lime-500/20 mb-4">
               Referencia de endpoints
             </span>
             <h2 className="text-3xl sm:text-4xl font-bold tracking-tight">
@@ -453,9 +453,9 @@ export default function CarbonApiDocs() {
             </h2>
             <p className="mt-4 text-lg text-zinc-300 font-light max-w-3xl mx-auto">
               Todos los paths son relativos a{' '}
-              <code className="font-mono text-emerald-300">{API_BASE}</code>. El catálogo en vivo
-              siempre está disponible en <code className="font-mono text-emerald-300">GET /</code>{' '}
-              sin autenticación.
+              <code className="font-mono text-[#e8451e]">{API_BASE}</code>. El catálogo en vivo
+              siempre está disponible en <code className="font-mono text-[#e8451e]">GET /</code> sin
+              autenticación.
             </p>
           </div>
 
@@ -478,7 +478,7 @@ export default function CarbonApiDocs() {
                     <td className="px-4 py-3">
                       <MethodBadge method={e.method} />
                     </td>
-                    <td className="px-4 py-3 font-mono text-emerald-200 whitespace-nowrap">
+                    <td className="px-4 py-3 font-mono text-lime-200 whitespace-nowrap">
                       {e.path}
                     </td>
                     <td className="px-4 py-3 text-zinc-400 whitespace-nowrap">{e.auth}</td>
@@ -493,7 +493,7 @@ export default function CarbonApiDocs() {
             <Card className="bg-white/5 border-white/10">
               <CardHeader>
                 <CardTitle className="text-white text-lg flex items-center gap-2">
-                  <FileJson className="w-5 h-5 text-emerald-300" />
+                  <FileJson className="w-5 h-5 text-[#e8451e]" />
                   Endpoints relacionados (auth de usuario)
                 </CardTitle>
               </CardHeader>
@@ -523,7 +523,7 @@ export default function CarbonApiDocs() {
             <Card className="bg-white/5 border-white/10">
               <CardHeader>
                 <CardTitle className="text-white text-lg flex items-center gap-2">
-                  <Lock className="w-5 h-5 text-emerald-300" />
+                  <Lock className="w-5 h-5 text-[#e8451e]" />
                   Aislamiento por organización
                 </CardTitle>
               </CardHeader>
@@ -546,7 +546,7 @@ export default function CarbonApiDocs() {
         <div className="w-full max-w-7xl mx-auto px-6 sm:px-8 lg:px-12">
           <div className="grid lg:grid-cols-2 gap-10">
             <div>
-              <span className="inline-block px-4 py-1.5 rounded-full text-xs font-semibold uppercase tracking-widest text-emerald-300 bg-emerald-500/10 border border-emerald-500/20 mb-4">
+              <span className="inline-block px-4 py-1.5 rounded-full text-xs font-semibold uppercase tracking-widest text-[#e8451e] bg-lime-500/10 border border-lime-500/20 mb-4">
                 Autenticación
               </span>
               <h2 className="text-3xl font-bold tracking-tight mb-6">
@@ -555,15 +555,15 @@ export default function CarbonApiDocs() {
               <div className="space-y-4 text-zinc-300 font-light leading-relaxed">
                 <p>
                   Enviá la clave en el header{' '}
-                  <code className="font-mono text-emerald-300">X-API-Key</code> (también se acepta{' '}
-                  <code className="font-mono text-emerald-300">Authorization: Bearer</code>). Las
-                  claves tienen formato <code className="font-mono text-emerald-300">bb_*</code> y
-                  se generan con 32 bytes aleatorios.
+                  <code className="font-mono text-[#e8451e]">X-API-Key</code> (también se acepta{' '}
+                  <code className="font-mono text-[#e8451e]">Authorization: Bearer</code>). Las
+                  claves tienen formato <code className="font-mono text-[#e8451e]">bb_*</code> y se
+                  generan con 32 bytes aleatorios.
                 </p>
                 <p>
                   <strong className="text-white">Emisión:</strong> desde el dashboard (panel de
                   emisiones → API keys) o con{' '}
-                  <code className="font-mono text-emerald-300">
+                  <code className="font-mono text-[#e8451e]">
                     POST /api/v1/carbon/org/:id/api-keys
                   </code>{' '}
                   siendo owner o admin de la organización. La clave cruda se muestra una sola vez al
@@ -573,14 +573,14 @@ export default function CarbonApiDocs() {
                   <strong className="text-white">Permisos:</strong> las keys creadas vía la API
                   pública son <strong>read-only</strong> por diseño (anti-escalación). Permisos
                   superiores se gestionan desde el panel autenticado. Para rotar una clave usá{' '}
-                  <code className="font-mono text-emerald-300">POST /api-keys/rotate</code>; para
+                  <code className="font-mono text-[#e8451e]">POST /api-keys/rotate</code>; para
                   revocarla, el dashboard.
                 </p>
               </div>
             </div>
 
             <div>
-              <span className="inline-block px-4 py-1.5 rounded-full text-xs font-semibold uppercase tracking-widest text-emerald-300 bg-emerald-500/10 border border-emerald-500/20 mb-4">
+              <span className="inline-block px-4 py-1.5 rounded-full text-xs font-semibold uppercase tracking-widest text-[#e8451e] bg-lime-500/10 border border-lime-500/20 mb-4">
                 Rate limiting y cuotas
               </span>
               <h2 className="text-3xl font-bold tracking-tight mb-6">
@@ -591,14 +591,14 @@ export default function CarbonApiDocs() {
                   El rate limiting es <strong className="text-white">por organización</strong>, no
                   por IP: un ERP legítimo no compite con el tráfico de otros tenants. Las respuestas
                   incluyen headers estándar{' '}
-                  <code className="font-mono text-emerald-300">RateLimit-*</code>.
+                  <code className="font-mono text-[#e8451e]">RateLimit-*</code>.
                 </p>
                 <p>
                   Además de la ventana por minuto, cada API key puede tener una{' '}
                   <strong className="text-white">cuota mensual configurable</strong>. Al superarla,
                   la API responde{' '}
-                  <code className="font-mono text-emerald-300">429 QUOTA_EXCEEDED</code> con{' '}
-                  <code className="font-mono text-emerald-300">Retry-After</code>.
+                  <code className="font-mono text-[#e8451e]">429 QUOTA_EXCEEDED</code> con{' '}
+                  <code className="font-mono text-[#e8451e]">Retry-After</code>.
                 </p>
                 <p>
                   <strong className="text-white">Recomendación de integración:</strong> cacheá el
@@ -647,7 +647,7 @@ export default function CarbonApiDocs() {
       <section className={`${SPACING.section} bg-[#09090b]`}>
         <div className="w-full max-w-7xl mx-auto px-6 sm:px-8 lg:px-12">
           <div className="text-center mb-14">
-            <span className="inline-block px-4 py-1.5 rounded-full text-xs font-semibold uppercase tracking-widest text-emerald-300 bg-emerald-500/10 border border-emerald-500/20 mb-4">
+            <span className="inline-block px-4 py-1.5 rounded-full text-xs font-semibold uppercase tracking-widest text-[#e8451e] bg-lime-500/10 border border-lime-500/20 mb-4">
               Casos de uso B2B
             </span>
             <h2 className="text-3xl sm:text-4xl font-bold tracking-tight">
@@ -662,8 +662,8 @@ export default function CarbonApiDocs() {
             {USE_CASES.map((u) => (
               <Card key={u.title} className="bg-white/5 border-white/10">
                 <CardHeader>
-                  <div className="w-12 h-12 rounded-lg bg-emerald-500/15 border border-emerald-500/25 flex items-center justify-center mb-2">
-                    <u.icon className="w-6 h-6 text-emerald-300" />
+                  <div className="w-12 h-12 rounded-lg bg-lime-500/15 border border-lime-500/25 flex items-center justify-center mb-2">
+                    <u.icon className="w-6 h-6 text-[#e8451e]" />
                   </div>
                   <CardTitle className="text-white text-lg">{u.title}</CardTitle>
                 </CardHeader>
@@ -690,8 +690,8 @@ export default function CarbonApiDocs() {
           </p>
           <div className="mt-8 flex flex-col sm:flex-row gap-4 justify-center">
             <Link href="/signup">
-              <Button size="lg" className="bg-emerald-500 hover:bg-emerald-600 text-white px-8">
-                Crear cuenta gratis
+              <Button size="lg" className="bg-lime-500 hover:bg-lime-600 text-white px-8">
+                Empezar gratis
                 <ArrowRight className="w-4 h-4 ml-2" />
               </Button>
             </Link>

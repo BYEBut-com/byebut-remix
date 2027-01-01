@@ -127,7 +127,7 @@ export default function VerticalLandingTemplate({
             <div className="flex flex-col sm:flex-row gap-4 justify-center">
               <Link
                 href={hero.ctaLink}
-                className="bg-emerald-500 text-zinc-950 px-8 py-4 rounded-lg font-semibold hover:bg-emerald-400 focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-emerald-300 transition-colors"
+                className="bg-lime-500 text-zinc-950 px-8 py-4 rounded-lg font-semibold hover:bg-lime-400 focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-lime-300 transition-colors"
               >
                 {hero.ctaText}
               </Link>
@@ -146,9 +146,9 @@ export default function VerticalLandingTemplate({
 
           <div className="grid md:grid-cols-3 gap-8">
             {problem.points.map((point, index) => (
-              <div key={index} className="bg-red-50 rounded-lg p-6">
-                <h3 className="text-xl font-semibold text-red-800 mb-3">{point.title}</h3>
-                <p className="text-gray-700">{point.description}</p>
+              <div key={index} className="bg-rose-500/10 border border-rose-500/20 rounded-lg p-6">
+                <h3 className="text-xl font-semibold text-rose-300 mb-3">{point.title}</h3>
+                <p className="text-zinc-300">{point.description}</p>
               </div>
             ))}
           </div>
@@ -210,7 +210,7 @@ export default function VerticalLandingTemplate({
             <div className="flex flex-col sm:flex-row gap-4 justify-center">
               <Link
                 href={ctaFinal.ctaLink}
-                className="inline-block bg-emerald-500 text-zinc-950 px-8 py-4 rounded-lg font-semibold hover:bg-emerald-400 transition-colors"
+                className="inline-block bg-lime-500 text-zinc-950 px-8 py-4 rounded-lg font-semibold hover:bg-lime-400 transition-colors"
               >
                 {ctaFinal.ctaText}
               </Link>

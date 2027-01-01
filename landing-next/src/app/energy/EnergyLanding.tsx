@@ -4,7 +4,6 @@ import {
   BadgeCheck,
   Building2,
   Car,
-  CheckCircle2,
   Cpu,
   Factory,
   Flame,
@@ -26,18 +25,18 @@ import { Badge } from '@/components/ui/badge';
 const PROBLEMS = [
   {
     icon: Tv,
-    title: 'Los eco-modes son gratis. Y por eso no sirven.',
-    desc: 'Samsung, LG y compañía regalan el ahorro de brillo como feature de marketing: sin telemetría exportable, sin deduplicación y sin un solo número verificable. No podés reportar lo que no medís.',
+    title: 'El consumo depende de cada dispositivo.',
+    desc: 'Para estimar un escenario hacen falta datos del dispositivo, su uso, una referencia de consumo y los supuestos aplicados.',
   },
   {
     icon: Building2,
-    title: 'Los BEMS miden edificios enteros, no dispositivos.',
-    desc: 'Los sistemas de gestión energética (BEMS) ven la factura del edificio. Son ciegos al motor, a la pantalla y al compresor: no podés atribuir el ahorro a ningún activo concreto.',
+    title: 'Una factura no describe cada activo.',
+    desc: 'Un análisis por dispositivo requiere telemetría compatible y una metodología declarada. La disponibilidad depende de la integración.',
   },
   {
     icon: Leaf,
-    title: 'Las plataformas de carbono estiman por spend, no miden.',
-    desc: 'Las APIs de huella de carbono convierten tu factura de luz en emisiones con un factor promedio. Sirven para reportar, no para ahorrar: nadie toca el dispositivo.',
+    title: 'Los factores de carbono son supuestos.',
+    desc: 'Los resultados cambian según el factor de emisión, la fuente y el alcance elegidos; una estimación no equivale a una medición independiente.',
   },
 ];
 
@@ -45,22 +44,22 @@ const VERBS = [
   {
     n: '01',
     title: 'Identidad',
-    desc: 'Pairing por código o QR → el dispositivo queda registrado con tipo, marca y configuración comercial. Cualquier cosa con o sin pantalla puede entrar al protocolo.',
+    desc: 'El registro depende del dispositivo, la integración y la configuración; la compatibilidad debe verificarse caso a caso.',
   },
   {
     n: '02',
     title: 'Telemetría',
-    desc: 'Cada sesión reporta duración, modo y potencia con una dedup_key idempotente: si el dispositivo reintenta, no cuenta dos veces. Nada se duplica, nada se infla.',
+    desc: 'La disponibilidad y calidad de datos de consumo dependen de la integración; esta página no afirma telemetría activa para cada dispositivo.',
   },
   {
     n: '03',
     title: 'Comandos',
-    desc: 'El protocolo también habla de vuelta: eco-dim, standby, curfew, límites de setpoint. Colas de comandos que funcionan incluso sin WebSocket.',
+    desc: 'Los comandos posibles dependen del dispositivo y del servicio conectado; no se garantiza control remoto universal ni operación offline.',
   },
   {
     n: '04',
     title: 'MRV',
-    desc: 'Cada kWh ahorrado se convierte en CO₂e con un emission_factor que declara fuente, región y metodología. El resultado es exportable a ESRS E1.',
+    desc: 'Los cálculos pueden estimar impacto a partir de factores declarados; no implican validación externa, certificación ni compatibilidad de reportes.',
   },
 ];
 
@@ -69,107 +68,107 @@ const VERTICALS = [
     icon: MonitorPlay,
     title: 'Pantallas y TVs comerciales',
     desc: 'Salas de entretenimiento, hoteles, DOOH, cartelería digital y signage.',
-    saving: '~306 kWh/año por pantalla (105W × 8h idle/día) — estimación de modelo',
+    saving: 'Caso a evaluar; no se publica aquí un ahorro general medido.',
   },
   {
     icon: Flame,
     title: 'Electrodomésticos térmicos',
     desc: 'Heladeras, aires acondicionados, calefones y calefacción eléctrica.',
-    saving: '40–375 kWh/año por unidad según tipo — estimación de modelo',
+    saving: 'Compatibilidad y datos deben confirmarse por modelo.',
   },
   {
     icon: Factory,
     title: 'Motores industriales',
     desc: 'Motores medianos y grandes vía gateways Modbus/BACnet/OPC-UA.',
-    saving: '~2,000–16,000 kWh/año por motor — estimación de modelo',
+    saving: 'La integración y metodología deben confirmarse por equipo.',
   },
   {
     icon: Cpu,
     title: 'Computación y GPU',
     desc: 'Workstations, PCs gaming y aceleradores de datacenter con atribución por componente.',
-    saving: '~225 kWh/año por PC · ~1,000 kWh/año por GPU — estimación',
+    saving: 'No se afirma una integración general ni ahorro medido.',
   },
   {
     icon: Car,
     title: 'EVs y baterías',
     desc: 'Telemetría de flotas, salud de packs BMS y, a futuro, respuesta a la red (V2G).',
-    saving: '~100 kWh/año por EV + ~20% más vida útil del pack — estimación',
+    saving: 'No se afirma disponibilidad general de integración.',
   },
   {
     icon: Lightbulb,
     title: 'Alumbrado público',
     desc: 'Luminarias LED con dimming por horario y reporte por punto de luz.',
-    saving: '~50 kWh/año por luminaria — estimación de modelo',
+    saving: 'Caso potencial sujeto a integración y datos disponibles.',
   },
   {
     icon: Network,
     title: 'Ciudad e IoT masivo',
     desc: 'Smart poles, sensores de tránsito, cargadores EV: dispositivos que despiertan, reportan y duermen.',
-    saving: 'Ahorro atribuido por dispositivo, no por factura municipal — estimación',
+    saving: 'Caso potencial; no implica compatibilidad o contrato disponible.',
   },
 ];
 
 const NUMBERS = [
   {
-    value: '~21B',
-    label: 'dispositivos IoT conectados hoy',
-    note: 'El parque que el protocolo puede alcanzar sin hardware nuevo.',
+    value: 'No publicado',
+    label: 'Ahorro medido en pilotos',
+    note: 'No se presentan resultados de pilotos verificados en esta página.',
   },
   {
-    value: '53%',
-    label: 'de la electricidad global pasa por sistemas motorizados',
-    note: 'Fuente: IEA EMSA9. Los motores son el mayor consumo individual.',
+    value: 'Pendiente',
+    label: 'Compatibilidad por dispositivo',
+    note: 'Debe confirmarse para el modelo, firmware e integración concretos.',
   },
   {
-    value: '250–300 TWh/año',
-    label: 'de ahorro plausible a escala de mercado servible',
-    note: 'Estimación de modelo con supuestos declarados — no es una promesa.',
+    value: 'A confirmar',
+    label: 'Precio empresarial universal',
+    note: 'No se publica una tarifa única para todos los dispositivos y proyectos.',
   },
   {
-    value: '120–140 Mt CO₂e/año',
-    label: 'de carbono evitado equivalente',
-    note: 'A factor de emisión global de 0.470 kg CO₂e/kWh.',
+    value: 'No validado',
+    label: 'Carbono evitado verificado',
+    note: 'Los cálculos dependen de factores declarados; no se publica una certificación externa.',
   },
 ];
 
 const STEPS = [
   {
     n: '1',
-    title: 'Simulador personalizado',
-    desc: 'Contanos cuántas pantallas o dispositivos tenés y en qué industria. El simulador de ROI calcula kWh, USD y CO₂ con tu tarifa real — y te genera un link compartible.',
+    title: 'Definí el escenario',
+    desc: 'Ingresá los parámetros requeridos por la calculadora. El resultado es una estimación basada en esos datos y supuestos.',
   },
   {
     n: '2',
-    title: 'Piloto de 30 días',
-    desc: 'Activamos el agente en una zona o flota acotada. Telemetría real desde el día uno: cada modo, cada sesión, cada kWh con dedup.',
+    title: 'Verificá compatibilidad',
+    desc: 'Confirmá por separado si el dispositivo, la integración y el entorno permiten recopilar datos o ejecutar acciones.',
   },
   {
     n: '3',
-    title: 'Contrato por dispositivo',
-    desc: 'Precio por pantalla o por activo (ancla comercial: USD 8–12.5/pantalla/mes en flotas de signage). Reporte MRV mensual con desglose por dispositivo y export ESRS E1.',
+    title: 'Acordá condiciones',
+    desc: 'Cualquier prueba, precio, medición o reporte requiere una propuesta explícita; no se promete un plazo o resultado universal.',
   },
 ];
 
-const FAQS = [
+export const ENERGY_FAQS = [
   {
     q: '¿Necesito hardware nuevo?',
-    a: 'No para pantallas: la PWA /tv corre en cualquier navegador de TV, signage o slot terminal. Para otros dispositivos se usa un smart plug (watts medidos), un gateway edge para industrial, o la librería BEDS en firmware OEM.',
+    a: 'Depende del dispositivo y de la integración. No asumimos compatibilidad con una PWA, gateway o fabricante sin validarlo.',
   },
   {
     q: '¿Sirve para marcas que no son Samsung o LG?',
-    a: 'Sí. BEDS-2026 es un protocolo abierto y multi-vendor: cualquier fabricante, CMS player o integrador puede implementarlo. De hecho, la estrategia es que los CMS players lo adopten como capa de eficiencia para todas sus pantallas.',
+    a: 'La compatibilidad debe verificarse por dispositivo, firmware y servicio. Esta página no declara soporte multi-vendor general.',
   },
   {
     q: '¿Esto es un eco-mode más?',
-    a: 'No. Un eco-mode del fabricante es una feature cerrada que no exporta nada. BEDS es un protocolo: reporta telemetría deduplicada, recibe comandos y genera evidencia MRV exportable. El eco-dim es solo uno de los comandos posibles.',
+    a: 'La propuesta de BEDS describe funciones de datos y control; su disponibilidad requiere una integración verificada. Una estimación no prueba ahorro real.',
   },
   {
     q: '¿Cómo se verifica el ahorro?',
-    a: 'Cada sesión lleva dedup_key idempotente y su emission_factor con fuente, región y metodología declaradas. Los agregados admiten atestación criptográfica con anclaje blockchain (self-attestation, accredited:false). No es una certificación ISO 14064/14065 — la verificación por tercero es roadmap.',
+    a: 'La calculadora produce estimaciones a partir de los datos y factores seleccionados. Esta página no presenta mediciones de piloto ni certificaciones de terceros.',
   },
   {
     q: '¿Qué pasa con mis datos?',
-    a: 'La telemetría es mínima por diseño: watts, duración y modo por dispositivo. Los reportes se agregan por flota u organización y son exportables; no se venden datos crudos de tus dispositivos.',
+    a: 'El flujo de datos depende del módulo y la configuración. Revisá el Centro de transparencia y la política de privacidad antes de conectar dispositivos.',
   },
 ];
 
@@ -183,17 +182,17 @@ export default function EnergyLanding() {
         <div className="absolute inset-0 opacity-30 bg-zinc-900 from-emerald-900 via-teal-900 to-zinc-900" />
         <div className="relative z-10 max-w-5xl mx-auto px-6 text-center">
           <Badge className="mb-6 bg-emerald-500/10 text-emerald-300 border-emerald-500/30">
-            BEDS-2026 · ByeBut Energy Device Standard
+            BEDS-2026 · Herramientas de energía
           </Badge>
           <h1 className="text-4xl sm:text-6xl font-bold tracking-tight leading-[1.05]">
-            El eco-mode te dice que ahorraste.
+            Evaluá un escenario energético.
             <br />
-            <span className="text-emerald-400">BEDS te demuestra cuánto.</span>
+            <span className="text-emerald-400">Sin confundir estimación con medición.</span>
           </h1>
           <p className="mt-6 text-lg sm:text-xl text-white/75 max-w-3xl mx-auto font-light">
-            Protocolo abierto de eficiencia energética a nivel dispositivo: telemetría deduplicada,
-            comandos remotos y MRV con emission factors trazables. Con evidencia verificable, por
-            cada dispositivo.
+            La calculadora estima resultados según los datos y supuestos ingresados. La
+            disponibilidad de telemetría, comandos y reportes depende de la integración concreta y
+            debe confirmarse antes de contratar.
           </p>
           <div className="mt-10 flex flex-wrap justify-center gap-4">
             <Link href="/roi?industry=casino">
@@ -210,20 +209,19 @@ export default function EnergyLanding() {
                 variant="outline"
                 className="border-white/20 text-white hover:bg-white/10"
               >
-                Ver el agente en vivo <ArrowRight className="w-5 h-5 ml-2" />
+                Consultar el módulo de TV <ArrowRight className="w-5 h-5 ml-2" />
               </Button>
             </Link>
           </div>
           <p className="mt-6 text-xs text-white/40">
-            La calculadora usa supuestos de modelo declarados — es una estimación, no una promesa de
-            ahorro.
+            Los resultados de la calculadora son estimaciones, no mediciones ni promesas de ahorro.
           </p>
           <div className="mt-10 grid sm:grid-cols-4 gap-3 text-left max-w-4xl mx-auto">
             {[
-              { n: '1', t: 'Conectá dispositivo', d: 'PWA /tv o gateway edge' },
-              { n: '2', t: 'Medí consumo', d: 'Telemetría deduplicada' },
-              { n: '3', t: 'Aplicá eco-dim', d: 'Comandos remotos seguros' },
-              { n: '4', t: 'Exportá MRV', d: 'Evidencia verificable' },
+              { n: '1', t: 'Ingresá datos', d: 'Valores declarados' },
+              { n: '2', t: 'Calculá escenario', d: 'Factores seleccionados' },
+              { n: '3', t: 'Revisá límites', d: 'Compatibilidad por integrar' },
+              { n: '4', t: 'Consultá condiciones', d: 'Alcance por proyecto' },
             ].map((s) => (
               <div
                 key={s.n}
@@ -249,9 +247,8 @@ export default function EnergyLanding() {
               Nadie mide el dispositivo. Todos miden la factura.
             </h2>
             <p className="mt-4 text-white/70 text-lg font-light">
-              Hay ~21.000 millones de dispositivos IoT conectados y el 53% de la electricidad global
-              pasa por sistemas motorizados. Sin medición a nivel dispositivo, el ahorro energético
-              es una promesa de marketing.
+              Una evaluación responsable identifica los datos disponibles, la metodología y los
+              límites de cada integración antes de estimar resultados.
             </p>
           </div>
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -280,12 +277,11 @@ export default function EnergyLanding() {
               El estándar
             </span>
             <h2 className="text-3xl sm:text-5xl font-bold tracking-tight leading-[1.1]">
-              BEDS-2026: cuatro verbos, un protocolo abierto
+              BEDS-2026: funciones propuestas y límites
             </h2>
             <p className="mt-4 text-white/70 text-lg font-light">
-              ByeBut Energy Device Standard. Un contrato mínimo y abierto que cualquier dispositivo
-              puede implementar — con o sin pantalla — para reportar telemetría energética y recibir
-              comandos de eficiencia.
+              ByeBut Energy Device Standard. Esta página describe una propuesta técnica; no implica
+              que cualquier dispositivo sea compatible ni que todas las funciones estén desplegadas.
             </p>
           </div>
           <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-6">
@@ -300,9 +296,9 @@ export default function EnergyLanding() {
           <div className="mt-8 flex items-start gap-3 rounded-xl border border-emerald-500/20 bg-emerald-500/5 p-5 max-w-3xl">
             <ShieldCheck className="w-5 h-5 text-emerald-400 mt-0.5 shrink-0" />
             <p className="text-sm text-white/70 leading-relaxed">
-              <strong className="text-white">Protocolo abierto, multi-vendor.</strong> BEDS-2026 no
-              es un producto de una sola marca: es una especificación que cualquier fabricante, CMS
-              player o integrador puede implementar. La primera implementación viva es la PWA{' '}
+              <strong className="text-white">Disponibilidad por integración.</strong> No se afirma
+              soporte universal ni una implementación activa para cada dispositivo. La página del
+              módulo TV describe una superficie relacionada:{' '}
               <Link href="/tv" className="text-emerald-300 underline underline-offset-2">
                 /tv
               </Link>
@@ -323,8 +319,8 @@ export default function EnergyLanding() {
               El mismo protocolo, cualquier dispositivo
             </h2>
             <p className="mt-4 text-white/70 text-lg font-light">
-              La tabla maestra de ahorro por tipo de dispositivo, con los supuestos declarados.
-              Todos los números son estimaciones de modelo — el piloto los convierte en mediciones.
+              Casos que podrían evaluarse. Las tarjetas no confirman disponibilidad ni resultados
+              medidos para esos dispositivos.
             </p>
           </div>
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -351,10 +347,10 @@ export default function EnergyLanding() {
         <div className="max-w-7xl mx-auto px-6">
           <div className="max-w-3xl mb-14">
             <span className="inline-block px-4 py-1.5 rounded-full text-xs font-semibold uppercase tracking-widest text-emerald-300 bg-emerald-500/10 border border-emerald-500/20 mb-4">
-              Números honestos
+              Estado de evidencia
             </span>
             <h2 className="text-3xl sm:text-5xl font-bold tracking-tight leading-[1.1]">
-              Las cifras del modelo, con los supuestos a la vista
+              Qué no se presenta como resultado medido
             </h2>
           </div>
           <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-6">
@@ -368,12 +364,9 @@ export default function EnergyLanding() {
           </div>
           <div className="mt-8 grid sm:grid-cols-3 gap-4 max-w-4xl">
             {[
-              { k: 'USD 8–12.5', v: 'ancla de precio por pantalla/mes en flotas de signage' },
-              {
-                k: '< 6 meses',
-                v: 'payback estimado para salas de entretenimiento con tarifa típica',
-              },
-              { k: '30 días', v: 'piloto medido antes de cualquier contrato' },
+              { k: 'A confirmar', v: 'precio según alcance y condiciones del proyecto' },
+              { k: 'No publicado', v: 'plazo de prueba universal' },
+              { k: 'No garantizado', v: 'ahorro o plazo de retorno' },
             ].map((s) => (
               <div
                 key={s.k}
@@ -385,10 +378,8 @@ export default function EnergyLanding() {
             ))}
           </div>
           <p className="mt-6 text-xs text-white/40 max-w-3xl">
-            Disclaimer: todos los valores de esta sección son estimaciones de un modelo
-            económico-energético con supuestos declarados (factor de emisión 0.470 kg CO₂e/kWh
-            global, tarifas y penetraciones supuestas). No constituyen promesas de ahorro ni
-            resultados garantizados.
+            No se presentan cifras de ahorro, precios ni resultados de pilotos como hechos medidos.
+            Cualquier estimación depende de los datos, factores y condiciones del caso concreto.
           </p>
         </div>
       </section>
@@ -429,37 +420,24 @@ export default function EnergyLanding() {
           <Card className="bg-zinc-900 from-emerald-500/10 to-emerald-500/5 border-emerald-500/20">
             <CardHeader>
               <Badge className="mb-3 bg-emerald-500/10 text-emerald-300 border-emerald-500/30 w-fit">
-                Para partners
+                Programa de integraciones
               </Badge>
-              <CardTitle className="text-2xl sm:text-3xl">El marketing es bidireccional</CardTitle>
+              <CardTitle className="text-2xl sm:text-3xl">
+                Consultá el estado del programa
+              </CardTitle>
               <CardDescription className="text-white/70 text-base font-light">
-                Si tu empresa ya opera pantallas o flotas — salas de entretenimiento, hoteles, DOOH,
-                cartelería, flotas industriales — el ahorro verificado también es tu caso de éxito
-                publicable.
+                Esta página no anuncia acuerdos activos, casos de éxito, beneficios de marca ni
+                ahorros verificados. Consultanos para confirmar si existe una opción aplicable.
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
-              <ul className="text-sm text-white/70 space-y-2">
-                <li className="flex gap-2">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-400 mt-0.5 shrink-0" /> Badge{' '}
-                  <strong>“Powered by BEDS”</strong> para el sitio de tu empresa.
-                </li>
-                <li className="flex gap-2">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-400 mt-0.5 shrink-0" /> Co-branding
-                  del reporte ESG: “reporte de eficiencia auditado por ByeBut”.
-                </li>
-                <li className="flex gap-2">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-400 mt-0.5 shrink-0" /> Contenido
-                  conjunto: webinar o caso de éxito con tus números reales.
-                </li>
-              </ul>
               <Link href="/contact">
                 <Button
                   size="lg"
                   variant="outline"
                   className="border-emerald-500/40 text-emerald-300 hover:bg-emerald-500/10"
                 >
-                  <Handshake className="w-5 h-5 mr-2" /> Hablemos de partnership
+                  <Handshake className="w-5 h-5 mr-2" /> Consultar disponibilidad
                 </Button>
               </Link>
             </CardContent>
@@ -474,7 +452,7 @@ export default function EnergyLanding() {
             Preguntas frecuentes
           </h2>
           <div className="space-y-6">
-            {FAQS.map((f) => (
+            {ENERGY_FAQS.map((f) => (
               <div key={f.q} className="border-b border-white/10 pb-6">
                 <h3 className="text-lg font-bold mb-2">{f.q}</h3>
                 <p className="text-white/65 font-light leading-relaxed">{f.a}</p>
@@ -489,11 +467,11 @@ export default function EnergyLanding() {
         <div className="max-w-3xl mx-auto px-6">
           <Leaf className="w-12 h-12 text-emerald-400 mx-auto mb-6" />
           <h2 className="text-3xl sm:text-5xl font-bold tracking-tight">
-            Medí el ahorro antes de prometerlo.
+            Evaluá la compatibilidad antes de estimar resultados.
           </h2>
           <p className="mt-4 text-white/70 font-light">
-            Calculá tu escenario en 2 minutos, mirá el agente en vivo y decidí si el piloto de 30
-            días tiene sentido para tu operación.
+            Usá la calculadora como estimación inicial y consultá qué integraciones están
+            disponibles antes de planificar una prueba.
           </p>
           <div className="mt-8 flex flex-wrap justify-center gap-4">
             <Link href="/roi?industry=casino">
@@ -510,7 +488,7 @@ export default function EnergyLanding() {
                 variant="outline"
                 className="border-white/20 text-white hover:bg-white/10"
               >
-                Ver /tv en vivo
+                Consultar /tv
               </Button>
             </Link>
           </div>

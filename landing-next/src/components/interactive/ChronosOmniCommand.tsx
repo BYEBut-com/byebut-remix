@@ -230,6 +230,8 @@ export function ChronosOmniCommand() {
           <Sparkles className="h-4 w-4 shrink-0 text-[var(--chronos-accent)]" aria-hidden="true" />
           <input
             ref={inputRef}
+            id="chronos-omni-command-input"
+            name="q"
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}

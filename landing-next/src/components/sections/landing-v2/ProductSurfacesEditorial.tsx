@@ -1,9 +1,8 @@
 'use client';
 
 /**
- * ProductSurfacesEditorial — Recorrido estilo revista por las 3 superficies reales:
- * ByeBut Cloud, ByeBut Agent (Windows) y ByeBut CLI.
- * Mobile y @ByeBut van como nota discreta "En roadmap" sin inflar la página.
+ * ProductSurfacesEditorial — recorrido por las superficies web, de escritorio y CLI
+ * con límites visibles sobre disponibilidad y alcance.
  */
 
 import Image from 'next/image';
@@ -15,6 +14,7 @@ interface SurfaceItem {
   id: string;
   index: string;
   badge: string;
+  status: string;
   title: string;
   tagline: string;
   description: string;
@@ -33,66 +33,69 @@ const SURFACES: SurfaceItem[] = [
     id: 'cloud',
     index: 'A',
     badge: 'Web · API',
+    status: 'Alcance por módulo',
     title: 'ByeBut Cloud',
-    tagline: 'Tu centro de operaciones en el navegador',
+    tagline: 'Superficie web para los módulos de ByeBut',
     description:
-      'Dashboards por espacio de trabajo, herramientas de consulta y APIs listas para conectar. El alcance y el flujo de datos dependen de cada módulo y su configuración.',
+      'La disponibilidad de cada módulo y el tratamiento de datos dependen de su configuración. Revisá la ficha correspondiente antes de usarlo.',
     bullets: [
-      'Acceso directo desde cualquier navegador',
-      'Paneles ordenados por objetivo de uso',
-      'APIs de FactCheck, predicción y carbono',
+      'Revisá el alcance disponible en cada módulo',
+      'Consultá la documentación antes de integrar APIs',
+      'Verificá el flujo de datos en el Centro de transparencia',
     ],
-    cta: 'Crear cuenta gratis',
-    href: '/signup',
+    cta: 'Explorar las demos',
+    href: '/demo',
     image: '/images/landing-v2/showcase-cloud.jpg',
     imageAlt: 'Escritorio minimalista luminoso con laptop y taza terracota sobre pared crema',
-    hintTitle: 'También como App PWA',
+    hintTitle: 'Modalidad de datos',
     hintBody:
-      'Podés instalar ByeBut directo desde tu navegador (sin APK ni Play Store/App Store) en celular o compu.',
-    hintHref: '/mobile',
+      'El procesamiento y almacenamiento dependen del modo elegido y del módulo. Revisá el Centro de transparencia.',
+    hintHref: '/privacy-center',
   },
   {
     id: 'agent',
     index: 'B',
     badge: 'Windows',
+    status: 'Estado a confirmar',
     title: 'ByeBut Agent',
-    tagline: 'Liviano en segundo plano, claro en la bandeja',
+    tagline: 'Aplicación de escritorio para Windows',
     description:
-      'Un agente de escritorio para PC con Windows que reporta estado y aplica las reglas disponibles que configurás desde tu panel.',
+      'Antes de instalarlo, consultá el alcance, los permisos y las condiciones de uso publicados para esta aplicación.',
     bullets: [
-      'Instalador directo para Windows',
-      'Registro simple vinculado a tu cuenta',
-      'Respeto por las reglas visibles del espacio',
+      'Revisá los requisitos de instalación',
+      'Confirmá qué datos procesa y envía',
+      'Consultá la política de seguridad',
     ],
-    cta: 'Descargar para Windows',
-    href: '/api/download/agent/windows',
+    cta: 'Revisar seguridad y permisos',
+    href: '/security',
     image: '/images/landing-v2/showcase-agent.jpg',
     imageAlt: 'Rincón de estudio luminoso con monitor y lámpara bermellón en hogar moderno',
-    hintTitle: '¿Qué corre en tu PC?',
+    hintTitle: 'Antes de instalar',
     hintBody:
-      'Un proceso liviano de escritorio que podés pausar o desinstalar en cualquier momento desde Windows.',
+      'Revisá el alcance y las prácticas de seguridad antes de instalar software en tu equipo.',
     hintHref: '/security',
   },
   {
     id: 'cli',
     index: 'C',
     badge: 'Developers · Scripting',
+    status: 'Ver endpoints y límites',
     title: 'ByeBut CLI',
-    tagline: 'Operá todo desde tu terminal',
+    tagline: 'Interfaz de línea de comandos',
     description:
-      'Pensada para quienes automatizan: ejecutá tareas, verificá contratos y consumí salidas estructuradas en JSON dentro de tus scripts o pipelines.',
+      'La documentación pública describe integraciones disponibles. Verificá endpoints, límites y flujo de datos antes de integrarla.',
     bullets: [
-      'Salidas --json listas para scripting',
-      'Chequeos de salud y flujos reproducibles',
-      'Documentación pública para extender el sistema',
+      'Consultá la referencia de API y CLI',
+      'Verificá la disponibilidad de los servicios',
+      'Revisá los límites aplicables a tu integración',
     ],
     cta: 'Ver documentación',
     href: '/developers',
     image: '/images/landing-v2/showcase-cli.jpg',
     imageAlt: 'Detalle de teclas mecánicas negro mate con línea sutil lima editorial',
-    hintTitle: 'Pensada para automatizar',
+    hintTitle: 'Integraciones',
     hintBody:
-      'Si no programás, no la necesitás: con ByeBut Cloud o la App PWA ya tenés todo lo visual.',
+      'Antes de integrar, confirmá endpoints, límites y tratamiento de datos en la documentación.',
     hintHref: '/developers',
   },
 ];
@@ -103,11 +106,10 @@ export function ProductSurfacesEditorial() {
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="max-w-3xl mb-16">
           <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-[#5C564D] mb-3">
-            Superficies reales hoy
+            Superficies de ByeBut
           </p>
           <h2 className="font-editorial text-4xl sm:text-5xl lg:text-[3.5rem] font-medium tracking-[-0.03em] leading-[1.03] text-[#141210]">
-            En el navegador, en tu PC{' '}
-            <em className="italic font-normal text-[#E8451E]">o en la terminal.</em>
+            Web, escritorio <em className="italic font-normal text-[#E8451E]">y terminal.</em>
           </h2>
         </div>
 
@@ -129,6 +131,9 @@ export function ProductSurfacesEditorial() {
                       sizes="(max-width: 1024px) 100vw, 58vw"
                       className="object-cover le-img-zoom"
                     />
+                    <span className="absolute bottom-3 left-3 rounded-full bg-[#141210]/80 px-3 py-1 font-mono text-[10px] uppercase tracking-[0.12em] text-white">
+                      Imagen ilustrativa
+                    </span>
                   </div>
                 </div>
 
@@ -140,6 +145,9 @@ export function ProductSurfacesEditorial() {
                     </span>
                     <span className="rounded-full border border-[#C8BFB0] bg-[#FAF8F4] px-3 py-1 font-mono text-[10px] uppercase tracking-[0.14em] text-[#5C564D]">
                       {surface.badge}
+                    </span>
+                    <span className="rounded-full border border-[#C8BFB0] px-3 py-1 font-mono text-[10px] text-[#5C564D]">
+                      {surface.status}
                     </span>
                   </div>
 
@@ -183,14 +191,13 @@ export function ProductSurfacesEditorial() {
           })}
         </div>
 
-        {/* Nota discreta sobre roadmap (honesta, sin inflar cards falsas) */}
+        {/* La nota separa las superficies disponibles de las que siguen en desarrollo. */}
         <div className="mt-16 pt-8 border-t border-[#DDD6C8] flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-sm text-[#5C564D]">
           <p>
             <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-[#141210] font-semibold mr-2">
-              En roadmap:
+              En desarrollo:
             </span>
-            App móvil nativa y mensajería @ByeBut. Mientras tanto, el panel web funciona en el
-            navegador del teléfono y el bot de FactCheck corre por mensajería.
+            La app móvil nativa y la mensajería no se presentan como productos disponibles.
           </p>
           <Link
             href="/roadmap"
@@ -199,6 +206,23 @@ export function ProductSurfacesEditorial() {
             Ver roadmap
           </Link>
         </div>
+        <nav aria-label="Probar y verificar ByeBut" className="mt-6 flex flex-wrap gap-5 text-sm">
+          <Link href="/demo" className="font-semibold text-[#141210] underline underline-offset-4">
+            Explorar demos
+          </Link>
+          <Link
+            href="/status"
+            className="font-semibold text-[#141210] underline underline-offset-4"
+          >
+            Ver estado operativo
+          </Link>
+          <Link
+            href="/contact"
+            className="font-semibold text-[#141210] underline underline-offset-4"
+          >
+            Contactar para una demo
+          </Link>
+        </nav>
       </div>
     </section>
   );

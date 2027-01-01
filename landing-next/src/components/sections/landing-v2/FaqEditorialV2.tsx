@@ -8,10 +8,10 @@
 
 import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
-import { getLandingFaqs } from '@/lib/landing-faq';
+import { getLandingFaqs, groupLandingFaqs } from '@/lib/landing-faq';
 
 export function FaqEditorialV2({ content }: { content?: Record<string, unknown> }) {
-  const faqs = getLandingFaqs(content);
+  const groups = groupLandingFaqs(getLandingFaqs(content));
 
   return (
     <section
@@ -54,16 +54,29 @@ export function FaqEditorialV2({ content }: { content?: Record<string, unknown> 
           </div>
 
           {/* Columna derecha: acordeón nativo <details> */}
-          <div className="lg:col-span-7 le-faq-list border-t border-[#C8BFB0] divide-y divide-[#C8BFB0]">
-            {faqs.map((item, idx) => (
-              <details key={item.q} open={idx === 0} className="le-faq-item">
-                <summary className="le-faq-summary py-5 sm:py-6 text-left text-base sm:text-lg font-medium text-[#141210] hover:text-[#E8451E] transition-colors">
-                  <span>{item.q}</span>
-                </summary>
-                <div className="le-faq-content pb-6 pl-7 pr-4 text-sm sm:text-[15px] leading-relaxed text-[#5C564D]">
-                  <p>{item.a}</p>
+          <div className="lg:col-span-7 space-y-8">
+            {groups.map((group, groupIndex) => (
+              <section key={group.category} aria-label={group.category}>
+                <h3 className="mb-3 font-mono text-[11px] uppercase tracking-[0.18em] text-[#5C564D]">
+                  {group.category}
+                </h3>
+                <div className="le-faq-list border-t border-[#C8BFB0] divide-y divide-[#C8BFB0]">
+                  {group.faqs.map((item, index) => (
+                    <details
+                      key={item.q}
+                      open={groupIndex === 0 && index === 0}
+                      className="le-faq-item"
+                    >
+                      <summary className="le-faq-summary py-5 sm:py-6 text-left text-base sm:text-lg font-medium text-[#141210] hover:text-[#E8451E] transition-colors">
+                        <span>{item.q}</span>
+                      </summary>
+                      <div className="le-faq-content pb-6 pl-7 pr-4 text-sm sm:text-[15px] leading-relaxed text-[#5C564D]">
+                        <p>{item.a}</p>
+                      </div>
+                    </details>
+                  ))}
                 </div>
-              </details>
+              </section>
             ))}
           </div>
         </div>

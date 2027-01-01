@@ -8,7 +8,18 @@ import AnalyticsReports from '@/components/dashboard/dashboard/AnalyticsReports'
 import AIInsightsPanel from '@/components/dashboard/dashboard/AIInsightsPanel';
 
 export default function MonitoringPage() {
-  const { user, isAuthenticated } = useAuthStore();
+  const { user, isAuthenticated, loading } = useAuthStore();
+
+  // Mientras la sesión se hidrata desde Supabase, no mostrar "No autenticado"
+  // — el store arranca con isAuthenticated=false y InitAuthProvider lo
+  // completa async. Sin este gate había un flash de auth en cada entrada.
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-[#0B0F19]">
+        <p className="text-slate-400 text-sm">Verificando sesión…</p>
+      </div>
+    );
+  }
 
   if (!isAuthenticated) {
     return (

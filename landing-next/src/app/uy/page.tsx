@@ -133,7 +133,9 @@ export default function UruguayIndicatorsPage() {
             </div>
             <div>
               <div className="flex items-center space-x-2">
-                <span className="font-bold text-lg tracking-tight">Indicadores Uruguay</span>
+                <span className="font-bold text-lg tracking-tight">
+                  Indicadores económicos de Uruguay
+                </span>
                 <span className="text-xs px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 hidden sm:inline-block">
                   datosuruguay.com · CC-BY-4.0
                 </span>
@@ -141,7 +143,7 @@ export default function UruguayIndicatorsPage() {
               <p className="text-xs text-zinc-400">
                 {data?.generated_at
                   ? `Actualizado: ${new Date(data.generated_at).toLocaleString('es-UY')}`
-                  : 'Panel macroeconómico en tiempo real'}
+                  : 'Actualización sujeta a la fuente de datos'}
               </p>
             </div>
           </div>
@@ -171,6 +173,31 @@ export default function UruguayIndicatorsPage() {
 
       {/* Main Content */}
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+        <section className="rounded-2xl border border-emerald-500/20 bg-zinc-900/80 p-6 sm:p-8">
+          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-emerald-400">
+            ByeBut en Uruguay
+          </p>
+          <h1 className="mt-3 text-3xl font-bold tracking-tight text-zinc-100">
+            Planes locales e información pública
+          </h1>
+          <p className="mt-3 max-w-3xl text-sm leading-relaxed text-zinc-400">
+            Los planes familiares publicados muestran precios en UYU y su checkout se procesa por
+            Mercado Pago. Revisá precios, condiciones y medios disponibles antes de contratar. Para
+            consultas sobre alcance y disponibilidad, escribinos.
+          </p>
+          <div className="mt-5 flex flex-wrap gap-4 text-sm">
+            <Link href="/pricing" className="font-semibold text-emerald-400 hover:underline">
+              Ver planes y condiciones
+            </Link>
+            <Link href="/contact" className="font-semibold text-emerald-400 hover:underline">
+              Contactar
+            </Link>
+            <Link href="/privacy-center" className="font-semibold text-emerald-400 hover:underline">
+              Centro de transparencia
+            </Link>
+          </div>
+        </section>
+
         {/* Error Banners */}
         {error && (
           <div className="p-4 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-300 flex items-start space-x-3">

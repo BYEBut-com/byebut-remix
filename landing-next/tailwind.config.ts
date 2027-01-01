@@ -34,6 +34,21 @@ const config: Config = {
         'byebut-cta-light': COLORS.ctaLight,
         'byebut-cta-lighter': COLORS.ctaLighter,
 
+        // Editorial lime color (#b8f53c)
+        lime: {
+          DEFAULT: '#b8f53c',
+          50: '#f7fef2',
+          100: '#edfce3',
+          200: '#d4f9b8',
+          300: '#b8f53c',
+          400: '#9cd925',
+          500: '#7dbb0f',
+          600: '#5c8a0b',
+          700: '#446608',
+          800: '#354c06',
+          900: '#2a3c05',
+        },
+
         // Backward compatibility (shadcn/ui colors)
         border: 'hsl(var(--border))',
         input: 'hsl(var(--input))',
@@ -127,8 +142,8 @@ const config: Config = {
           '50%': { transform: 'translateY(-10px)' },
         },
         glow: {
-          '0%, 100%': { boxShadow: '0 0 20px rgba(16, 185, 129, 0.3)' },
-          '50%': { boxShadow: '0 0 40px rgba(16, 185, 129, 0.6)' },
+          '0%, 100%': { boxShadow: '0 0 20px rgba(184, 245, 60, 0.3)' },
+          '50%': { boxShadow: '0 0 40px rgba(184, 245, 60, 0.6)' },
         },
         shine: {
           '0%': { transform: 'translateX(-100%)' },

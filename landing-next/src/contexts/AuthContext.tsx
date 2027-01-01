@@ -1,18 +1,24 @@
 /**
- * Auth Context Provider
+ * Auth Context — adapter sobre el store Zustand (`useAuthStore`).
  *
- * Manages authentication state across the application.
- * Provides auth hooks for components to use.
+ * Fuente única de verdad: `auth-store.ts` (hidratado por InitAuthProvider,
+ * mutado por login/register/logout/MFA). Este provider NO mantiene estado
+ * propio — solo conserva la suscripción `onAuthStateChange` que:
+ *   1. refleja eventos de Supabase (SIGNED_IN, TOKEN_REFRESHED, SIGNED_OUT,
+ *      OAuth, refresh de token) en el store, y
+ *   2. sincroniza la cookie httpOnly `byebut_session` que leen los server
+ *      components (dashboard/layout, admin gates) vía /api/auth/session.
  *
- * Task: 1.8 Implement Supabase Auth integration
- * Spec: .kiro/specs/unified-platform-dashboard/design.md §6.2 API Authentication
+ * Antes este provider hidrataba la sesión en paralelo a InitAuthProvider
+ * (doble getSession/getUser + race entre dos fuentes de verdad). Ahora
+ * `useAuth()` lee directo del store — mismo objeto, una sola hidratación.
  */
 
 'use client';
 
-import React, { createContext, useContext, useEffect, useState } from 'react';
-import type { User, Session } from '@supabase/supabase-js';
-import { supabase, getCurrentUser, getCurrentSession, onAuthStateChange } from '@/lib/supabase';
+import React, { createContext, useContext, useEffect } from 'react';
+import type { Session, User } from '@supabase/supabase-js';
+import { onAuthStateChange } from '@/lib/supabase';
 import { useAuthStore } from './auth-store';
 
 async function syncSessionCookie(session: Session): Promise<void> {
@@ -40,14 +46,7 @@ export interface AuthContextType {
   session: Session | null;
   isLoading: boolean;
   isAuthenticated: boolean;
-  signIn: (email: string, password: string) => Promise<void>;
-  signUp: (email: string, password: string) => Promise<void>;
   signOut: () => Promise<void>;
-  resetPassword: (email: string) => Promise<void>;
-  updatePassword: (newPassword: string) => Promise<void>;
-  updateProfile: (data: Record<string, any>) => Promise<void>;
-  error: Error | null;
-  clearError: () => void;
 }
 
 // ============================================
@@ -65,40 +64,10 @@ export interface AuthProviderProps {
 }
 
 export function AuthProvider({ children }: AuthProviderProps) {
-  const [user, setUser] = useState<User | null>(null);
-  const [session, setSession] = useState<Session | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState<Error | null>(null);
-
-  // Initialize auth state on mount
-  useEffect(() => {
-    const initializeAuth = async () => {
-      try {
-        setIsLoading(true);
-        const [currentUser, currentSession] = await Promise.all([
-          getCurrentUser(),
-          getCurrentSession(),
-        ]);
-        const validSession =
-          currentUser && currentSession ? { ...currentSession, user: currentUser } : null;
-        setUser(validSession?.user ?? null);
-        setSession(validSession);
-        useAuthStore.getState().setSession(validSession);
-      } catch (err) {
-        setError(err instanceof Error ? err : new Error('Auth initialization failed'));
-      } finally {
-        setIsLoading(false);
-      }
-    };
-
-    initializeAuth();
-  }, []);
-
-  // Subscribe to auth state changes
+  // Suscripción viva: eventos de auth de Supabase → store + cookie de sesión.
+  // La hidratación inicial la hace InitAuthProvider (único hydrator).
   useEffect(() => {
     const unsubscribe = onAuthStateChange((event, newSession) => {
-      setSession(newSession);
-      setUser(newSession?.user || null);
       useAuthStore.getState().setSession(newSession);
 
       if (
@@ -114,160 +83,46 @@ export function AuthProvider({ children }: AuthProviderProps) {
     return () => unsubscribe();
   }, []);
 
-  // Auth methods
-  const signIn = async (email: string, password: string) => {
-    try {
-      setError(null);
-      if (!supabase) throw new Error('Supabase no está configurado');
-      const { data, error } = await supabase.auth.signInWithPassword({
-        email,
-        password,
-      });
-
-      if (error) throw error;
-
-      setUser(data.user);
-      setSession(data.session);
-    } catch (err) {
-      const authError = err instanceof Error ? err : new Error('Sign in failed');
-      setError(authError);
-      throw authError;
-    }
-  };
-
-  const signUp = async (email: string, password: string) => {
-    try {
-      setError(null);
-      if (!supabase) throw new Error('Supabase no está configurado');
-      const { data, error } = await supabase.auth.signUp({
-        email,
-        password,
-        options: {
-          emailRedirectTo: `${window.location.origin}/auth/callback`,
-          data: {
-            displayName: email.split('@')[0],
-            full_name: email.split('@')[0],
-            user_type: 'family',
-            country: 'UY',
-            onboarding_completed: false,
-          },
-        },
-      });
-
-      if (error) throw error;
-
-      setUser(data.user);
-      setSession(data.session);
-    } catch (err) {
-      const authError = err instanceof Error ? err : new Error('Sign up failed');
-      setError(authError);
-      throw authError;
-    }
-  };
-
-  const signOut = async () => {
-    try {
-      setError(null);
-      await useAuthStore.getState().logout();
-    } catch (err) {
-      const authError = err instanceof Error ? err : new Error('Sign out failed');
-      setError(authError);
-      throw authError;
-    }
-  };
-
-  const resetPassword = async (email: string) => {
-    try {
-      setError(null);
-      if (!supabase) throw new Error('Supabase no está configurado');
-      // Mismo destino que el route handler /api/auth/reset-password:
-      // /auth/callback detecta mode=recovery y redirige a /auth/reset-password.
-      const { error } = await supabase.auth.resetPasswordForEmail(email, {
-        redirectTo: `${window.location.origin}/auth/callback?mode=recovery`,
-      });
-
-      if (error) throw error;
-    } catch (err) {
-      const authError = err instanceof Error ? err : new Error('Password reset failed');
-      setError(authError);
-      throw authError;
-    }
-  };
-
-  const updatePassword = async (newPassword: string) => {
-    try {
-      setError(null);
-      if (!supabase) throw new Error('Supabase no está configurado');
-      const { error } = await supabase.auth.updateUser({
-        password: newPassword,
-      });
-
-      if (error) throw error;
-    } catch (err) {
-      const authError = err instanceof Error ? err : new Error('Password update failed');
-      setError(authError);
-      throw authError;
-    }
-  };
-
-  const updateProfile = async (data: Record<string, any>) => {
-    try {
-      setError(null);
-      if (!supabase) throw new Error('Supabase no está configurado');
-      const { data: userData, error } = await supabase.auth.updateUser(data);
-
-      if (error) throw error;
-
-      setUser(userData.user);
-    } catch (err) {
-      const authError = err instanceof Error ? err : new Error('Profile update failed');
-      setError(authError);
-      throw authError;
-    }
-  };
-
-  const clearError = () => setError(null);
-
-  const value: AuthContextType = {
-    user,
-    session,
-    isLoading,
-    isAuthenticated: !!user && !!session,
-    signIn,
-    signUp,
-    signOut,
-    resetPassword,
-    updatePassword,
-    updateProfile,
-    error,
-    clearError,
-  };
-
-  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+  return <AuthContext.Provider value={AUTH_CONTEXT_MARKER}>{children}</AuthContext.Provider>;
 }
+
+// Marcador: el valor real lo deriva useAuth() del store; el contexto solo
+// certifica que el provider está montado (guarda del hook).
+const AUTH_CONTEXT_MARKER = {} as AuthContextType;
 
 // ============================================
 // HOOKS
 // ============================================
 
 /**
- * Hook to use auth context
+ * Hook to use auth state.
  *
- * Must be used inside AuthProvider
+ * Lee del store Zustand — no del contexto. Debe usarse dentro de
+ * AuthProvider (montado en el root layout) porque el provider es quien
+ * mantiene viva la suscripción de eventos de auth.
  *
  * @throws Error if used outside AuthProvider
- *
- * @example
- * const { user, isAuthenticated, signIn } = useAuth();
  */
-export function useAuth() {
+export function useAuth(): AuthContextType {
   const context = useContext(AuthContext);
 
   if (context === undefined) {
     throw new Error('useAuth must be used inside AuthProvider');
   }
 
-  return context;
+  const user = useAuthStore((s) => s.user);
+  const session = useAuthStore((s) => s.session);
+  const loading = useAuthStore((s) => s.loading);
+  const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
+  const logout = useAuthStore((s) => s.logout);
+
+  return {
+    user,
+    session,
+    isLoading: loading,
+    isAuthenticated,
+    signOut: logout,
+  };
 }
 
 /**

@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useLayoutEffect } from 'react';
 import { useAuthStore } from './auth-store';
 import { supabase } from '@/lib/supabase';
 
@@ -10,7 +10,10 @@ import { supabase } from '@/lib/supabase';
  * Hidrata el estado en memoria desde la sesión validada por Supabase.
  */
 export function InitAuthProvider({ children }: { children: React.ReactNode }) {
-  useEffect(() => {
+  // useLayoutEffect: setLoading(true) corre antes del primer paint, así los
+  // consumidores de `loading` (gates de admin/monitoring) nunca ven el
+  // estado inicial isAuthenticated=false como si fuera "sesión ausente".
+  useLayoutEffect(() => {
     let active = true;
 
     const initializeSession = async () => {

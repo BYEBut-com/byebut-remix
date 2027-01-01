@@ -395,7 +395,6 @@ export default function SmartTVAmbientPage() {
     return () => clearInterval(interval);
     // isLocked se lee vía closure en cada tick; la dependencia lo re-crea
     // solo cuando cambia el modo comercial o el horario.
-     
   }, [commercialMode, tvId, bedtimeStart, bedtimeEnd]);
 
   // 4. Periodic Session Ingestion (cada 60s) con dedup_key idempotente.
@@ -549,7 +548,7 @@ export default function SmartTVAmbientPage() {
         label: 'Emparejada',
         cls: 'bg-emerald-500/10 text-emerald-400 border-emerald-500/40',
       },
-      offline: { label: 'Sin backend', cls: 'bg-red-500/10 text-red-400 border-red-500/40' },
+      offline: { label: 'Sin conexión', cls: 'bg-red-500/10 text-red-400 border-red-500/40' },
     };
     const b = map[connectionStatus];
     return (
@@ -851,7 +850,7 @@ export default function SmartTVAmbientPage() {
                 <div className="p-3 bg-zinc-900 rounded-xl shadow-md">
                   {qrDataUrl ? (
                     // QR real generado desde el qrPayload de /init
-                     
+
                     <img
                       src={qrDataUrl}
                       alt="QR de emparejamiento ByeBut TV"

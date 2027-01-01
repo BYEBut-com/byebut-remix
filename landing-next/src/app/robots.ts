@@ -1,11 +1,12 @@
 import type { MetadataRoute } from 'next';
+import { getPublicBaseUrl } from '@/lib/metadata';
 
 /**
  * Robots.txt para ByeBut Landing
  * Controla el acceso de crawlers a las páginas
  */
 export default function robots(): MetadataRoute.Robots {
-  const baseUrl = 'https://byebut.com';
+  const baseUrl = getPublicBaseUrl();
 
   return {
     rules: [

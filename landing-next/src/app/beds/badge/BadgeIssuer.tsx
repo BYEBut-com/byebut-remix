@@ -40,10 +40,10 @@ const STATUS_LABEL: Record<string, { label: string; className: string }> = {
 
 /**
  * Emisor del badge BEDS-2026: llama POST /api/v1/smart-tv/beds/badge con el
- * orgId de una organización con telemetría Smart TV/DOOH real y muestra el
- * ref público de verificación + snippet HTML listo para pegar.
+ * orgId de una organización con sesiones BEDS y muestra el ref del snapshot
+ * auto-atestiguado y su snippet HTML.
  */
-export function BadgeIssuer() {
+export function BadgeIssuer({ publicBaseUrl }: { publicBaseUrl: string }) {
   const [orgId, setOrgId] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -85,15 +85,15 @@ export function BadgeIssuer() {
   };
 
   const darkSvg = BADGE_VARIANTS.find((v) => v.id === 'dark')?.svg ?? '';
-  const embedUrl = result?.verify_absolute_url || bedsVerifyUrl('beds-<orgId>');
+  const embedUrl = result?.verify_absolute_url || bedsVerifyUrl('beds-ORG_ID', publicBaseUrl);
   const embedHtml = badgeHtmlSnippet(darkSvg, embedUrl);
 
   return (
     <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-6 text-left">
-      <h3 className="text-base font-semibold text-zinc-100">Emití tu badge con telemetría real</h3>
+      <h3 className="text-base font-semibold text-zinc-100">Emití un badge para un snapshot</h3>
       <p className="mt-1 text-xs leading-relaxed text-zinc-500">
-        El badge se emite sobre las sesiones BEDS ya registradas por tu flota (agente TV / DOOH). Si
-        no hay telemetría, el endpoint responde 422 — no emitimos badges sobre datos inventados.
+        El badge se genera a partir de sesiones BEDS registradas para tu flota (agente TV / DOOH).
+        La metodología puede ser medida, estimada o mixta; el registro no certifica los datos.
       </p>
 
       <div className="mt-4 flex flex-col gap-3 sm:flex-row">
@@ -117,9 +117,16 @@ export function BadgeIssuer() {
       {needsAuth && (
         <p className="mt-3 text-sm text-amber-300">
           Necesitás iniciar sesión con una cuenta miembro de la organización.{' '}
-          <a href="/login" className="underline hover:text-amber-200">
-            Ir a login
-          </a>
+          <button
+            onClick={() =>
+              window.dispatchEvent(
+                new CustomEvent('byebut:open-auth', { detail: { mode: 'login' } })
+              )
+            }
+            className="underline hover:text-amber-200 cursor-pointer"
+          >
+            Iniciar sesión
+          </button>
         </p>
       )}
       {error && (
@@ -155,17 +162,17 @@ export function BadgeIssuer() {
               <dd className="font-semibold text-zinc-200">{result.stats.sessions}</dd>
             </div>
             <div>
-              <dt className="text-[11px] uppercase tracking-wider text-zinc-500">kWh evitados</dt>
+              <dt className="text-[11px] uppercase tracking-wider text-zinc-500">kWh calculados</dt>
               <dd className="font-semibold text-zinc-200">{result.stats.kwh_avoided}</dd>
             </div>
             <div>
-              <dt className="text-[11px] uppercase tracking-wider text-zinc-500">CO₂ evitado</dt>
+              <dt className="text-[11px] uppercase tracking-wider text-zinc-500">CO₂ calculado</dt>
               <dd className="font-semibold text-zinc-200">{result.stats.co2_g_avoided} g</dd>
             </div>
           </dl>
 
           <div>
-            <p className="text-xs font-medium text-zinc-400">URL pública de verificación</p>
+            <p className="text-xs font-medium text-zinc-400">URL pública del snapshot</p>
             <a
               href={result.verify_url}
               className="mt-1 block break-all rounded-lg border border-emerald-500/25 bg-emerald-500/5 px-3 py-2 font-mono text-xs text-cyan-300 hover:bg-emerald-500/10"
@@ -185,8 +192,9 @@ export function BadgeIssuer() {
           </div>
 
           <p className="text-[11px] leading-relaxed text-zinc-600">
-            Auto-atestación del piloto BEDS-2026 (beta): prueba integridad e inmutabilidad del
-            snapshot anclado en la L1 de ByeBut. No es certificación formal ni auditoría acreditada.
+            Auto-atestación del piloto BEDS-2026 (beta): el hash permite identificar el snapshot
+            registrado. No demuestra la exactitud de los datos ni es una certificación formal o
+            auditoría acreditada.
           </p>
         </div>
       )}

@@ -4,6 +4,10 @@ const BASE_URL =
   process.env.BYEBUT_PUBLIC_URL ||
   (process.env.BYEBUT_DOMAIN ? `https://${process.env.BYEBUT_DOMAIN}` : 'https://byebut.com');
 
+export function getPublicBaseUrl(): string {
+  return BASE_URL.replace(/\/+$/, '');
+}
+
 /**
  * Metadata centralizado para el landing de ByeBut.
  * Importar en app/layout.tsx como `export const metadata: Metadata = siteMetadata`
@@ -20,16 +24,13 @@ export const siteMetadata: Metadata = {
   description:
     'Herramientas web, agente de dispositivo y CLI. La disponibilidad y el tratamiento de datos dependen de cada módulo y configuración.',
   keywords: [
-    'ecosistema digital',
-    'agentes ia',
-    'orquestación multi-agente',
-    'byebut cloud',
-    'byebut agent',
-    'byebut cli',
+    'herramientas digitales',
+    'agente de dispositivo',
+    'interfaz de línea de comandos',
     'APIs',
     'factcheck',
     'tasación',
-    'carbono',
+    'energía y dispositivos',
     'uruguay',
     'latam',
   ],
@@ -70,7 +71,7 @@ export const siteMetadata: Metadata = {
         url: '/og-image.jpg',
         width: 1200,
         height: 630,
-        alt: 'ByeBut - Controlá tu ecosistema digital y que te ahorre',
+        alt: 'ByeBut: herramientas web, agente de dispositivo y CLI',
       },
     ],
   },

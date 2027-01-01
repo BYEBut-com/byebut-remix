@@ -56,7 +56,7 @@ export default function DemoGate({ demoName, pitch, children }: DemoGateProps) {
             className="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-500 px-5 py-3 text-sm font-semibold text-slate-950 hover:bg-emerald-400 transition-colors"
           >
             <Sparkles className="w-4 h-4" />
-            Crear cuenta gratis
+            Empezar gratis
           </Link>
           <Link
             href={`/auth?mode=login&next=${encodeURIComponent(pathname || '/')}`}

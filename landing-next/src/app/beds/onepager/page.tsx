@@ -2,35 +2,35 @@ import { PrintButton } from './PrintButton';
 import { VerticalLegalNotice } from '@/components/legal/VerticalLegalNotice';
 
 export const metadata = {
-  title: 'BEDS-2026 — One-pager | ByeBut Energy',
+  title: 'BEDS-2026 — Concepto y límites | ByeBut Energy',
   description:
-    'Estándar BEDS-2026 de ByeBut: identidad, telemetría, comandos y evidencia MRV para flotas de dispositivos energéticos. Piloto de 30 días (acceso anticipado, en evaluación regulatoria).',
+    'Descripción conceptual de BEDS-2026: posibles datos, controles y límites para evaluar integraciones energéticas por dispositivo.',
 };
 
 const VERBS = [
   {
     verb: 'Identidad',
-    desc: 'Cada dispositivo/pantalla se registra y se asocia a tu organización. Nada de telemetría anónima.',
+    desc: 'El registro depende de la integración y la configuración del dispositivo; no se presume compatibilidad.',
   },
   {
     verb: 'Telemetría',
-    desc: 'Sesiones de consumo reportadas por el agente: kWh, horas idle, methodology (medido vs estimado).',
+    desc: 'Los datos y su metodología deben confirmarse por integración; una estimación no equivale a medición.',
   },
   {
     verb: 'Comandos',
-    desc: 'eco_dim, eco_bright, lock, power_off y curfew por horario. Atenuación real, no solo reporte.',
+    desc: 'Los comandos disponibles dependen del dispositivo y el servicio conectado; no se afirma control universal.',
   },
   {
     verb: 'MRV',
-    desc: 'Evidencia de energía evitada y CO₂ basada en medición: insumo orientativo para reportes ESRS/CSRD.',
+    desc: 'Los factores pueden generar estimaciones; no implican validación externa, certificación o conformidad de reportes.',
   },
 ];
 
 const INCLUDES = [
-  'Piloto de 30 días sobre una zona o piso — sin compromiso de flota completa',
-  'Reporte mensual de consumo exportable por organización (formato orientativo a ESRS/CSRD)',
-  'Badge "Powered by BEDS" para tu sitio (ver /beds/badge)',
-  'Precio por pantalla/mes según vertical: salas de entretenimiento $12.5 · DOOH $8 · hotelería $3.5 · escuelas $1.5',
+  'La compatibilidad debe verificarse por dispositivo, firmware y entorno.',
+  'Los resultados dependen de entradas y factores declarados.',
+  'No se promete una prueba con plazo fijo, un reporte mensual o una certificación.',
+  'El precio y el alcance requieren una propuesta específica.',
 ];
 
 export default function BedsOnepagerPage() {
@@ -55,15 +55,15 @@ export default function BedsOnepagerPage() {
         {/* Header */}
         <header className="border-b-2 border-emerald-500/60 pb-5 print:border-neutral-800">
           <p className="text-[11px] font-semibold uppercase tracking-[0.3em] text-cyan-300 print:text-cyan-800">
-            ByeBut Energy · Estándar BEDS-2026
+            ByeBut Energy · Concepto BEDS-2026
           </p>
           <h1 className="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">
-            Energía de dispositivos,{' '}
-            <span className="text-cyan-300 print:text-cyan-800">con evidencia</span>
+            Evaluación energética{' '}
+            <span className="text-cyan-300 print:text-cyan-800">con límites visibles</span>
           </h1>
           <p className="mt-2 text-sm text-zinc-400 print:text-neutral-600">
-            Identidad + telemetría + comandos + MRV para flotas de pantallas y dispositivos — el
-            estándar que convierte el ahorro energético en un número auditable.
+            Descripción de funciones que podrían evaluarse en una integración. Esta hoja no afirma
+            que estén desplegadas para cada dispositivo ni que los resultados estén medidos.
           </p>
         </header>
 
@@ -102,38 +102,21 @@ export default function BedsOnepagerPage() {
           </div>
         </section>
 
-        {/* Sus números */}
+        {/* Métricas */}
         <section className="mt-6">
           <h2 className="text-sm font-semibold uppercase tracking-wider text-cyan-300 print:text-cyan-800">
-            Sus números — ejemplo estimado
+            Métricas y estimaciones
           </h2>
           <p className="mt-2 text-xs text-zinc-500 print:text-neutral-500">
-            Sala de entretenimiento con 1,500 pantallas · 8 h idle/día · tarifa $0.18/kWh · modelo
-            calculateCommercialROI (estimado, no medido).
+            No publicamos cifras de ahorro ni de retorno sin entradas y evidencia verificables para
+            un caso concreto. La calculadora ofrece escenarios estimados, no mediciones.
           </p>
-          <div className="mt-3 grid grid-cols-3 gap-3 text-center">
-            {[
-              { value: '~460 MWh', label: 'energía evitada / año' },
-              { value: '~$270k', label: 'beneficio anual del cliente' },
-              { value: '~193 t', label: 'CO₂ evitado / año' },
-            ].map((n) => (
-              <div
-                key={n.label}
-                className="rounded-xl border border-emerald-500/25 bg-emerald-500/5 p-3 print:rounded-none print:border-neutral-300 print:bg-transparent"
-              >
-                <p className="text-xl font-bold text-cyan-300 print:text-cyan-800 sm:text-2xl">
-                  {n.value}
-                </p>
-                <p className="mt-1 text-[11px] text-zinc-400 print:text-neutral-700">{n.label}</p>
-              </div>
-            ))}
-          </div>
         </section>
 
         {/* Qué incluye */}
         <section className="mt-6">
           <h2 className="text-sm font-semibold uppercase tracking-wider text-cyan-300 print:text-cyan-800">
-            Qué incluye
+            Condiciones y límites
           </h2>
           <ul className="mt-2 space-y-1.5 text-sm text-zinc-300 print:text-neutral-800">
             {INCLUDES.map((item) => (
@@ -149,14 +132,13 @@ export default function BedsOnepagerPage() {
         <footer className="mt-8 border-t border-white/10 pt-4 print:border-neutral-300">
           <div className="flex flex-col gap-2 text-xs text-zinc-400 print:text-neutral-600 sm:flex-row sm:items-center sm:justify-between">
             <p>
-              ¿Hablamos? Escribinos desde{' '}
+              ¿Querés evaluar un caso? Escribinos desde{' '}
               <a
                 href="/contact"
                 className="font-medium text-cyan-300 underline print:text-cyan-800"
               >
                 /contact
-              </a>{' '}
-              — te armamos un piloto de 30 días.
+              </a>
             </p>
             <p className="flex gap-3">
               <a href="/energy" className="hover:text-cyan-300 print:hover:text-cyan-800">
@@ -174,9 +156,8 @@ export default function BedsOnepagerPage() {
             </p>
           </div>
           <p className="mt-3 text-[10px] text-zinc-600 print:text-neutral-500">
-            Todos los números de esta hoja son estimaciones del modelo comercial de ByeBut
-            (metodología: estimated) hasta contar con medición real en piloto. BEDS-2026 · ByeBut
-            Energy.
+            La disponibilidad, la medición, los reportes y las condiciones comerciales deben
+            confirmarse para el dispositivo y el entorno concretos. BEDS-2026 · ByeBut Energy.
           </p>
         </footer>
       </article>

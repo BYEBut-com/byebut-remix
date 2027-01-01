@@ -59,8 +59,8 @@ export function FooterPremium({ segment = 'families' }: FooterPremiumProps) {
               />
             </Link>
             <p className="text-sm text-zinc-400 font-light leading-relaxed max-w-sm">
-              ByeBut — Tecnología inteligente, control local y soberanía digital. Plataforma Cloud,
-              agente Windows y CLI.
+              ByeBut — Herramientas web, agente para Windows y CLI. El alcance y el tratamiento de
+              datos dependen de cada módulo.
             </p>
             <div className="pt-2 text-xs font-mono text-[#E8451E]">
               PERSONAL · ORGANIZACIONES · DEVELOPERS
@@ -84,12 +84,12 @@ export function FooterPremium({ segment = 'families' }: FooterPremiumProps) {
                   onChange={(e) => setNewsletterEmail(e.target.value)}
                   placeholder="tu@email.com"
                   aria-label="Email para newsletter"
-                  className="bg-zinc-900 border border-zinc-800 rounded-lg px-3 py-2 text-sm text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-emerald-500/50"
+                  className="bg-zinc-900 border border-zinc-800 rounded-lg px-3 py-2 text-sm text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-lime-500/50"
                 />
                 <button
                   type="submit"
                   disabled={newsletterStatus === 'loading' || newsletterStatus === 'success'}
-                  className="bg-emerald-500/20 text-emerald-400 px-4 py-2 rounded-lg text-sm font-medium transition-colors hover:bg-emerald-500/30 disabled:cursor-not-allowed disabled:opacity-60"
+                  className="bg-lime-500/20 text-lime-400 px-4 py-2 rounded-lg text-sm font-medium transition-colors hover:bg-lime-500/30 disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   {newsletterStatus === 'loading'
                     ? 'Enviando…'
@@ -99,7 +99,7 @@ export function FooterPremium({ segment = 'families' }: FooterPremiumProps) {
                 </button>
               </form>
               {newsletterStatus === 'success' && (
-                <p className="mt-2 text-xs text-emerald-400">
+                <p className="mt-2 text-xs text-lime-400">
                   Gracias por suscribirte. Revisá tu correo para confirmar.
                 </p>
               )}
@@ -112,7 +112,7 @@ export function FooterPremium({ segment = 'families' }: FooterPremiumProps) {
           {/* Caminos — los 3 del narrative central, no verticales */}
           <div className="space-y-4">
             <h4 className="font-display text-xs font-medium tracking-wide text-zinc-200">
-              Elegí tu camino
+              Públicos
             </h4>
             <ul className="space-y-2.5 text-sm text-zinc-400">
               <li>
@@ -126,7 +126,7 @@ export function FooterPremium({ segment = 'families' }: FooterPremiumProps) {
                 </Link>
               </li>
               <li>
-                <Link href="/developers" className="hover:text-[#E8451E] transition-colors">
+                <Link href="/apis" className="hover:text-[#E8451E] transition-colors">
                   Para construir
                 </Link>
               </li>
@@ -136,7 +136,7 @@ export function FooterPremium({ segment = 'families' }: FooterPremiumProps) {
           {/* Plataforma */}
           <div className="space-y-4">
             <h4 className="font-display text-xs font-medium tracking-wide text-zinc-200">
-              Plataforma
+              Producto
             </h4>
             <ul className="space-y-2.5 text-sm text-zinc-400">
               <li>
@@ -146,12 +146,12 @@ export function FooterPremium({ segment = 'families' }: FooterPremiumProps) {
               </li>
               <li>
                 <Link href="/signup" className="hover:text-[#E8451E] transition-colors">
-                  Crear cuenta gratis
+                  Empezar gratis
                 </Link>
               </li>
               <li>
                 <Link href="/demo" className="hover:text-[#E8451E] transition-colors">
-                  Demos en vivo
+                  Demos y herramientas
                 </Link>
               </li>
               <li>
@@ -189,13 +189,13 @@ export function FooterPremium({ segment = 'families' }: FooterPremiumProps) {
                 </Link>
               </li>
               <li>
-                <Link href="/developers" className="hover:text-[#E8451E] transition-colors">
+                <Link href="/apis" className="hover:text-[#E8451E] transition-colors">
                   API Reference
                 </Link>
               </li>
               <li>
-                <Link href="/developers" className="hover:text-[#E8451E] transition-colors">
-                  Carbon API
+                <Link href="/energy" className="hover:text-[#E8451E] transition-colors">
+                  Energía y dispositivos
                 </Link>
               </li>
               <li>
@@ -211,12 +211,17 @@ export function FooterPremium({ segment = 'families' }: FooterPremiumProps) {
             </ul>
           </div>
 
-          {/* Uso de Datos */}
+          {/* Transparencia */}
           <div className="space-y-4">
             <h4 className="font-display text-xs font-medium tracking-wide text-zinc-200">
-              Uso de Datos
+              Transparencia
             </h4>
             <ul className="space-y-2.5 text-sm text-zinc-400">
+              <li>
+                <Link href="/privacy-center" className="hover:text-[#E8451E] transition-colors">
+                  Centro de transparencia
+                </Link>
+              </li>
               <li>
                 <Link href="/privacy" className="hover:text-[#E8451E] transition-colors">
                   Política de Privacidad
@@ -293,11 +298,6 @@ export function FooterPremium({ segment = 'families' }: FooterPremiumProps) {
                 </Link>
               </li>
               <li>
-                <Link href="/legal/dpa" className="hover:text-[#E8451E] transition-colors">
-                  DPA
-                </Link>
-              </li>
-              <li>
                 <Link href="/legal/ip-policy" className="hover:text-[#E8451E] transition-colors">
                   Propiedad Intelectual
                 </Link>
@@ -318,7 +318,7 @@ export function FooterPremium({ segment = 'families' }: FooterPremiumProps) {
             <div className="flex items-center gap-6">
               <span>DISEÑADO CON EXCELENCIA</span>
               <span>•</span>
-              <span>SOFTWARE WEB · AGENT · CLI</span>
+              <span>WEB · WINDOWS · CLI</span>
               {process.env.NODE_ENV !== 'production' && (
                 <>
                   <span>•</span>

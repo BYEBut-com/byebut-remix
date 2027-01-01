@@ -178,13 +178,16 @@ export function HeroEditorialV2() {
               </div>
 
               <h1 className="le-rise le-delay-1 font-editorial text-[clamp(2.85rem,6.1vw,5.4rem)] font-medium leading-[0.98] tracking-[-0.03em] text-[#141210]">
-                Todo tu ecosistema digital,{' '}
-                <em className="italic font-normal text-[#E8451E]">bajo tu propio ritmo.</em>
+                ByeBut —{' '}
+                <em className="italic font-normal text-[#E8451E]">
+                  Tu tecnología. Tus reglas. Tus datos.
+                </em>
               </h1>
 
               <p className="le-rise le-delay-2 max-w-xl text-base sm:text-lg leading-relaxed text-[#5C564D]">
-                Controlá dispositivos, automatizá lo repetitivo y verificá tu consumo desde una
-                misma cuenta. Para tu casa, tu equipo o lo que estás construyendo.
+                Conectá aplicaciones, dispositivos y agentes en una plataforma flexible. El
+                procesamiento, el almacenamiento y las automatizaciones disponibles dependen del
+                módulo y su configuración.
               </p>
 
               {/* Buscador REAL navegable */}

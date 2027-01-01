@@ -302,7 +302,7 @@ export default function BenchVerifyPage() {
         <p className="text-white/40 text-xs text-center">
           Emitido por ByeBut Bench · esquema commit-reveal-v1 ·{' '}
           <Link
-            href="/developers"
+            href="/apis"
             className="text-violet-300 hover:underline inline-flex items-center gap-1"
           >
             Documentación de la API <ExternalLink className="w-3 h-3" />

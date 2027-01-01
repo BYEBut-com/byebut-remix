@@ -1,7 +1,14 @@
 import { Header } from '@/components/sections/Header';
 import { FooterPremium } from '@/components/sections/FooterPremium';
+import { buildPageMetadata } from '@/lib/metadata';
 
 export const dynamic = 'force-static';
+export const metadata = buildPageMetadata({
+  title: 'Seguridad y tratamiento de datos',
+  description:
+    'Revisá los flujos de datos, controles y límites documentados para los módulos de ByeBut.',
+  path: '/security',
+});
 
 export default function SecurityPage() {
   return (

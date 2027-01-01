@@ -203,7 +203,7 @@ export default function BlogPage() {
                   Creá tu cuenta y empezá a ordenar tu tiempo digital hoy.
                 </p>
                 <div className="mt-4 flex items-center gap-2 text-[#E8451E]-400 text-sm font-medium group-hover:gap-3 transition-all">
-                  <span>Crear cuenta</span>
+                  <span>Empezar gratis</span>
                   <ArrowRight className="w-4 h-4" />
                 </div>
               </Link>

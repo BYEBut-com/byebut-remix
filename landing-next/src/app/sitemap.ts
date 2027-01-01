@@ -1,5 +1,6 @@
 import type { MetadataRoute } from 'next';
 import { BLOG_POSTS } from '@/data/blogPosts';
+import { getPublicBaseUrl } from '@/lib/metadata';
 
 /**
  * Sitemap dinámico para ByeBut Landing
@@ -16,7 +17,7 @@ import { BLOG_POSTS } from '@/data/blogPosts';
  *   y utilidades sin valor SEO (/offline, /components-showcase).
  */
 export default function sitemap(): MetadataRoute.Sitemap {
-  const baseUrl = 'https://byebut.com';
+  const baseUrl = getPublicBaseUrl();
   const currentDate = new Date().toISOString().split('T')[0];
 
   type ChangeFreq = 'always' | 'hourly' | 'daily' | 'weekly' | 'monthly' | 'yearly' | 'never';
@@ -35,9 +36,9 @@ export default function sitemap(): MetadataRoute.Sitemap {
     entry('/contact', 0.5),
     entry('/community', 0.5),
     entry('/press', 0.4),
-    entry('/partners', 0.5),
     entry('/roadmap', 0.5),
     entry('/security', 0.5),
+    entry('/uy', 0.6),
   ];
 
   // ── Caminos y producto ────────────────────────────────────────────────
@@ -49,25 +50,24 @@ export default function sitemap(): MetadataRoute.Sitemap {
     entry('/for-business', 0.8, 'weekly'),
     entry('/eco-timing', 0.7),
     entry('/tv', 0.6),
-    entry('/mobile', 0.6),
   ];
 
   // ── Producto ──────────────────────────────────────────────────────────
   // NOTA: /ide/*, /predictions y /agent-test son herramientas internas —
   // quedan fuera del sitemap a propósito (ver criterio en el header).
   const productPages = [
-    entry('/factcheck', 0.9, 'weekly'),
-    entry('/carbon', 0.9, 'weekly'),
+    entry('/factcheck', 0.8, 'weekly'),
+    entry('/carbon', 0.6, 'weekly'),
     entry('/developers', 0.7, 'weekly'),
-    entry('/video-studio', 0.8, 'weekly'),
-    entry('/code-clone-army', 0.8, 'weekly'),
-    entry('/roi', 0.7),
+    entry('/video-studio', 0.6, 'weekly'),
+    entry('/code-clone-army', 0.5, 'weekly'),
+    entry('/roi', 0.6),
     entry('/demo', 0.7, 'weekly'),
-    entry('/orbita', 0.6),
-    entry('/energy', 0.6),
-    entry('/tasacion', 0.7),
-    entry('/games', 0.6),
-    entry('/studio', 0.6),
+    entry('/orbita', 0.5),
+    entry('/energy', 0.5),
+    entry('/tasacion', 0.6),
+    entry('/games', 0.4),
+    // /studio es hub interno de creación (gate admin) — fuera del sitemap.
   ];
 
   // ── Contenido ─────────────────────────────────────────────────────────
@@ -82,7 +82,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
   // ── Legal ─────────────────────────────────────────────────────────────
   const legalPages = [
     entry('/privacy', 0.3, 'yearly'),
-    entry('/privacy-center', 0.3, 'yearly'),
+    entry('/privacy-center', 0.5, 'yearly'),
     entry('/terms', 0.3, 'yearly'),
     entry('/cookies', 0.3, 'yearly'),
     entry('/gdpr', 0.3, 'yearly'),

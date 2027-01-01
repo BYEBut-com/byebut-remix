@@ -8,7 +8,30 @@ import { ForecastPanel } from '@/components/tasacion/ForecastPanel';
 import { VerticalSpecificsPanel } from '@/components/dashboard/VerticalSpecificsPanel';
 import { getVerticalSuiteMeta } from '@/lib/verticalSuites';
 import { ComplianceDisclaimer } from '@/components/legal/ComplianceDisclaimer';
-import type { OrgOption, VerticalHubItem } from '../../../../packages/contracts/src/index';
+// Tipos espejo de packages/contracts/src/{org,verticalHub}.ts.
+// Se declaran local porque el import relativo a ../packages/contracts
+// rompe el type-check en Vercel (zod no es resolvable desde ese árbol).
+interface OrgOption {
+  id: string;
+  name: string | null;
+}
+
+type VerticalHubStatus = 'active' | 'inactive' | 'archived' | 'pending';
+
+interface VerticalHubItem {
+  id: string;
+  org_id?: string;
+  vertical?: string;
+  title: string;
+  category?: string | null;
+  status: VerticalHubStatus;
+  value?: number | null;
+  description?: string | null;
+  data?: Record<string, unknown>;
+  created_by?: string | null;
+  created_at?: string;
+  updated_at?: string;
+}
 
 export type VerticalItem = VerticalHubItem;
 

@@ -5,7 +5,7 @@
  *
  * Tabs reales por categoría que filtran herramientas públicas verificadas
  * (cero links a /dashboard/* ni rutas inexistentes). Grilla asimétrica con
- * fotografía real de `/images/landing-v2/`.
+ * imágenes ilustrativas de `/images/landing-v2/`.
  */
 
 import { useState } from 'react';
@@ -40,7 +40,7 @@ const ITEMS: ShowcaseItem[] = [
   {
     id: 'factcheck',
     name: 'FactCheck',
-    tag: 'Verificación',
+    tag: 'Herramienta especializada',
     description:
       'Explorá verificaciones factuales y las fuentes disponibles para cada consulta, en web o API.',
     href: '/factcheck',
@@ -52,9 +52,9 @@ const ITEMS: ShowcaseItem[] = [
   {
     id: 'studio',
     name: 'Studio & Video',
-    tag: 'Creación',
+    tag: 'Depende del servicio',
     description:
-      'Flujos para generar proyectos y producir piezas audiovisuales desde el navegador.',
+      'Explorá el flujo de Studio. La disponibilidad de generación depende de los servicios conectados.',
     href: '/studio',
     image: '/images/landing-v2/showcase-studio.jpg',
     imageAlt: 'Collage editorial de papel rasgado, fotogramas 35mm y discos translúcidos bermellón',
@@ -63,7 +63,7 @@ const ITEMS: ShowcaseItem[] = [
   {
     id: 'energy',
     name: 'ROI Energético & BEDS',
-    tag: 'Ahorro',
+    tag: 'Estimación',
     description:
       'Estimá el consumo de pantallas inactivas y consultá la metodología de eficiencia energética.',
     href: '/roi',
@@ -78,8 +78,9 @@ const ITEMS: ShowcaseItem[] = [
   {
     id: 'orbita',
     name: 'Órbita 3D',
-    tag: 'Datos en vivo',
-    description: 'Capa global de datos climáticos visualizada en 3D desde el navegador.',
+    tag: 'Visualización',
+    description:
+      'Visualización climática; la fuente y actualización de los datos dependen del servicio conectado.',
     href: '/orbita',
     image: '/images/landing-v2/showcase-orbita.jpg',
     imageAlt: 'Horizonte planetario iluminado con sutil arco atmosférico lima sobre fondo oscuro',
@@ -88,12 +89,12 @@ const ITEMS: ShowcaseItem[] = [
   {
     id: 'cli',
     name: 'ByeBut CLI & APIs',
-    tag: 'Builders',
+    tag: 'Integraciones',
     description:
-      'Operá agentes, misiones y health checks desde la terminal con salida JSON para scripting.',
+      'Consultá la documentación pública para verificar endpoints, límites, disponibilidad y flujo de datos antes de integrar.',
     href: '/developers',
-    image: '/images/landing-v2/showcase-cli.jpg',
-    imageAlt: 'Teclas mecánicas negro mate con sutil línea de luz lima editorial',
+    image: '/images/hero-home.svg',
+    imageAlt: 'Escena BSRE del panel unificado de ByeBut CLI y APIs',
     categories: ['dev'],
     featured: true,
   },
@@ -102,6 +103,9 @@ const ITEMS: ShowcaseItem[] = [
 const QUICK_LINKS = [
   { label: 'Tasación', href: '/tasacion' },
   { label: 'Carbon', href: '/carbon' },
+  { label: 'ESG', href: '/esg' },
+  { label: 'Health', href: '/health' },
+  { label: 'Education', href: '/education' },
   { label: 'Video Studio', href: '/video-studio' },
   { label: 'Energy BEDS', href: '/energy' },
   { label: 'Games', href: '/games' },
@@ -129,9 +133,14 @@ export function VitrinaShowcase() {
               Vitrina del ecosistema
             </p>
             <h2 className="font-editorial text-4xl sm:text-5xl lg:text-[3.75rem] font-medium tracking-[-0.03em] leading-[1.02] text-[#F6F3EC]">
-              Explorá lo que ya podés{' '}
-              <em className="italic font-normal text-[#E8451E]">abrir hoy.</em>
+              Explorá las superficies y{' '}
+              <em className="italic font-normal text-[#E8451E]">sus condiciones.</em>
             </h2>
+            <p className="mt-4 max-w-xl text-sm leading-relaxed text-[#B0A89C]">
+              Las tarjetas combinan módulos y herramientas especializadas. La etiqueta de cada una
+              aclara si muestra una estimación, una visualización o una función sujeta a servicios
+              conectados.
+            </p>
           </div>
 
           {/* Tabs de filtro reales */}
@@ -192,6 +201,9 @@ export function VitrinaShowcase() {
                         aria-hidden="true"
                         className="absolute inset-0 bg-gradient-to-t from-[#171513]/70 via-transparent to-transparent"
                       />
+                      <span className="absolute bottom-3 left-3 rounded-full bg-[#0F0E0D]/80 px-3 py-1 font-mono text-[10px] uppercase tracking-[0.12em] text-white">
+                        Imagen ilustrativa
+                      </span>
                     </>
                   ) : (
                     <div
