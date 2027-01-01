@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Canvas, useThree } from '@react-three/fiber';
+import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { Grid, OrbitControls, TransformControls } from '@react-three/drei';
 import * as THREE from 'three';
 import {
@@ -83,7 +83,7 @@ type ActiveTool =
 type BrushType =
   'marker' | 'pen' | 'oil' | 'watercolor' | 'spray' | 'pencil' | 'pixel' | 'eraser' | 'fill';
 
-type SceneEffect = 'studio' | 'sunset' | 'night' | 'neon' | 'neutral';
+type SceneEffect = 'studio' | 'sunset' | 'night' | 'neon' | 'neutral' | 'blueprint';
 
 const COLOR_PRESETS = [
   '#38bdf8',
@@ -116,13 +116,77 @@ const BRUSH_LIST: {
 
 const EFFECT_CONFIG: Record<
   SceneEffect,
-  { label: string; bg: string; ambient: number; dir: string; dirIntensity: number }
+  {
+    label: string;
+    bg: string;
+    ambient: number;
+    dir: string;
+    dirIntensity: number;
+    gridCell: string;
+    gridSection: string;
+    hudTheme: 'dark' | 'light';
+  }
 > = {
-  studio: { label: 'Estudio', bg: '#0b101b', ambient: 0.7, dir: '#ffffff', dirIntensity: 1.2 },
-  sunset: { label: 'Atardecer', bg: '#1e1318', ambient: 0.5, dir: '#fdba74', dirIntensity: 1.4 },
-  night: { label: 'Noche', bg: '#05070e', ambient: 0.3, dir: '#93c5fd', dirIntensity: 0.9 },
-  neon: { label: 'Neón', bg: '#0c0618', ambient: 0.45, dir: '#e879f9', dirIntensity: 1.3 },
-  neutral: { label: 'Neutro', bg: '#1e293b', ambient: 0.9, dir: '#f8fafc', dirIntensity: 0.8 },
+  studio: {
+    label: 'Estudio',
+    bg: '#0b101b',
+    ambient: 0.7,
+    dir: '#ffffff',
+    dirIntensity: 1.2,
+    gridCell: '#1e293b',
+    gridSection: '#334155',
+    hudTheme: 'dark',
+  },
+  sunset: {
+    label: 'Atardecer',
+    bg: '#1e1318',
+    ambient: 0.5,
+    dir: '#fdba74',
+    dirIntensity: 1.4,
+    gridCell: '#3f2d33',
+    gridSection: '#5c4350',
+    hudTheme: 'dark',
+  },
+  night: {
+    label: 'Noche',
+    bg: '#05070e',
+    ambient: 0.3,
+    dir: '#93c5fd',
+    dirIntensity: 0.9,
+    gridCell: '#111a2e',
+    gridSection: '#1e2b47',
+    hudTheme: 'dark',
+  },
+  neon: {
+    label: 'Neón',
+    bg: '#0c0618',
+    ambient: 0.45,
+    dir: '#e879f9',
+    dirIntensity: 1.3,
+    gridCell: '#241640',
+    gridSection: '#3d2566',
+    hudTheme: 'dark',
+  },
+  neutral: {
+    label: 'Neutro',
+    bg: '#1e293b',
+    ambient: 0.9,
+    dir: '#f8fafc',
+    dirIntensity: 0.8,
+    gridCell: '#334155',
+    gridSection: '#475569',
+    hudTheme: 'dark',
+  },
+  blueprint: {
+    label: 'Plano',
+    bg: '#dfe7f2',
+    ambient: 1.15,
+    dir: '#ffffff',
+    dirIntensity: 1.1,
+    gridCell: '#9db4d0',
+    gridSection: '#5f7ea6',
+    hudTheme: 'light',
+  },
 };
 
 const LIBRARY_PRESETS: { id: string; label: string; parts: EditablePart[] }[] = [
@@ -335,6 +399,24 @@ function CameraController({
   return null;
 }
 
+/**
+ * HUD probe: reporta FPS (EMA) al padre ~2 veces por segundo.
+ * Estilo overlay de juegos — orienta al usuario mientras transforma.
+ */
+function FpsProbe({ onFps }: { onFps: (fps: number) => void }) {
+  const acc = useRef({ frames: 0, time: 0 });
+  useFrame((_, delta) => {
+    acc.current.frames += 1;
+    acc.current.time += delta;
+    if (acc.current.time >= 0.5) {
+      onFps(Math.round(acc.current.frames / acc.current.time));
+      acc.current.frames = 0;
+      acc.current.time = 0;
+    }
+  });
+  return null;
+}
+
 function PartMesh({
   part,
   selected,
@@ -466,6 +548,7 @@ export function LabEditor({
   const [brushThickness, setBrushThickness] = useState(12);
   const [activeColor, setActiveColor] = useState(DEFAULT_PART_COLOR);
   const [sceneEffect, setSceneEffect] = useState<SceneEffect>('studio');
+  const [fps, setFps] = useState(0);
   const [textLabel, setTextLabel] = useState('BYE');
 
   const [status, setStatus] = useState<string>('Listo');
@@ -1182,8 +1265,9 @@ export function LabEditor({
                 infiniteGrid
                 cellSize={10}
                 sectionSize={50}
-                cellColor="#1e293b"
-                sectionColor="#334155"
+                cellColor={effect.gridCell}
+                sectionColor={effect.gridSection}
+                fadeDistance={effect.hudTheme === 'light' ? 400 : 220}
               />
             )}
 
@@ -1220,6 +1304,7 @@ export function LabEditor({
               screenshotCounter={screenshotCounter}
               onScreenshot={handleScreenshot}
             />
+            <FpsProbe onFps={setFps} />
             <OrbitControls makeDefault />
           </Canvas>
 
@@ -1228,6 +1313,52 @@ export function LabEditor({
             data-testid="lab-editor-status"
           >
             {status}
+          </div>
+
+          {/* HUD de estadísticas (tipo overlay de FPS de juegos) */}
+          <div
+            className={`absolute left-3 top-3 z-10 rounded-md px-3 py-2 font-mono text-[11px] leading-relaxed shadow-lg backdrop-blur ${
+              effect.hudTheme === 'light'
+                ? 'bg-slate-900/80 text-emerald-300'
+                : 'bg-black/70 text-emerald-400'
+            }`}
+            data-testid="lab-editor-hud"
+          >
+            <div className="flex items-center gap-2">
+              <span className="font-bold">{fps || '—'} FPS</span>
+              <span className="text-slate-400">·</span>
+              <span>
+                {parts.length} parte{parts.length === 1 ? '' : 's'}
+              </span>
+              <span className="text-slate-400">·</span>
+              <span>{snapToGrid ? 'snap 5mm' : 'snap off'}</span>
+            </div>
+            {selectedPart && (
+              <div className="mt-1 space-y-0.5">
+                <div>
+                  POS{' '}
+                  <span className="text-sky-300">
+                    X{selectedPart.translate[0]} Y{selectedPart.translate[1]} Z
+                    {selectedPart.translate[2]}
+                  </span>{' '}
+                  mm
+                </div>
+                <div>
+                  ROT{' '}
+                  <span className="text-amber-300">
+                    X{selectedPart.rotate_deg[0]}° Y{selectedPart.rotate_deg[1]}° Z
+                    {selectedPart.rotate_deg[2]}°
+                  </span>
+                </div>
+                <div>
+                  SCALE{' '}
+                  <span className="text-fuchsia-300">
+                    ×{selectedPart.scale[0].toFixed(2)} ×{selectedPart.scale[1].toFixed(2)} ×
+                    {selectedPart.scale[2].toFixed(2)}
+                  </span>
+                </div>
+              </div>
+            )}
           </div>
 
           <button
