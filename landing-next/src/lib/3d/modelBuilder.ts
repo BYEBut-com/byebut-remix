@@ -103,12 +103,13 @@ export async function buildGlbFromParts(
   const data = (await res.json()) as {
     glb_base64?: string;
     data_base64?: string;
+    download_base64?: string;
     glbUrl?: string;
     url?: string;
     source?: string;
   };
 
-  const b64 = data.glb_base64 || data.data_base64;
+  const b64 = data.glb_base64 || data.data_base64 || data.download_base64;
   if (b64) {
     return {
       glbBuffer: base64ToArrayBuffer(b64),
@@ -187,15 +188,28 @@ export function saveModelVersion(name: string, parts: EditablePart[]): SavedMode
  */
 export async function generateProceduralTexture(prompt: string): Promise<string> {
   try {
-    const res = await fetch('/api/v1/media/generate', {
+    const res = await fetch('/api/v1/media/generate-image', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ prompt, mode: 'texture', width: 512, height: 512 }),
+      body: JSON.stringify({ prompt, size: '512x512', style: 'texture' }),
       signal: AbortSignal.timeout(6000),
     });
     if (res.ok) {
-      const data = (await res.json()) as { url?: string; imageUrl?: string; data_url?: string };
-      const url = data.url || data.imageUrl || data.data_url;
+      const data = (await res.json()) as {
+        image_base64?: string;
+        image_url?: string;
+        url?: string;
+        imageUrl?: string;
+        data_url?: string;
+        image?: string;
+      };
+      const url =
+        data.image_base64 ||
+        data.image_url ||
+        data.url ||
+        data.imageUrl ||
+        data.data_url ||
+        data.image;
       if (url) return url;
     }
   } catch {

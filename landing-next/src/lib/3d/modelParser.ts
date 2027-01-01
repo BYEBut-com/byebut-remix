@@ -82,6 +82,10 @@ export async function parseGlbToSpec(
 ): Promise<{ parsed: ParsedModel; scene: THREE.Group }> {
   const loader = new GLTFLoader();
 
+  // parse() directo sobre el buffer: solo necesitamos geometría + materiales
+  // (las texturas del GLB no se usan — cada mesh se convierte en primitiva
+  // editable con color/material plano). Evita fetch(blob:) que falla en
+  // entornos con blob URLs restringidas (preview proxies, algunos webviews).
   const gltf = await new Promise<{ scene: THREE.Group }>((resolve, reject) => {
     loader.parse(
       buffer,

@@ -19,21 +19,28 @@ export async function POST(req: NextRequest) {
       headers: {
         'Content-Type': 'application/json',
         'x-byebut-tier': tier,
+        ...(process.env.SIDECAR_API_KEY ? { 'X-Sidecar-Key': process.env.SIDECAR_API_KEY } : {}),
       },
       body: JSON.stringify(body),
       signal: AbortSignal.timeout(8000),
     });
 
-    const data = await upstream.json();
+    const text = await upstream.text();
+    let data: unknown = { raw: text.slice(0, 500) };
+    try {
+      data = JSON.parse(text);
+    } catch {
+      /* respuesta no-JSON del sidecar */
+    }
     if (!upstream.ok) {
       return NextResponse.json(data, { status: upstream.status });
     }
-    return NextResponse.json({ ...data, source: 'rust-kernel3d' });
-  } catch {
+    return NextResponse.json({ ...(data as object), source: 'rust-kernel3d' });
+  } catch (e) {
     return NextResponse.json(
       {
         error: 'SIDECAR_OFFLINE',
-        message: 'rust-media-sidecar no está activo en :8083',
+        message: `rust-media-sidecar no responde en :8083 (${e instanceof Error ? e.message : 'error de red'})`,
       },
       { status: 503 }
     );

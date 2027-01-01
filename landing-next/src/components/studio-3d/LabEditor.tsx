@@ -253,6 +253,16 @@ const LIBRARY_PRESETS: { id: string; label: string; parts: EditablePart[] }[] = 
   },
 ];
 
+// Modelos GLB reales (Khronos glTF-Sample-Models, CC0) servidos desde /public/models3d.
+// Se usan como referencia/punto de partida: el usuario puede inspeccionar,
+// retexturizar y re-exportar — o combinarlos con primitivas propias.
+const MODEL_LIBRARY: { id: string; label: string; url: string }[] = [
+  { id: 'damaged-helmet', label: 'Casco dañado', url: '/models3d/DamagedHelmet.glb' },
+  { id: 'avocado', label: 'Palta', url: '/models3d/Avocado.glb' },
+  { id: 'water-bottle', label: 'Botella', url: '/models3d/WaterBottle.glb' },
+  { id: 'fox', label: 'Zorro', url: '/models3d/Fox.glb' },
+];
+
 interface LabEditorProps {
   initialModelUrl?: string;
   initialName?: string;
@@ -1859,6 +1869,31 @@ export function LabEditor({
                       className="rounded bg-slate-800 p-2 text-left hover:bg-slate-700"
                     >
                       {preset.label}
+                    </button>
+                  ))}
+                </div>
+                <p className="mt-1 font-medium text-slate-300">Modelos GLB reales (Khronos CC0)</p>
+                <div className="grid grid-cols-2 gap-1.5">
+                  {MODEL_LIBRARY.map((model) => (
+                    <button
+                      key={model.id}
+                      type="button"
+                      onClick={async () => {
+                        try {
+                          setStatus(`Cargando ${model.label}...`);
+                          const res = await fetch(model.url);
+                          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                          const buf = await res.arrayBuffer();
+                          await loadGlbBuffer(buf, model.id);
+                        } catch (e) {
+                          setStatus(
+                            `Error cargando ${model.label}: ${e instanceof Error ? e.message : 'desconocido'}`
+                          );
+                        }
+                      }}
+                      className="rounded bg-slate-800/70 p-2 text-left text-[11px] hover:bg-slate-700"
+                    >
+                      {model.label}
                     </button>
                   ))}
                 </div>
