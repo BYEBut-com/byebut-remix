@@ -1,0 +1,14 @@
+{
+  "timestamp": "2027-01-01T01:55:21.600Z",
+  "session_id": "horse-people",
+  "agent": "agent",
+  "tasks": [],
+  "results": {
+    "verdict": "pass",
+    "qualifying_writes": 0,
+    "verifies_count": 0,
+    "delegated_count": 0,
+    "note": "sin writes en la sesión",
+    "reason": null
+  }
+}

@@ -494,6 +494,51 @@
       },
       "verified_at": null,
       "owner": "landing-content"
+    },
+    {
+      "id": "claim-23ccaedf",
+      "description": "BSRE Scenes engine genera 10 imagenes y 5 videos verificados",
+      "made_by": "devin",
+      "timestamp": "2026-12-31T22:45:37.485Z",
+      "status": "verified",
+      "evidence_files": ["generated-output-v2/media/e2e-results.json"],
+      "verified_at": "2026-12-31T22:45:37.648Z",
+      "check_results": {
+        "test_passed": true,
+        "typecheck_passed": true,
+        "build_passed": true
+      }
+    },
+    {
+      "id": "claim-d590a827",
+      "description": "oracle-outcome-wiring test",
+      "made_by": "devin",
+      "timestamp": "2027-01-01T01:28:49.043Z",
+      "status": "pending",
+      "evidence_files": [],
+      "verified_at": null
+    },
+    {
+      "id": "claim-243d2f57",
+      "description": "oracle-outcome-wiring test",
+      "made_by": "devin",
+      "timestamp": "2027-01-01T01:29:09.799Z",
+      "status": "pending",
+      "evidence_files": [],
+      "verified_at": null
+    },
+    {
+      "id": "claim-751514f4",
+      "description": "oracle-outcome-wiring e2e test",
+      "made_by": "devin",
+      "timestamp": "2027-01-01T04:41:52.339Z",
+      "status": "verified",
+      "evidence_files": ["server/routes/claims.ts"],
+      "verified_at": "2027-01-01T04:41:52.556Z",
+      "check_results": {
+        "test_passed": true,
+        "typecheck_passed": true
+      }
     }
   ]
 }

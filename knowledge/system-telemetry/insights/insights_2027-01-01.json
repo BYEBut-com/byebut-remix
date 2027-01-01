@@ -1,0 +1,161 @@
+{
+  "generated_at": "2027-01-01T04:55:06.112098Z",
+  "patterns_count": 22,
+  "patterns": [
+    {
+      "type": "high_cpu",
+      "process": "System Idle Process",
+      "avg_cpu": 323.55183486238536,
+      "max_cpu": 517.3,
+      "suggestion": "System Idle Process consume mucho CPU (323.6% promedio). Considerar optimizar o limitar."
+    },
+    {
+      "type": "high_cpu",
+      "process": "Devin.exe",
+      "avg_cpu": 32.3536231884058,
+      "max_cpu": 82.0,
+      "suggestion": "Devin.exe consume mucho CPU (32.4% promedio). Considerar optimizar o limitar."
+    },
+    {
+      "type": "high_cpu",
+      "process": "MsMpEng.exe",
+      "avg_cpu": 17.625980392156862,
+      "max_cpu": 112.3,
+      "suggestion": "MsMpEng.exe consume mucho CPU (17.6% promedio). Considerar optimizar o limitar."
+    },
+    {
+      "type": "high_cpu",
+      "process": "dwm.exe",
+      "avg_cpu": 12.410169491525425,
+      "max_cpu": 30.4,
+      "suggestion": "dwm.exe consume mucho CPU (12.4% promedio). Considerar optimizar o limitar."
+    },
+    {
+      "type": "high_cpu",
+      "process": "vmmem",
+      "avg_cpu": 22.543805309734513,
+      "max_cpu": 36.7,
+      "suggestion": "vmmem consume mucho CPU (22.5% promedio). Considerar optimizar o limitar."
+    },
+    {
+      "type": "high_cpu",
+      "process": "rust-prediction-sidecar.exe",
+      "avg_cpu": 48.380500000000005,
+      "max_cpu": 113.8,
+      "suggestion": "rust-prediction-sidecar.exe consume mucho CPU (48.4% promedio). Considerar optimizar o limitar."
+    },
+    {
+      "type": "high_cpu",
+      "process": "PaintStudio.View.exe",
+      "avg_cpu": 12.054545454545455,
+      "max_cpu": 25.4,
+      "suggestion": "PaintStudio.View.exe consume mucho CPU (12.1% promedio). Considerar optimizar o limitar."
+    },
+    {
+      "type": "high_cpu",
+      "process": "node.exe",
+      "avg_cpu": 13.252,
+      "max_cpu": 32.8,
+      "suggestion": "node.exe consume mucho CPU (13.3% promedio). Considerar optimizar o limitar."
+    },
+    {
+      "type": "high_cpu",
+      "process": "System",
+      "avg_cpu": 15.243518518518519,
+      "max_cpu": 42.8,
+      "suggestion": "System consume mucho CPU (15.2% promedio). Considerar optimizar o limitar."
+    },
+    {
+      "type": "high_cpu",
+      "process": "chrome.exe",
+      "avg_cpu": 15.42,
+      "max_cpu": 58.1,
+      "suggestion": "chrome.exe consume mucho CPU (15.4% promedio). Considerar optimizar o limitar."
+    },
+    {
+      "type": "high_cpu",
+      "process": "MemCompression",
+      "avg_cpu": 12.887179487179488,
+      "max_cpu": 44.1,
+      "suggestion": "MemCompression consume mucho CPU (12.9% promedio). Considerar optimizar o limitar."
+    },
+    {
+      "type": "high_cpu",
+      "process": "rust-autonomous-sidecar-blue.exe",
+      "avg_cpu": 19.741176470588236,
+      "max_cpu": 45.4,
+      "suggestion": "rust-autonomous-sidecar-blue.exe consume mucho CPU (19.7% promedio). Considerar optimizar o limitar."
+    },
+    {
+      "type": "high_cpu",
+      "process": "byebut-sidecar.exe",
+      "avg_cpu": 23.25,
+      "max_cpu": 24.0,
+      "suggestion": "byebut-sidecar.exe consume mucho CPU (23.2% promedio). Considerar optimizar o limitar."
+    },
+    {
+      "type": "high_cpu",
+      "process": "rust-analyzer.exe",
+      "avg_cpu": 19.783333333333335,
+      "max_cpu": 27.2,
+      "suggestion": "rust-analyzer.exe consume mucho CPU (19.8% promedio). Considerar optimizar o limitar."
+    },
+    {
+      "type": "high_cpu",
+      "process": "rustc.exe",
+      "avg_cpu": 55.46153846153846,
+      "max_cpu": 290.5,
+      "suggestion": "rustc.exe consume mucho CPU (55.5% promedio). Considerar optimizar o limitar."
+    },
+    {
+      "type": "high_cpu",
+      "process": "rust-dev-core-gateway.exe",
+      "avg_cpu": 56.03214285714286,
+      "max_cpu": 95.3,
+      "suggestion": "rust-dev-core-gateway.exe consume mucho CPU (56.0% promedio). Considerar optimizar o limitar."
+    },
+    {
+      "type": "high_cpu",
+      "process": "msedge.exe",
+      "avg_cpu": 10.1125,
+      "max_cpu": 19.3,
+      "suggestion": "msedge.exe consume mucho CPU (10.1% promedio). Considerar optimizar o limitar."
+    },
+    {
+      "type": "high_cpu",
+      "process": "llama-server.exe",
+      "avg_cpu": 10.5,
+      "max_cpu": 18.4,
+      "suggestion": "llama-server.exe consume mucho CPU (10.5% promedio). Considerar optimizar o limitar."
+    },
+    {
+      "type": "high_ram",
+      "process": "rust-analyzer.exe",
+      "avg_ram": 11.296693223332118,
+      "max_ram": 30.681508475716885,
+      "suggestion": "rust-analyzer.exe consume mucha RAM (11.3% promedio). Considerar cerrar o reducir."
+    },
+    {
+      "type": "high_ram",
+      "process": "vmmem",
+      "avg_ram": 6.564327246989148,
+      "max_ram": 8.057585673499275,
+      "suggestion": "vmmem consume mucha RAM (6.6% promedio). Considerar cerrar o reducir."
+    },
+    {
+      "type": "high_ram",
+      "process": "llama-server.exe",
+      "avg_ram": 5.055684357771849,
+      "max_ram": 7.4265524987407945,
+      "suggestion": "llama-server.exe consume mucha RAM (5.1% promedio). Considerar cerrar o reducir."
+    },
+    {
+      "type": "high_ram",
+      "process": "rustc.exe",
+      "avg_ram": 7.724218692096614,
+      "max_ram": 27.747173042669427,
+      "suggestion": "rustc.exe consume mucha RAM (7.7% promedio). Considerar cerrar o reducir."
+    }
+  ],
+  "summary": "=== Insights del sistema ===\n\u26a0 System Idle Process: CPU alta (323.6% promedio)\n\u26a0 Devin.exe: CPU alta (32.4% promedio)\n\u26a0 MsMpEng.exe: CPU alta (17.6% promedio)\n\u26a0 dwm.exe: CPU alta (12.4% promedio)\n\u26a0 vmmem: CPU alta (22.5% promedio)\n\u26a0 rust-prediction-sidecar.exe: CPU alta (48.4% promedio)\n\u26a0 PaintStudio.View.exe: CPU alta (12.1% promedio)\n\u26a0 node.exe: CPU alta (13.3% promedio)\n\u26a0 System: CPU alta (15.2% promedio)\n\u26a0 chrome.exe: CPU alta (15.4% promedio)\n\u26a0 MemCompression: CPU alta (12.9% promedio)\n\u26a0 rust-autonomous-sidecar-blue.exe: CPU alta (19.7% promedio)\n\u26a0 byebut-sidecar.exe: CPU alta (23.2% promedio)\n\u26a0 rust-analyzer.exe: CPU alta (19.8% promedio)\n\u26a0 rustc.exe: CPU alta (55.5% promedio)\n\u26a0 rust-dev-core-gateway.exe: CPU alta (56.0% promedio)\n\u26a0 msedge.exe: CPU alta (10.1% promedio)\n\u26a0 llama-server.exe: CPU alta (10.5% promedio)\n\u26a0 rust-analyzer.exe: RAM alta (11.3% promedio)\n\u26a0 vmmem: RAM alta (6.6% promedio)\n\u26a0 llama-server.exe: RAM alta (5.1% promedio)\n\u26a0 rustc.exe: RAM alta (7.7% promedio)"
+}

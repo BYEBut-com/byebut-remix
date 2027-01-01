@@ -1,0 +1,14 @@
+{
+  "timestamp": "2027-01-01T01:24:57.246Z",
+  "session_id": "busy-dress",
+  "agent": "agent",
+  "tasks": [],
+  "results": {
+    "verdict": "pass",
+    "qualifying_writes": 0,
+    "verifies_count": 1,
+    "delegated_count": 0,
+    "note": "sin writes en la sesión",
+    "reason": null
+  }
+}

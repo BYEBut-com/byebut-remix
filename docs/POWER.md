@@ -5,15 +5,44 @@
 > `BYEBUT_POWER_*` — nada de eso cambia), pero el nombre honesto de lo que
 > hace HOY es *monitor*: observa y loguea, no actúa.
 >
-> **Estado actual: `BYEBUT_POWER_MODE=monitor`** — evalúa qué dormiría/
-> despertaría y loguea `would_sleep`/`would_wake`, SIN ejecutar `pm2 stop/start`.
-> La activación real (`mode=on`) está pendiente de plan — ver `docs/PENDIENTES.md`.
+> **Estado actual: `BYEBUT_POWER_MODE=on`** (activado 2026-12-31) — sleep/wake
+> real por TTL idle **y por presión del host** (ver sección abajo). La
+> decisión de activar `on` se tomó con datos de `monitor` ya calibrados y
+> los fixes de churn aplicados (reconcile pm2, reaper de Waking,
+> suppress_demand, skipped_asleep). Solo el slot activo blue-green actúa;
+> el standby corre como monitor efectivo.
+>
 > Historial: estuvo `on` (2026-11-24) pero el churn sleep/wake generaba
-> falsos "sidecars down" → se bajó a `monitor` el 2026-12-12.
+> falsos "sidecars down" → se bajó a `monitor` el 2026-12-12 → se volvió
+> a `on` el 2026-12-31 junto con el pressure-aware sleep.
 >
 > Implementado 2026-11-24 en `rust-autonomous-sidecar/src/power.rs` (+ wiring en
 > Express `server/services/powerGovernor.ts`/`powerWakePatch.ts` y ~20 callers Rust).
 > Este doc es la referencia operativa: qué duerme, qué despierta, cómo se opera.
+
+## RAM Sentinel (auto-remediate §6) — agregado 2026-12-31
+
+Capa complementaria al governor, del lado de `scripts/setup/auto-remediate.mjs`:
+bajo **presión crítica de memoria** (`os.freemem()/totalmem < BYEBUT_RAM_FREE_CRIT_PCT%`,
+default 10) hace `pm2 stop` del **slot standby blue-green** de
+`rust-autonomous-sidecar` (~650-750MB — el slot que NO atiende tráfico según
+`.local-runtime/subagent-active.json`). Al normalizarse la RAM
+(`>= BYEBUT_RAM_FREE_OK_PCT%`, default 15 — histéresis anti-flap) lo revive con
+`pm2 start`. Marcador: `.local-runtime/pressure-sleep.json` (sobrevive restarts
+del loop; `pm2_stopped` no lo escala como stop intencional; marcador stale se
+limpia solo si la app ya está online).
+
+- El próximo `rebuild-sidecar` deploy lo revive igual (`deployToSlot` hace
+  `pm2 stop`/`pm2 start` sobre el slot esté o no dormido) — se pierde el
+  rollback instantáneo mientras dura el sleep, nada más.
+- `BYEBUT_RAM_SENTINEL=off` desactiva. Solo aplica al único servicio
+  BG_LIVE hoy (`rust-autonomous-sidecar`, slots :8084 blue / :9084 green).
+- Verificado live 2026-12-31: RAM 5% free → `pm2_stop` emitido, libre subió a
+  ~9.6% / 2.3GB.
+- OJO: con el standby :8084 detenido, consumers que hardcodeen :8084
+  (`RUST_AUTONOMOUS_SIDECAR_URL` como fallback, `powerAsleep()` viejo)
+  fallan — el canónico es resolver por `subagent-active.json` (Express ya lo
+  hace vía `activeSidecar.ts`; auto-remediate también desde este fix).
 
 ## Qué es
 
@@ -45,6 +74,40 @@ Env vars de tuning:
 | `BYEBUT_POWER_USAGE_LOG`         | `.local-runtime/power-usage.jsonl` | Historial JSONL persistente para detección de patrones horarios.   |
 | `BYEBUT_AGENT_WALL_BUDGET_MS`    | —                                  | Kill-switch global del energy packet (ver abajo).                  |
 | `BYEBUT_POWER_WAKE_SMOKE`        | on                                 | `=0` desactiva el smoke automático post-`power.wake`.              |
+| `BYEBUT_POWER_PRESSURE`          | on                                 | `=0` desactiva el sleep por presión del host.                      |
+| `BYEBUT_POWER_PRESSURE_RAM_PCT`  | 85                                 | Umbral de RAM% del host que dispara presión.                       |
+| `BYEBUT_POWER_PRESSURE_CPU_PCT`  | 95                                 | Umbral de CPU% del host que dispara presión.                       |
+| `BYEBUT_POWER_PRESSURE_SUSTAIN`  | 2                                  | Ticks consecutivos bajo presión antes de actuar (histéresis).      |
+| `BYEBUT_POWER_PRESSURE_MAX_SLEEP`| 2                                  | Máx. servicios dormidos por evento de presión.                     |
+| `BYEBUT_POWER_PRESSURE_MIN_IDLE_SECS` | 120                          | Idle mínimo para ser candidato por presión.                        |
+
+## Sleep por presión del host (2026-12-31)
+
+El TTL idle es ciego a la salud del host: un servicio "activo" puede dormir
+igual si el host está al 95% de RAM. `eval_pressure` cierra ese loop:
+
+- Cada eval tick samplea RAM%/CPU% del host vía `sysinfo` (mismo crate que
+  usa `service_guardian_agent`).
+- Si RAM ≥ `PRESSURE_RAM_PCT` **o** CPU ≥ `PRESSURE_CPU_PCT` durante
+  `PRESSURE_SUSTAIN` ticks seguidos (default 2 × 30s ≈ 60s de presión
+  sostenida — histéresis anti-flap), los dormibles **menos usados
+  recientemente** se duermen aunque no hayan llegado a su TTL.
+- Candidatos: `Active|Standby`, uptime ≥ `MIN_UPTIME`, idle ≥
+  `PRESSURE_MIN_IDLE_SECS` (más laxo que el TTL — ese es el punto) y fuera
+  de ventana de pre-warm. Máx. `PRESSURE_MAX_SLEEP` por tick, ordenados
+  por idle descendente (los más fríos primero = más baratos de perder).
+- En `monitor` loguea `pressure_sleep` (would-be) y expone la presión en
+  `GET /api/v1/power/status` → `pressure: {ram_pct, cpu_pct, streak,
+  sustained, thresholds, active_slot}` — sirve para calibrar umbrales.
+- En `on` actúa vía `do_sleep` (`pm2 stop`) con reason
+  `pressure ram=X% cpu=Y% streak=N` — wake-on-demand los repone al primer
+  request real.
+- **Gate de slot activo**: ambos slots blue-green corren el mismo
+  `power.rs` y el standby tiene `last_used` stale (ensure va al activo
+  primero). Las acciones de presión en modo `on` solo las ejecuta el slot
+  que figura como activo en `.local-runtime/subagent-active.json`
+  (`is_active_slot()`, fail-open si el archivo falta). El standby sigue
+  logueando en monitor sin actuar.
 
 ## Pre-warm predictivo
 
@@ -253,5 +316,9 @@ curl http://127.0.0.1:8084/api/v1/subagents/verdict
 # Rollback total: BYEBUT_POWER_MODE=off + pm2 restart
 ```
 
-**Plan de adopción**: arrancar en `monitor` 24-48h, revisar el log
-`would_sleep`/`would_wake` y `idle_seconds_saved`, y recién ahí pasar a `on`.
+**Plan de adopción**: ✅ completado 2026-12-31 — `monitor` calibró los
+umbrales de presión con datos reales (`pressure_sleep` en logs) y se pasó
+a `on`. Si el churn reaparece, rollback por servicio:
+`BYEBUT_POWER_PRESSURE=0` (solo mata el sleep por presión) o
+`BYEBUT_POWER_MODE=monitor` (vuelve a observe-only) + restart del slot
+activo.

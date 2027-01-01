@@ -1,0 +1,12 @@
+{
+  "timestamp": "2027-01-01T01:07:51.077Z",
+  "session_id": "peaceful-writing",
+  "verdict": "pass",
+  "qualifying_writes": 0,
+  "last_write_ts": null,
+  "last_verify_ts": null,
+  "verifies": [],
+  "suggested_checks": [],
+  "note": "sin writes en la sesión",
+  "reason": null
+}

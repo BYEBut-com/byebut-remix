@@ -1,126 +1,236 @@
 {
-  "generated_at": "2026-12-31T02:03:32.068166Z",
-  "patterns_count": 17,
+  "generated_at": "2026-12-31T23:58:15.838432Z",
+  "patterns_count": 33,
   "patterns": [
     {
       "type": "high_cpu",
       "process": "System Idle Process",
-      "avg_cpu": 314.5183486238532,
-      "max_cpu": 506.5,
-      "suggestion": "System Idle Process consume mucho CPU (314.5% promedio). Considerar optimizar o limitar."
+      "avg_cpu": 271.1,
+      "max_cpu": 528.7,
+      "suggestion": "System Idle Process consume mucho CPU (271.1% promedio). Considerar optimizar o limitar."
     },
     {
       "type": "high_cpu",
       "process": "rust-prediction-sidecar.exe",
-      "avg_cpu": 41.02808988764045,
-      "max_cpu": 87.8,
-      "suggestion": "rust-prediction-sidecar.exe consume mucho CPU (41.0% promedio). Considerar optimizar o limitar."
+      "avg_cpu": 49.96014705882353,
+      "max_cpu": 140.2,
+      "suggestion": "rust-prediction-sidecar.exe consume mucho CPU (50.0% promedio). Considerar optimizar o limitar."
     },
     {
       "type": "high_cpu",
       "process": "vmmem",
-      "avg_cpu": 22.154545454545456,
-      "max_cpu": 25.5,
-      "suggestion": "vmmem consume mucho CPU (22.2% promedio). Considerar optimizar o limitar."
+      "avg_cpu": 22.648944099378884,
+      "max_cpu": 39.4,
+      "suggestion": "vmmem consume mucho CPU (22.6% promedio). Considerar optimizar o limitar."
     },
     {
       "type": "high_cpu",
       "process": "node.exe",
-      "avg_cpu": 17.070588235294117,
-      "max_cpu": 55.2,
-      "suggestion": "node.exe consume mucho CPU (17.1% promedio). Considerar optimizar o limitar."
+      "avg_cpu": 44.754228855721394,
+      "max_cpu": 153.9,
+      "suggestion": "node.exe consume mucho CPU (44.8% promedio). Considerar optimizar o limitar."
     },
     {
       "type": "high_cpu",
       "process": "MsMpEng.exe",
-      "avg_cpu": 19.084615384615386,
-      "max_cpu": 61.5,
-      "suggestion": "MsMpEng.exe consume mucho CPU (19.1% promedio). Considerar optimizar o limitar."
+      "avg_cpu": 24.35216178521618,
+      "max_cpu": 124.8,
+      "suggestion": "MsMpEng.exe consume mucho CPU (24.4% promedio). Considerar optimizar o limitar."
     },
     {
       "type": "high_cpu",
       "process": "explorer.exe",
-      "avg_cpu": 14.0,
-      "max_cpu": 39.7,
-      "suggestion": "explorer.exe consume mucho CPU (14.0% promedio). Considerar optimizar o limitar."
+      "avg_cpu": 13.550301204819277,
+      "max_cpu": 53.3,
+      "suggestion": "explorer.exe consume mucho CPU (13.6% promedio). Considerar optimizar o limitar."
     },
     {
       "type": "high_cpu",
       "process": "Devin.exe",
-      "avg_cpu": 23.10886075949367,
-      "max_cpu": 77.4,
-      "suggestion": "Devin.exe consume mucho CPU (23.1% promedio). Considerar optimizar o limitar."
+      "avg_cpu": 26.739402985074626,
+      "max_cpu": 97.3,
+      "suggestion": "Devin.exe consume mucho CPU (26.7% promedio). Considerar optimizar o limitar."
     },
     {
       "type": "high_cpu",
       "process": "dwm.exe",
-      "avg_cpu": 14.599009900990099,
-      "max_cpu": 37.6,
-      "suggestion": "dwm.exe consume mucho CPU (14.6% promedio). Considerar optimizar o limitar."
+      "avg_cpu": 15.52457627118644,
+      "max_cpu": 50.7,
+      "suggestion": "dwm.exe consume mucho CPU (15.5% promedio). Considerar optimizar o limitar."
     },
     {
       "type": "high_cpu",
       "process": "chrome.exe",
-      "avg_cpu": 21.77560975609756,
-      "max_cpu": 45.5,
-      "suggestion": "chrome.exe consume mucho CPU (21.8% promedio). Considerar optimizar o limitar."
+      "avg_cpu": 16.40235934664247,
+      "max_cpu": 99.5,
+      "suggestion": "chrome.exe consume mucho CPU (16.4% promedio). Considerar optimizar o limitar."
+    },
+    {
+      "type": "high_cpu",
+      "process": "System",
+      "avg_cpu": 19.32913043478261,
+      "max_cpu": 76.1,
+      "suggestion": "System consume mucho CPU (19.3% promedio). Considerar optimizar o limitar."
     },
     {
       "type": "high_cpu",
       "process": "rust-autonomous-sidecar-blue.exe",
-      "avg_cpu": 17.34,
-      "max_cpu": 41.0,
-      "suggestion": "rust-autonomous-sidecar-blue.exe consume mucho CPU (17.3% promedio). Considerar optimizar o limitar."
+      "avg_cpu": 19.50421052631579,
+      "max_cpu": 53.2,
+      "suggestion": "rust-autonomous-sidecar-blue.exe consume mucho CPU (19.5% promedio). Considerar optimizar o limitar."
     },
     {
       "type": "high_cpu",
       "process": "msedge.exe",
-      "avg_cpu": 11.78,
-      "max_cpu": 15.1,
-      "suggestion": "msedge.exe consume mucho CPU (11.8% promedio). Considerar optimizar o limitar."
+      "avg_cpu": 13.886666666666665,
+      "max_cpu": 29.5,
+      "suggestion": "msedge.exe consume mucho CPU (13.9% promedio). Considerar optimizar o limitar."
     },
     {
       "type": "high_cpu",
       "process": "rust-dev-core-gateway.exe",
-      "avg_cpu": 64.73636363636363,
-      "max_cpu": 90.8,
-      "suggestion": "rust-dev-core-gateway.exe consume mucho CPU (64.7% promedio). Considerar optimizar o limitar."
+      "avg_cpu": 53.7697247706422,
+      "max_cpu": 97.1,
+      "suggestion": "rust-dev-core-gateway.exe consume mucho CPU (53.8% promedio). Considerar optimizar o limitar."
     },
     {
       "type": "high_cpu",
       "process": "MemCompression",
-      "avg_cpu": 25.714285714285715,
-      "max_cpu": 38.5,
-      "suggestion": "MemCompression consume mucho CPU (25.7% promedio). Considerar optimizar o limitar."
+      "avg_cpu": 15.05546218487395,
+      "max_cpu": 47.3,
+      "suggestion": "MemCompression consume mucho CPU (15.1% promedio). Considerar optimizar o limitar."
     },
     {
       "type": "high_cpu",
       "process": "rust-autonomous-sidecar-green.exe",
-      "avg_cpu": 10.3,
-      "max_cpu": 14.4,
-      "suggestion": "rust-autonomous-sidecar-green.exe consume mucho CPU (10.3% promedio). Considerar optimizar o limitar."
+      "avg_cpu": 10.459999999999999,
+      "max_cpu": 22.7,
+      "suggestion": "rust-autonomous-sidecar-green.exe consume mucho CPU (10.5% promedio). Considerar optimizar o limitar."
     },
     {
       "type": "high_cpu",
       "process": "Antigravity IDE.exe",
-      "avg_cpu": 15.284090909090908,
-      "max_cpu": 33.3,
+      "avg_cpu": 15.268224299065421,
+      "max_cpu": 38.6,
       "suggestion": "Antigravity IDE.exe consume mucho CPU (15.3% promedio). Considerar optimizar o limitar."
     },
     {
       "type": "high_cpu",
       "process": "rustc.exe",
-      "avg_cpu": 64.50833333333334,
-      "max_cpu": 318.7,
-      "suggestion": "rustc.exe consume mucho CPU (64.5% promedio). Considerar optimizar o limitar."
+      "avg_cpu": 35.88508771929825,
+      "max_cpu": 326.1,
+      "suggestion": "rustc.exe consume mucho CPU (35.9% promedio). Considerar optimizar o limitar."
+    },
+    {
+      "type": "high_cpu",
+      "process": "rust-analyzer.exe",
+      "avg_cpu": 25.650000000000002,
+      "max_cpu": 99.7,
+      "suggestion": "rust-analyzer.exe consume mucho CPU (25.7% promedio). Considerar optimizar o limitar."
+    },
+    {
+      "type": "high_cpu",
+      "process": "Code.exe",
+      "avg_cpu": 23.00650406504065,
+      "max_cpu": 79.3,
+      "suggestion": "Code.exe consume mucho CPU (23.0% promedio). Considerar optimizar o limitar."
+    },
+    {
+      "type": "high_cpu",
+      "process": "copilot-runtime.exe",
+      "avg_cpu": 14.74,
+      "max_cpu": 20.7,
+      "suggestion": "copilot-runtime.exe consume mucho CPU (14.7% promedio). Considerar optimizar o limitar."
+    },
+    {
+      "type": "high_cpu",
+      "process": "grep.exe",
+      "avg_cpu": 59.575,
+      "max_cpu": 69.2,
+      "suggestion": "grep.exe consume mucho CPU (59.6% promedio). Considerar optimizar o limitar."
+    },
+    {
+      "type": "high_cpu",
+      "process": "CompatTelRunner.exe",
+      "avg_cpu": 16.8,
+      "max_cpu": 16.8,
+      "suggestion": "CompatTelRunner.exe consume mucho CPU (16.8% promedio). Considerar optimizar o limitar."
+    },
+    {
+      "type": "high_cpu",
+      "process": "llama-server.exe",
+      "avg_cpu": 76.79574468085107,
+      "max_cpu": 217.0,
+      "suggestion": "llama-server.exe consume mucho CPU (76.8% promedio). Considerar optimizar o limitar."
+    },
+    {
+      "type": "high_cpu",
+      "process": "Kiro.exe",
+      "avg_cpu": 29.045791245791246,
+      "max_cpu": 86.6,
+      "suggestion": "Kiro.exe consume mucho CPU (29.0% promedio). Considerar optimizar o limitar."
+    },
+    {
+      "type": "high_cpu",
+      "process": "rust-analyzer-proc-macro-srv.exe",
+      "avg_cpu": 22.9,
+      "max_cpu": 22.9,
+      "suggestion": "rust-analyzer-proc-macro-srv.exe consume mucho CPU (22.9% promedio). Considerar optimizar o limitar."
+    },
+    {
+      "type": "high_cpu",
+      "process": "rust-media-sidecar.exe",
+      "avg_cpu": 28.166666666666668,
+      "max_cpu": 44.2,
+      "suggestion": "rust-media-sidecar.exe consume mucho CPU (28.2% promedio). Considerar optimizar o limitar."
+    },
+    {
+      "type": "high_cpu",
+      "process": "PaintStudio.View.exe",
+      "avg_cpu": 18.255555555555556,
+      "max_cpu": 27.4,
+      "suggestion": "PaintStudio.View.exe consume mucho CPU (18.3% promedio). Considerar optimizar o limitar."
+    },
+    {
+      "type": "high_ram",
+      "process": "rust-analyzer.exe",
+      "avg_ram": 11.362301104221544,
+      "max_ram": 34.41788280593248,
+      "suggestion": "rust-analyzer.exe consume mucha RAM (11.4% promedio). Considerar cerrar o reducir."
     },
     {
       "type": "high_ram",
       "process": "vmmem",
-      "avg_ram": 6.066182925959672,
-      "max_ram": 6.472865509546061,
-      "suggestion": "vmmem consume mucha RAM (6.1% promedio). Considerar cerrar o reducir."
+      "avg_ram": 6.175688825263071,
+      "max_ram": 7.0863952943215,
+      "suggestion": "vmmem consume mucha RAM (6.2% promedio). Considerar cerrar o reducir."
+    },
+    {
+      "type": "high_ram",
+      "process": "rustc.exe",
+      "avg_ram": 5.288170459072634,
+      "max_ram": 30.64778048223358,
+      "suggestion": "rustc.exe consume mucha RAM (5.3% promedio). Considerar cerrar o reducir."
+    },
+    {
+      "type": "high_ram",
+      "process": "llama-server.exe",
+      "avg_ram": 5.49813192862245,
+      "max_ram": 17.88593895936512,
+      "suggestion": "llama-server.exe consume mucha RAM (5.5% promedio). Considerar cerrar o reducir."
+    },
+    {
+      "type": "system_load",
+      "metric": "cpu",
+      "avg": 53.29863861386139,
+      "suggestion": "CPU promedio 53.3% \u2014 sistema sobrecargado. Revisar procesos corriendo."
+    },
+    {
+      "type": "system_load",
+      "metric": "ram",
+      "avg": 84.9690594059406,
+      "suggestion": "RAM promedio 85.0% \u2014 memoria cr\u00edtica. Considerar upgrade o limpieza."
     }
   ],
-  "summary": "=== Insights del sistema ===\n\u26a0 System Idle Process: CPU alta (314.5% promedio)\n\u26a0 rust-prediction-sidecar.exe: CPU alta (41.0% promedio)\n\u26a0 vmmem: CPU alta (22.2% promedio)\n\u26a0 node.exe: CPU alta (17.1% promedio)\n\u26a0 MsMpEng.exe: CPU alta (19.1% promedio)\n\u26a0 explorer.exe: CPU alta (14.0% promedio)\n\u26a0 Devin.exe: CPU alta (23.1% promedio)\n\u26a0 dwm.exe: CPU alta (14.6% promedio)\n\u26a0 chrome.exe: CPU alta (21.8% promedio)\n\u26a0 rust-autonomous-sidecar-blue.exe: CPU alta (17.3% promedio)\n\u26a0 msedge.exe: CPU alta (11.8% promedio)\n\u26a0 rust-dev-core-gateway.exe: CPU alta (64.7% promedio)\n\u26a0 MemCompression: CPU alta (25.7% promedio)\n\u26a0 rust-autonomous-sidecar-green.exe: CPU alta (10.3% promedio)\n\u26a0 Antigravity IDE.exe: CPU alta (15.3% promedio)\n\u26a0 rustc.exe: CPU alta (64.5% promedio)\n\u26a0 vmmem: RAM alta (6.1% promedio)"
+  "summary": "=== Insights del sistema ===\n\u26a0 System Idle Process: CPU alta (271.1% promedio)\n\u26a0 rust-prediction-sidecar.exe: CPU alta (50.0% promedio)\n\u26a0 vmmem: CPU alta (22.6% promedio)\n\u26a0 node.exe: CPU alta (44.8% promedio)\n\u26a0 MsMpEng.exe: CPU alta (24.4% promedio)\n\u26a0 explorer.exe: CPU alta (13.6% promedio)\n\u26a0 Devin.exe: CPU alta (26.7% promedio)\n\u26a0 dwm.exe: CPU alta (15.5% promedio)\n\u26a0 chrome.exe: CPU alta (16.4% promedio)\n\u26a0 System: CPU alta (19.3% promedio)\n\u26a0 rust-autonomous-sidecar-blue.exe: CPU alta (19.5% promedio)\n\u26a0 msedge.exe: CPU alta (13.9% promedio)\n\u26a0 rust-dev-core-gateway.exe: CPU alta (53.8% promedio)\n\u26a0 MemCompression: CPU alta (15.1% promedio)\n\u26a0 rust-autonomous-sidecar-green.exe: CPU alta (10.5% promedio)\n\u26a0 Antigravity IDE.exe: CPU alta (15.3% promedio)\n\u26a0 rustc.exe: CPU alta (35.9% promedio)\n\u26a0 rust-analyzer.exe: CPU alta (25.7% promedio)\n\u26a0 Code.exe: CPU alta (23.0% promedio)\n\u26a0 copilot-runtime.exe: CPU alta (14.7% promedio)\n\u26a0 grep.exe: CPU alta (59.6% promedio)\n\u26a0 CompatTelRunner.exe: CPU alta (16.8% promedio)\n\u26a0 llama-server.exe: CPU alta (76.8% promedio)\n\u26a0 Kiro.exe: CPU alta (29.0% promedio)\n\u26a0 rust-analyzer-proc-macro-srv.exe: CPU alta (22.9% promedio)\n\u26a0 rust-media-sidecar.exe: CPU alta (28.2% promedio)\n\u26a0 PaintStudio.View.exe: CPU alta (18.3% promedio)\n\u26a0 rust-analyzer.exe: RAM alta (11.4% promedio)\n\u26a0 vmmem: RAM alta (6.2% promedio)\n\u26a0 rustc.exe: RAM alta (5.3% promedio)\n\u26a0 llama-server.exe: RAM alta (5.5% promedio)\n\u26a0 Sistema: CPU alta (53.3% promedio)\n\u26a0 Sistema: RAM alta (85.0% promedio)"
 }

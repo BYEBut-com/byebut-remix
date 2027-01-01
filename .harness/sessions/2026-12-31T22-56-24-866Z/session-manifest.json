@@ -1,0 +1,14 @@
+{
+  "timestamp": "2026-12-31T22:56:24.868Z",
+  "session_id": "determined-billboard",
+  "agent": "agent",
+  "tasks": [],
+  "results": {
+    "verdict": "pass",
+    "qualifying_writes": 0,
+    "verifies_count": 0,
+    "delegated_count": 0,
+    "note": "sin writes en la sesión",
+    "reason": null
+  }
+}

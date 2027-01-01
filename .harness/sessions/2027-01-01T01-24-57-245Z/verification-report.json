@@ -1,0 +1,18 @@
+{
+  "timestamp": "2027-01-01T01:24:57.246Z",
+  "session_id": "busy-dress",
+  "verdict": "pass",
+  "qualifying_writes": 0,
+  "last_write_ts": null,
+  "last_verify_ts": "2027-01-01T01:21:30.057Z",
+  "verifies": [
+    {
+      "ts": "2027-01-01T01:21:30.057Z",
+      "cmd": "npm run session:check",
+      "success": true
+    }
+  ],
+  "suggested_checks": [],
+  "note": "sin writes en la sesión",
+  "reason": null
+}

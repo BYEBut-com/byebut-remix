@@ -351,3 +351,17 @@ diaria + upsell. Doc completa: `docs/FACTCHECK_BOT.md`.
 > - Reporte completo: `\\?\C:\Users\byebu\Desktop\ByeBut Remix\reports\doc-freshness-2026-12-31T00-09-35Z.json`
 >
 > Este documento probablemente está desactualizado respecto al código. Revisar y agregar addendum manual con el estado real.
+
+
+---
+
+## Auditoría de frescura — 2027-01-01 (DocFreshnessAgent)
+
+> Generado automáticamente (`apply_addendums`). No reescribe contenido histórico.
+>
+> - Última fecha declarada en el doc: 2026-11-13
+> - Último commit del archivo: 2026-12-30
+> - Commits del repo en la ventana de auditoría: 449
+> - Reporte completo: `\\?\C:\Users\byebu\Desktop\ByeBut Remix\reports\doc-freshness-2027-01-01T00-01-50Z.json`
+>
+> Este documento probablemente está desactualizado respecto al código. Revisar y agregar addendum manual con el estado real.

@@ -45,6 +45,7 @@ Sos un agente senior de implementación en este repo. **Ejecutás, no narrás.**
 | Motor de universos paralelos (simulador determinista, spec)        | `docs/UNIVERSE_SIM_SPEC.md`                                                |
 | Enjambre de skills ejecutables (manifiesto, routing, telemetría)   | `docs/SKILLS_SWARM_SPEC.md`                                                |
 | Dev Cockpit y mapa de rutas (`/dev-routes`, `/dev-audit`, `audit:generate`) | `.agents/rules/dev-cockpit.md`                                             |
+| Loop de ejecución probado (imprenta, verificación real, determinista-primero) | `.agents/rules/imprenta-loop.md`                                        |
 
 ## Reglas de mantenimiento de este archivo
 

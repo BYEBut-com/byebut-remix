@@ -1,45 +1,45 @@
 # VALUATION_CURRENT — generado por ground-truth engine
-> 2026-12-30T23:47:28.210Z · git `c822de9e` · corrida `2026-12-30_70121f03`
+> 2027-01-01T04:46:05.743Z · git `bf42cf1a` · corrida `2027-01-01_65ade003`
 > **Regla**: solo métricas `verified` entran a las fórmulas. Todo lo demás está etiquetado.
 
 ## Headline
 | Métrica | USD |
 |---|---|
-| Piso (costo de replicación, LOC wired) | **$9,651,222** (rango $6,434,148–$12,868,296) |
+| Piso (costo de replicación, LOC wired) | **$10,815,219** (rango $7,210,146–$14,420,292) |
 | Valor realizable hoy (DCF wedges) | **$1,895,828** (rango $147,643–$7,339,769) |
-| Escenario seed (piso + negocio si hay GTM) | **$11,547,050** |
+| Escenario seed (piso + negocio si hay GTM) | **$12,711,047** |
 | ARR real medido | **$0 — medido en cero** |
 
 ## Repo (verified, disco)
-- **2,172,067 líneas** en 4,431 archivos de código
-- LOC por área: rust-workspace=612,404 · server-express=239,913 · frontend-next=1,202,896 · packages=2,371 · scripts=89,540 · contracts-solidity=1,555 · specs=19,348 · generated-apps=4,040 · crates-extra=0
-- Archivos de test: 273
-- Wiring: `reports/wiring-audit-2026-12-30.json`
-- Runtime: 11/11 servicios UP (landing-next, express-server, rust-dev-core-gateway, rust-sidecar, rust-media-sidecar, rust-autonomous-sidecar, ws-server, rust-prediction-sidecar, rust-game-dev-sidecar, rust-sidecar-core, rust-llm-sidecar)
+- **2,433,781 líneas** en 4,543 archivos de código
+- LOC por área: rust-workspace=616,065 · server-express=250,586 · frontend-next=1,449,181 · packages=2,371 · scripts=90,635 · contracts-solidity=1,555 · specs=19,348 · generated-apps=4,040 · crates-extra=0
+- Archivos de test: 280
+- Wiring: `reports/wiring-audit-2027-01-01.json`
+- Runtime: 9/11 servicios UP (landing-next, express-server, rust-dev-core-gateway, rust-sidecar, rust-media-sidecar, rust-autonomous-sidecar, ws-server, rust-prediction-sidecar, rust-llm-sidecar)
 - Billing live: undefined (sin detalle)
 
 ## Censo de superficie (S12 — todo conteo verified)
-- **Frontend**: 232 páginas (63 dashboard en 47 verticales, 45 admin, 5 IDE) · 737 componentes · 43 hooks
-- **Backend**: 322 route files · ~1668 endpoints Express · 1263 route defs Rust · 298 services
-- **Datos**: 134 migraciones · ~323 CREATE TABLE · canonical battery 534MB / 158 archivos
+- **Frontend**: 240 páginas (63 dashboard en 47 verticales, 45 admin, 5 IDE) · 748 componentes · 43 hooks
+- **Backend**: 327 route files · ~1671 endpoints Express · 1269 route defs Rust · 307 services
+- **Datos**: 145 migraciones · ~345 CREATE TABLE · canonical battery 614MB / 158 archivos
 - **Agentes**: 83 módulos subagentes · 17 skills · 11 sidecars
-- **Tests/deps/docs**: 273 test files · 1299 docs · 740 scripts · 447 markers TODO/FIXME
+- **Tests/deps/docs**: 280 test files · 1312 docs · 748 scripts · 472 markers TODO/FIXME
 
 ## Deuda Técnica y Riesgo (S13)
 - **Score agregado**: 45/100 (severity: high)
 - **DIANA score**: unavailable (This operation was aborted)
-- **Debt markers**: 3757 total (TODO: 1082, FIXME: 13, XXX: 10, HACK: 6)
+- **Debt markers**: 3962 total (TODO: 1220, FIXME: 13, XXX: 12, HACK: 7)
 - **SPOF risk**: 0 single points of failure — críticos: 1
 - **Bus factor**: N/A — contributors en top files: N/A
-- **Attack surface**: N/A/100 — endpoints públicos: 4128, external deps: 0
+- **Attack surface**: N/A/100 — endpoints públicos: 4152, external deps: 0
 
 ## Auditoría de Claims (S14)
-- **Total claims**: 1523 detectados en docs/
+- **Total claims**: 1488 detectados en docs/
 - **Verificados**: 0 (con evidencia en <5min)
-- **Claimed**: 697 (sin evidencia inmediata)
-- **Superseded**: 826 (reemplazados por datos nuevos)
+- **Claimed**: 664 (sin evidencia inmediata)
+- **Superseded**: 824 (reemplazados por datos nuevos)
 - **Blocked**: 0 (bloqueados por dependencias)
-- **Por tipo**: revenue=826, patent=85, accuracy=14, uniqueness=0, future_feature=598
+- **Por tipo**: revenue=824, patent=85, accuracy=13, uniqueness=0, future_feature=566
 
 ## Readiness de Verticales (S15)
 - **Total verticales**: 17 evaluados

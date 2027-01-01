@@ -300,6 +300,14 @@
 - **Dependencias**: server/services/square/, server/services/ipTrust.ts
 - **Estado**: 🟡 BACKLOG
 
+#### #DEBT-004: Consolidar backend de auth (Express vs Next route handlers)
+- **Descripción**: `auth-store.ts` elige backend por hostname (`getApiBaseUrl`): dev localhost → Express `:3102`, prod same-origin → route handlers Next (`src/app/api/auth/*`). Express tiene audit logging (`auditLog`) que los handlers Next no replican; Next tiene paridad funcional (Turnstile + MFA fail-closed) pero sin auditoría. Hay que decidir backend único y portar lo que falte.
+- **Archivos**:
+  - `landing-next/src/contexts/auth-store.ts` (`getApiBaseUrl`)
+  - `landing-next/src/app/api/auth/*` (handlers Next)
+  - `server/routes/auth.ts` (Express, con auditLog)
+- **Estado**: 🟡 BACKLOG — mitigado 2026-12-31: `AuthContext` ya no hidrata en paralelo (adapter del store), `InitAuthProvider` es hydrator único, y `/api/user/profile` tiene proxy same-origin (antes 404 en prod).
+
 ---
 
 ## Oráculo/Batería — capacidades desbloqueables (sesión 2026-12-30)
@@ -357,10 +365,42 @@
 
 ---
 
+## Billing/Workspace — modelo tipo ChatGPT Business (sesión 2026-12-31)
+
+Análisis del doc de OpenAI "ChatGPT Business" mapeado al repo. Lo ya materializado: `PLAN_CATALOG` (planes/límites), `subscriptionTier` (enforcement por cuenta), `account_members`+roles, checkout MediaForge standalone (`/mediaforge/checkout|subscription|cancel`, webhook `mfsub_`), créditos por API key (`monthly_credit_limit`/`credits_used_this_month`), wallet $BYE con top-up MP (`byeTopup.ts`). Uso agregado por org expuesto en `GET /tasacion-keys/mediaforge/subscription` (`usage.*`).
+
+#### #BIZ-001: Licencia por asiento (seat_license en account_members)
+- **Descripción**: hoy el plan es por cuenta; no se puede tener miembros con distinto tier ni reasignar licencias. Modelo Business: licencia = unidad de capacidad pagada desacoplada del miembro, mezclable (Estándar+Premium en un workspace).
+- **Archivos**: `server/services/planCatalog.ts`, `server/middleware/subscriptionTier.ts`, `server/routes/dashboard/members.ts`, migración `account_members.seat_license`.
+- **Criterios**: asignar/cambiar licencia por miembro; enforcement por miembro donde aplique; facturación por asiento.
+- **Esfuerzo**: alto (cambio de modelo de billing). **Estado**: 🔵 TODO — solo si hay demanda B2B real.
+
+#### #BIZ-002: Cola de aprobación de ingresos con licencia
+- **Descripción**: hoy `inviteUserByEmail` auto-aprueba. Business tiene solicitudes pendientes que un admin aprueba autorizando licencia.
+- **Archivos**: `server/routes/dashboard/members.ts`, schema `account_members` (status pending + license asignada al aprobar).
+- **Esfuerzo**: medio. **Estado**: 🔵 TODO.
+
+#### #BIZ-003: Suspensión/reactivación formal de cuenta por pago
+- **Descripción**: existe lazy downgrade por `tenant_data.plan_expires_at` en `fetchAccountTier`, pero no flujo "workspace suspendido → reactivar suscripción" ni estado de suspensión visible.
+- **Archivos**: `server/middleware/subscriptionTier.ts`, `server/routes/payments.ts`, UI billing.
+- **Esfuerzo**: medio. **Estado**: 🔵 TODO.
+
+#### #BIZ-004: Workspace knowledge base por organización
+- **Descripción**: equivalente a "Conocimiento de la empresa" — el cliente sube documentos y las funciones/agentes de su org los consultan. La battery RAG canónica actual es para agentes/dev, no por tenant.
+- **Archivos**: spec nueva; candidatos: pgvector en Supabase, sidecar :8087 battery, routes por org.
+- **Esfuerzo**: alto. **Estado**: 🔵 TODO — alto valor para verticales enterprise/gobierno.
+
+#### #BIZ-005: Claim público de privacidad "no entrenamos con datos del workspace"
+- **Descripción**: Business publica que no entrena modelos con datos del área de trabajo. Verificar si existe claim equivalente en `.harness/claims-ledger.json` con evidencia (política de privacidad + arquitectura); si no, agregarlo al ledger y a `/privacy`.
+- **Esfuerzo**: bajo. **Estado**: 🔵 TODO.
+
+---
+
 ## Tracking de Sesión (Este turno)
 
 ### Completados ✅
 
+- [x] **Análisis ChatGPT Business → ByeBut (2026-12-31)**: mapeo licencia/roles/metering/créditos; checkout MediaForge ya existía (comentario stale corregido en `mediaforgeEntitlements.ts`); agregado `usage.*` por org en `GET /tasacion-keys/mediaforge/subscription`; gaps registrados como #BIZ-001..005
 - [x] **Análisis competitivo Studio 3D vs Spline/Blender/Meshy/Fusion 360/Onshape**
   - Matriz comparativa 20+ funcionalidades
   - Gaps prorizados (P0/P1/P2)

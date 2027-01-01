@@ -1,0 +1,12 @@
+{
+  "timestamp": "2027-01-01T01:55:21.600Z",
+  "session_id": "horse-people",
+  "verdict": "pass",
+  "qualifying_writes": 0,
+  "last_write_ts": null,
+  "last_verify_ts": null,
+  "verifies": [],
+  "suggested_checks": [],
+  "note": "sin writes en la sesión",
+  "reason": null
+}

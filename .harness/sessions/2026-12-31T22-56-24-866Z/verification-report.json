@@ -1,0 +1,12 @@
+{
+  "timestamp": "2026-12-31T22:56:24.868Z",
+  "session_id": "determined-billboard",
+  "verdict": "pass",
+  "qualifying_writes": 0,
+  "last_write_ts": null,
+  "last_verify_ts": null,
+  "verifies": [],
+  "suggested_checks": [],
+  "note": "sin writes en la sesión",
+  "reason": null
+}

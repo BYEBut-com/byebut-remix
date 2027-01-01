@@ -68,3 +68,11 @@ los verticales ya consumen:
   el agente la ejecuta por defecto en decisiones de diseño.
 - AGENTS.md §2 (fuentes de verdad): el oráculo es fuente VIVA pero time-varying
   — gana sobre docs viejas, pierde contra código LIVE cuando contradicen.
+
+## CLI canónico (2026-12-31)
+
+`npm run oracle:ask -- <cmd>` (`scripts/oracle/ask.mjs`) — wrapper sobre :8087
+con auth SIDECAR_API_KEY leída de .env (sin exponerla). Comandos:
+`status`, `predict`, `outcomes`, `report`. HMAC no requerido en dev
+(`SIDECAR_REQUIRE_HMAC` off por defecto). Si el oráculo está caído:
+declarar `oracle_unavailable` y seguir con disco (regla §2).

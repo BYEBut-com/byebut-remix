@@ -1,0 +1,381 @@
+{
+  "scanned_at": "2027-01-01T01:04:09.583Z",
+  "categories": {
+    "pm2_stopped": [
+      {
+        "name": "cohesion-sweep",
+        "restarts": 0,
+        "stopped_hours": 114,
+        "fossil": true
+      },
+      {
+        "name": "kaggle-token-refresh",
+        "pid": 0,
+        "restarts": 9,
+        "stopped_hours": 0,
+        "fossil": false
+      },
+      {
+        "name": "knowledge-harvest",
+        "restarts": 0,
+        "stopped_hours": 17,
+        "fossil": false
+      },
+      {
+        "name": "prediction-calibration",
+        "restarts": 0,
+        "stopped_hours": 112,
+        "fossil": true
+      },
+      {
+        "name": "canonical-sync",
+        "pid": 0,
+        "restarts": 7,
+        "stopped_hours": 0,
+        "fossil": false
+      },
+      {
+        "name": "byebut-game-dev-sidecar",
+        "pid": 0,
+        "restarts": 0,
+        "stopped_hours": 3,
+        "fossil": false
+      },
+      {
+        "name": "byebut-sidecar-core",
+        "pid": 0,
+        "restarts": 0,
+        "stopped_hours": 3,
+        "fossil": false
+      },
+      {
+        "name": "improvement-auto-apply",
+        "restarts": 0,
+        "stopped_hours": 20,
+        "fossil": false
+      },
+      {
+        "name": "duo-loop",
+        "restarts": 1,
+        "stopped_hours": 21,
+        "fossil": false
+      },
+      {
+        "name": "capability-loop",
+        "restarts": 0,
+        "stopped_hours": 19,
+        "fossil": false
+      },
+      {
+        "name": "swarm-digest",
+        "pid": 0,
+        "restarts": 1,
+        "stopped_hours": 1,
+        "fossil": false
+      },
+      {
+        "name": "byebut-etl-swarm",
+        "restarts": 0,
+        "stopped_hours": 15,
+        "fossil": false
+      },
+      {
+        "name": "debate-dispatch",
+        "restarts": 0,
+        "stopped_hours": 16,
+        "fossil": false
+      },
+      {
+        "name": "debate-gen",
+        "restarts": 0,
+        "stopped_hours": 117,
+        "fossil": true
+      },
+      {
+        "name": "canonical-rotate",
+        "restarts": 0,
+        "stopped_hours": 17,
+        "fossil": false
+      },
+      {
+        "name": "debt-triage",
+        "restarts": 0,
+        "stopped_hours": 19,
+        "fossil": false
+      },
+      {
+        "name": "byebut-env-signals",
+        "restarts": 0,
+        "stopped_hours": 16,
+        "fossil": false
+      },
+      {
+        "name": "swarm-bench",
+        "restarts": 0,
+        "stopped_hours": 87,
+        "fossil": true
+      },
+      {
+        "name": "datosuruguay-warmer",
+        "pid": 0,
+        "restarts": 0,
+        "stopped_hours": 0,
+        "fossil": false
+      }
+    ],
+    "port_squatters": [],
+    "orphan_sidecars": [
+      {
+        "pid": 2748,
+        "ppid": 3412,
+        "name": "serve.exe",
+        "parent_alive": false,
+        "port": null,
+        "fossil": true
+      },
+      {
+        "pid": 129164,
+        "ppid": 45340,
+        "name": "byebut-sidecar.exe",
+        "parent_alive": false,
+        "port": null,
+        "fossil": true
+      },
+      {
+        "pid": 86188,
+        "ppid": 128128,
+        "name": "byebut-sidecar.exe",
+        "parent_alive": false,
+        "port": null,
+        "fossil": true
+      },
+      {
+        "pid": 126604,
+        "ppid": 133580,
+        "name": "rust-dev-core-gateway.exe",
+        "parent_alive": false,
+        "port": null,
+        "fossil": true
+      },
+      {
+        "pid": 126584,
+        "ppid": 133580,
+        "name": "rust-tech-lead-sidecar.exe",
+        "parent_alive": false,
+        "port": null,
+        "fossil": true
+      },
+      {
+        "pid": 124388,
+        "ppid": 133580,
+        "name": "rust-autonomous-sidecar-blue.exe",
+        "parent_alive": false,
+        "port": null,
+        "fossil": true
+      },
+      {
+        "pid": 67672,
+        "ppid": 133580,
+        "name": "rust-prediction-sidecar.exe",
+        "parent_alive": false,
+        "port": null,
+        "fossil": true
+      },
+      {
+        "pid": 133096,
+        "ppid": 133580,
+        "name": "rust-media-sidecar.exe",
+        "parent_alive": false,
+        "port": null,
+        "fossil": true
+      },
+      {
+        "pid": 125144,
+        "ppid": 133580,
+        "name": "byebut-sidecar.exe",
+        "parent_alive": false,
+        "port": null,
+        "fossil": true
+      },
+      {
+        "pid": 45240,
+        "ppid": 24876,
+        "name": "rust-analyzer.exe",
+        "parent_alive": false,
+        "port": null,
+        "fossil": true
+      },
+      {
+        "pid": 42772,
+        "ppid": 45240,
+        "name": "rust-analyzer-proc-macro-srv.exe",
+        "parent_alive": true,
+        "port": null,
+        "fossil": false
+      },
+      {
+        "pid": 126484,
+        "ppid": 45240,
+        "name": "rust-analyzer-proc-macro-srv.exe",
+        "parent_alive": true,
+        "port": null,
+        "fossil": false
+      },
+      {
+        "pid": 42556,
+        "ppid": 133580,
+        "name": "rust-llm-sidecar.exe",
+        "parent_alive": false,
+        "port": null,
+        "fossil": true
+      },
+      {
+        "pid": 29560,
+        "ppid": 133580,
+        "name": "rust-superarita-sidecar.exe",
+        "parent_alive": false,
+        "port": null,
+        "fossil": true
+      },
+      {
+        "pid": 133756,
+        "ppid": 119956,
+        "name": "rustc.exe",
+        "parent_alive": false,
+        "port": null,
+        "fossil": true
+      },
+      {
+        "pid": 42012,
+        "ppid": 133580,
+        "name": "rust-autonomous-sidecar-green.exe",
+        "parent_alive": false,
+        "port": null,
+        "fossil": true
+      }
+    ],
+    "stale_binaries": [
+      {
+        "file": "bicc-bench.exe",
+        "size_mb": 3.6,
+        "age_days": 7
+      },
+      {
+        "file": "byebut-sidecar-green.exe",
+        "size_mb": 74.7,
+        "age_days": 2
+      },
+      {
+        "file": "canonical-fts-bench.exe",
+        "size_mb": 2.8,
+        "age_days": 7
+      },
+      {
+        "file": "context_bench.exe",
+        "size_mb": 19.9,
+        "age_days": 0
+      },
+      {
+        "file": "delegation_loop.exe",
+        "size_mb": 3.6,
+        "age_days": 0
+      },
+      {
+        "file": "evolution_repair.exe",
+        "size_mb": 2.6,
+        "age_days": 0
+      },
+      {
+        "file": "full_delegation.exe",
+        "size_mb": 3.6,
+        "age_days": 0
+      },
+      {
+        "file": "graph_dispatcher.exe",
+        "size_mb": 7.5,
+        "age_days": 0
+      },
+      {
+        "file": "jsonl-compact.exe",
+        "size_mb": 2.5,
+        "age_days": 7
+      },
+      {
+        "file": "launch.exe",
+        "size_mb": 2.9,
+        "age_days": 1
+      },
+      {
+        "file": "patent-forge.exe",
+        "size_mb": 22.2,
+        "age_days": 4
+      },
+      {
+        "file": "prediction-orchestrator-maestro.exe",
+        "size_mb": 6.7,
+        "age_days": 7
+      },
+      {
+        "file": "rust-autonomous-sidecar.exe",
+        "size_mb": 31.2,
+        "age_days": 0
+      },
+      {
+        "file": "rust-dev-core-gateway-green.exe",
+        "size_mb": 13.7,
+        "age_days": 1
+      },
+      {
+        "file": "rust-game-dev-sidecar-green.exe",
+        "size_mb": 17.8,
+        "age_days": 2
+      },
+      {
+        "file": "rust-llm-sidecar-green.exe",
+        "size_mb": 13.3,
+        "age_days": 2
+      },
+      {
+        "file": "rust-media-sidecar-green.exe",
+        "size_mb": 20.4,
+        "age_days": 0
+      },
+      {
+        "file": "rust-prediction-sidecar-green.exe",
+        "size_mb": 30.2,
+        "age_days": 1
+      },
+      {
+        "file": "rust-sidecar-core-green.exe",
+        "size_mb": 17.8,
+        "age_days": 1
+      },
+      {
+        "file": "rust-superarita-sidecar-green.exe",
+        "size_mb": 34.7,
+        "age_days": 7
+      },
+      {
+        "file": "rust-tech-lead-sidecar-green.exe",
+        "size_mb": 11,
+        "age_days": 2
+      },
+      {
+        "file": "staging-validator.exe",
+        "size_mb": 2.8,
+        "age_days": 1
+      },
+      {
+        "file": "ws-server-green.exe",
+        "size_mb": 11.4,
+        "age_days": 7
+      }
+    ],
+    "giant_logs": [],
+    "old_artifacts": []
+  },
+  "summary": {
+    "total_findings": 58,
+    "fossils": 18
+  }
+}
