@@ -32,7 +32,7 @@
     "@mercadopago/sdk-js": "^0.0.3",
     "@metamask/sdk": "^0.34.0",
     "@monaco-editor/react": "^4.7.0",
-    "@noble/curves": "1.9.7",
+    "@noble/curves": "2.5.0",
     "@noble/hashes": "1.7.0",
     "@radix-ui/react-dialog": "^1.1.4",
     "@radix-ui/react-dropdown-menu": "^2.1.4",
