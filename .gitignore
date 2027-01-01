@@ -546,3 +546,19 @@ rust-media-sidecar/outputs/
 # Nested engine repo (propio .git) + junction alias
 viczx-sculpt/
 byebut-sculpt/
+
+# Excepción: código fuente del componente identity (no son secretos;
+# los patrones amplios credentials/ y recovery/ los estaban ocultando
+# y rompían el build de Vercel)
+!landing-next/src/components/identity/core/credentials/
+!landing-next/src/components/identity/core/recovery/
+
+# Artefactos de generación y tests temporales (no commitear)
+generated-output/
+generated-output-v2/
+server/test-*.json
+test-*.json
+test-*.jpg
+server/scripts/temp-request.json
+C*UsersbyebuAppDataLocalTemp*.json
+C*UsersbyebuAppDataLocalTemp*.txt
