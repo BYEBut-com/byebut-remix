@@ -7,193 +7,167 @@ import styles from './OrbitaExperience.module.css';
 interface OrbitaGlobeProps {
   latitude: number;
   longitude: number;
+  windSpeed?: number | null;
+  windDirectionDeg?: number | null;
+  cloudCover?: number | null;
+  layers?: { relieve?: boolean; clouds?: boolean; wind?: boolean; night?: boolean };
   onPick: (latitude: number, longitude: number) => void;
 }
 
 const RADIUS = 1.72;
 
-function createEarthTexture() {
-  const canvas = document.createElement('canvas');
-  canvas.width = 1024;
-  canvas.height = 512;
-  const context = canvas.getContext('2d');
-  if (!context) return new THREE.CanvasTexture(canvas);
+// Capitales y ciudades principales — labels proyectados sobre el globo
+const LABEL_CITIES: Array<{ name: string; lat: number; lon: number }> = [
+  { name: 'Montevideo', lat: -34.9, lon: -56.16 },
+  { name: 'Buenos Aires', lat: -34.6, lon: -58.38 },
+  { name: 'São Paulo', lat: -23.55, lon: -46.63 },
+  { name: 'Santiago', lat: -33.45, lon: -70.67 },
+  { name: 'Lima', lat: -12.05, lon: -77.04 },
+  { name: 'Bogotá', lat: 4.71, lon: -74.07 },
+  { name: 'Ciudad de México', lat: 19.43, lon: -99.13 },
+  { name: 'Nueva York', lat: 40.71, lon: -74.0 },
+  { name: 'Toronto', lat: 43.65, lon: -79.38 },
+  { name: 'Londres', lat: 51.5, lon: -0.12 },
+  { name: 'Madrid', lat: 40.42, lon: -3.7 },
+  { name: 'París', lat: 48.85, lon: 2.35 },
+  { name: 'Berlín', lat: 52.52, lon: 13.4 },
+  { name: 'Roma', lat: 41.9, lon: 12.5 },
+  { name: 'Estambul', lat: 41.01, lon: 28.98 },
+  { name: 'El Cairo', lat: 30.04, lon: 31.24 },
+  { name: 'Lagos', lat: 6.52, lon: 3.37 },
+  { name: 'Ciudad del Cabo', lat: -33.92, lon: 18.42 },
+  { name: 'Nairobi', lat: -1.29, lon: 36.82 },
+  { name: 'Moscú', lat: 55.76, lon: 37.62 },
+  { name: 'Dubái', lat: 25.2, lon: 55.27 },
+  { name: 'Mumbai', lat: 19.08, lon: 72.88 },
+  { name: 'Delhi', lat: 28.61, lon: 77.21 },
+  { name: 'Bangkok', lat: 13.76, lon: 100.5 },
+  { name: 'Singapur', lat: 1.35, lon: 103.82 },
+  { name: 'Hong Kong', lat: 22.32, lon: 114.17 },
+  { name: 'Shanghái', lat: 31.23, lon: 121.47 },
+  { name: 'Pekín', lat: 39.9, lon: 116.4 },
+  { name: 'Seúl', lat: 37.57, lon: 126.98 },
+  { name: 'Tokio', lat: 35.68, lon: 139.69 },
+  { name: 'Sídney', lat: -33.87, lon: 151.21 },
+];
 
-  const ocean = context.createLinearGradient(0, 0, 0, canvas.height);
-  ocean.addColorStop(0, '#102c43');
-  ocean.addColorStop(0.48, '#071b2d');
-  ocean.addColorStop(1, '#0e3045');
-  context.fillStyle = ocean;
-  context.fillRect(0, 0, canvas.width, canvas.height);
-
-  const landShapes = [
-    [
-      [-168, 71],
-      [-145, 72],
-      [-126, 55],
-      [-124, 40],
-      [-112, 30],
-      [-100, 20],
-      [-84, 10],
-      [-78, 25],
-      [-82, 35],
-      [-68, 48],
-      [-58, 53],
-      [-80, 61],
-      [-98, 72],
-      [-125, 75],
-    ],
-    [
-      [-81, 12],
-      [-70, 8],
-      [-60, -3],
-      [-51, -12],
-      [-45, -23],
-      [-52, -35],
-      [-67, -55],
-      [-74, -42],
-      [-78, -20],
-    ],
-    [
-      [-11, 71],
-      [8, 70],
-      [27, 60],
-      [43, 56],
-      [51, 45],
-      [38, 37],
-      [30, 31],
-      [34, 19],
-      [22, 9],
-      [14, -2],
-      [4, 4],
-      [-8, 16],
-      [-16, 34],
-      [-10, 49],
-    ],
-    [
-      [-17, 36],
-      [3, 37],
-      [29, 30],
-      [40, 12],
-      [34, -5],
-      [24, -19],
-      [17, -34],
-      [2, -35],
-      [-10, -12],
-      [-16, 10],
-    ],
-    [
-      [39, 70],
-      [68, 73],
-      [99, 63],
-      [128, 59],
-      [151, 49],
-      [164, 59],
-      [151, 70],
-      [117, 75],
-      [83, 73],
-    ],
-    [
-      [40, 56],
-      [60, 52],
-      [82, 43],
-      [100, 34],
-      [116, 23],
-      [126, 9],
-      [112, -1],
-      [101, 8],
-      [85, 7],
-      [73, 19],
-      [58, 22],
-      [48, 34],
-    ],
-    [
-      [68, 24],
-      [88, 22],
-      [92, 8],
-      [80, 6],
-      [72, 14],
-    ],
-    [
-      [112, -11],
-      [132, -10],
-      [153, -26],
-      [146, -40],
-      [126, -43],
-      [114, -27],
-    ],
-    [
-      [-9, 59],
-      [-5, 58],
-      [-4, 51],
-      [-8, 50],
-    ],
-    [
-      [47, -13],
-      [51, -13],
-      [50, -25],
-      [46, -25],
-    ],
-    [
-      [130, 33],
-      [142, 42],
-      [146, 36],
-      [137, 31],
-    ],
-  ];
-
-  const project = (longitude: number, latitude: number) => ({
-    x: ((longitude + 180) / 360) * canvas.width,
-    y: ((90 - latitude) / 180) * canvas.height,
-  });
-
-  context.fillStyle = '#28725f';
-  context.strokeStyle = 'rgba(120, 221, 184, 0.28)';
-  context.lineWidth = 1.2;
-  landShapes.forEach((shape) => {
-    context.beginPath();
-    shape.forEach(([longitude, latitude], index) => {
-      const point = project(longitude, latitude);
-      if (index === 0) context.moveTo(point.x, point.y);
-      else context.lineTo(point.x, point.y);
-    });
-    context.closePath();
-    context.fill();
-    context.stroke();
-  });
-
-  const texture = new THREE.CanvasTexture(canvas);
-  texture.colorSpace = THREE.SRGBColorSpace;
-  return texture;
+function createEarthTextures() {
+  const loader = new THREE.TextureLoader();
+  const load = (url: string) => {
+    const tex = loader.load(url);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = 8;
+    return tex;
+  };
+  return {
+    map: load('/textures/2k_earth_daymap.webp'),
+    bumpMap: loader.load('/textures/earth_bump.webp'),
+    specularMap: loader.load('/textures/earth_spec.webp'),
+    clouds: load('/textures/2k_earth_clouds.webp'),
+    night: load('/textures/2k_earth_nightmap.webp'),
+  };
 }
 
+// Convención que coincide con el UV mapping de SphereGeometry + textura equirectangular:
+// u=0 → lon -180, u=0.5 → lon 0, u=1 → lon 180. Verificado contra THREE.SphereGeometry.
 function coordinateVector(latitude: number, longitude: number, radius = RADIUS) {
   const lat = THREE.MathUtils.degToRad(latitude);
   const lon = THREE.MathUtils.degToRad(longitude);
   return new THREE.Vector3(
-    -radius * Math.cos(lat) * Math.sin(lon),
+    radius * Math.cos(lat) * Math.cos(lon),
     radius * Math.sin(lat),
-    radius * Math.cos(lat) * Math.cos(lon)
+    -radius * Math.cos(lat) * Math.sin(lon)
   );
 }
 
-export default function OrbitaGlobe({ latitude, longitude, onPick }: OrbitaGlobeProps) {
+// Load land mask texture for accurate ocean/land detection
+let landMaskCanvas: HTMLCanvasElement | null = null;
+
+function loadLandMask() {
+  if (landMaskCanvas) return Promise.resolve(landMaskCanvas);
+  return new Promise<HTMLCanvasElement>((resolve) => {
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => {
+      const canvas = document.createElement('canvas');
+      canvas.width = 2048;
+      canvas.height = 1024;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return resolve(canvas);
+      ctx.drawImage(img, 0, 0);
+      landMaskCanvas = canvas;
+      resolve(canvas);
+    };
+    img.onerror = () => {
+      // Fallback: create simple mask
+      const canvas = document.createElement('canvas');
+      canvas.width = 2048;
+      canvas.height = 1024;
+      const ctx = canvas.getContext('2d');
+      if (ctx) {
+        ctx.fillStyle = '#000';
+        ctx.fillRect(0, 0, 2048, 1024);
+      }
+      landMaskCanvas = canvas;
+      resolve(canvas);
+    };
+    img.src = '/textures/earth-blue-marble.jpg';
+  });
+}
+
+async function checkIfLand(lat: number, lon: number): Promise<boolean> {
+  if (!landMaskCanvas) await loadLandMask();
+  if (!landMaskCanvas) return true; // fallback: allow all
+
+  const canvas = landMaskCanvas;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return true;
+
+  // Convert lat/lon to texture coordinates
+  const x = ((lon + 180) / 360) * canvas.width;
+  const y = ((90 - lat) / 180) * canvas.height;
+
+  // Sample pixel - land is greenish/brownish, ocean is blue
+  const pixel = ctx.getImageData(Math.floor(x), Math.floor(y), 1, 1).data;
+  const [r, g, b] = pixel;
+
+  // If green/earth tone dominates, it's land
+  return g > r * 0.8 && g > b * 0.8;
+}
+
+export default function OrbitaGlobe({
+  latitude,
+  longitude,
+  windSpeed,
+  windDirectionDeg,
+  cloudCover,
+  layers,
+  onPick,
+}: OrbitaGlobeProps) {
   const hostRef = useRef<HTMLDivElement>(null);
   const pickRef = useRef(onPick);
+  const windRef = useRef({ speed: windSpeed ?? 0, dir: windDirectionDeg ?? 0 });
+  const cloudRef = useRef(cloudCover ?? 0);
+  const layersRef = useRef(layers ?? {});
   const selectedRef = useRef({ latitude, longitude });
   const globeRef = useRef<THREE.Group | null>(null);
-  const markerRef = useRef<THREE.Group | null>(null);
+
+  useEffect(() => {
+    windRef.current = { speed: windSpeed ?? 0, dir: windDirectionDeg ?? 0 };
+    cloudRef.current = cloudCover ?? 0;
+    layersRef.current = layers ?? {};
+  }, [windSpeed, windDirectionDeg, cloudCover, layers]);
 
   useEffect(() => {
     pickRef.current = onPick;
   }, [onPick]);
 
+  // fly-to: guardamos el objetivo y el loop lo interpola suave
+  const targetRotYRef = useRef<number | null>(null);
+
   useEffect(() => {
     selectedRef.current = { latitude, longitude };
-    const point = coordinateVector(latitude, longitude, RADIUS + 0.045);
-    markerRef.current?.position.copy(point);
-    markerRef.current?.lookAt(point.clone().multiplyScalar(2));
-    if (globeRef.current) globeRef.current.rotation.y = THREE.MathUtils.degToRad(longitude);
+    targetRotYRef.current = THREE.MathUtils.degToRad(-90 - longitude);
   }, [latitude, longitude]);
 
   useEffect(() => {
@@ -212,6 +186,23 @@ export default function OrbitaGlobe({ latitude, longitude, onPick }: OrbitaGlobe
     renderer.setClearColor(0x000000, 0);
     host.appendChild(renderer.domElement);
 
+    // Capa de labels de ciudades (HTML overlay, proyectado cada frame)
+    const labelLayer = document.createElement('div');
+    labelLayer.style.cssText = 'position:absolute;inset:0;pointer-events:none;overflow:hidden;';
+    host.appendChild(labelLayer);
+    const labelEls = LABEL_CITIES.map((city) => {
+      const el = document.createElement('div');
+      el.textContent = city.name;
+      el.style.cssText =
+        'position:absolute;top:0;left:0;font-size:10px;font-weight:500;letter-spacing:0.05em;' +
+        'color:rgba(226,232,240,0.8);text-shadow:0 1px 4px rgba(0,0,0,0.9);white-space:nowrap;' +
+        'opacity:0;transition:opacity 0.25s;will-change:transform;';
+      labelLayer.appendChild(el);
+      return { el, lat: city.lat, lon: city.lon };
+    });
+    const labelVec = new THREE.Vector3();
+    const camDir = new THREE.Vector3();
+
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 100);
     camera.position.set(0, 0, 8.6);
@@ -219,16 +210,115 @@ export default function OrbitaGlobe({ latitude, longitude, onPick }: OrbitaGlobe
     globeRef.current = globe;
     scene.add(globe);
 
-    const earthTexture = createEarthTexture();
-    const earth = new THREE.Mesh(
-      new THREE.SphereGeometry(RADIUS, 96, 64),
+    const earthTextures = createEarthTextures();
+    const earthMat = new THREE.MeshPhongMaterial({
+      map: earthTextures.map,
+      bumpMap: earthTextures.bumpMap,
+      bumpScale: 0.02,
+      specularMap: earthTextures.specularMap,
+      specular: new THREE.Color('#334455'),
+      shininess: 8,
+    });
+    const earth = new THREE.Mesh(new THREE.SphereGeometry(RADIUS, 96, 64), earthMat);
+    globe.add(earth);
+
+    // Clouds layer - static relative to globe (no fake drift animation)
+    const clouds = new THREE.Mesh(
+      new THREE.SphereGeometry(RADIUS * 1.008, 64, 48),
       new THREE.MeshPhongMaterial({
-        map: earthTexture,
-        shininess: 14,
-        specular: new THREE.Color('#58b8c9'),
+        map: earthTextures.clouds,
+        transparent: true,
+        opacity: 0.35,
+        depthWrite: false,
       })
     );
-    globe.add(earth);
+    globe.add(clouds);
+    const cloudsMesh = clouds;
+
+    // Wind particles — streamlines flowing across the surface
+    const WIND_PARTICLES = 260;
+    const windPositions = new Float32Array(WIND_PARTICLES * 3);
+    const windVelocities: THREE.Vector3[] = [];
+    const windGeometry = new THREE.BufferGeometry();
+    windGeometry.setAttribute('position', new THREE.BufferAttribute(windPositions, 3));
+    const windPoints = new THREE.Points(
+      windGeometry,
+      new THREE.PointsMaterial({
+        color: '#9fd8ff',
+        size: 0.014,
+        transparent: true,
+        opacity: 0.0, // se activa cuando hay datos de viento
+        depthWrite: false,
+      })
+    );
+    globe.add(windPoints);
+    const windState = { speed: 0, dirRad: 0, last: 0 };
+
+    function seedWindParticles() {
+      const golden = Math.PI * (3 - Math.sqrt(5));
+      for (let i = 0; i < WIND_PARTICLES; i++) {
+        const y = 1 - (i / (WIND_PARTICLES - 1)) * 2;
+        const rad = Math.sqrt(1 - y * y);
+        const theta = golden * i;
+        const p = new THREE.Vector3(Math.cos(theta) * rad, y, Math.sin(theta) * rad).multiplyScalar(
+          RADIUS + 0.015
+        );
+        windPositions[i * 3] = p.x;
+        windPositions[i * 3 + 1] = p.y;
+        windPositions[i * 3 + 2] = p.z;
+        windVelocities[i] = new THREE.Vector3();
+      }
+      windGeometry.attributes.position.needsUpdate = true;
+    }
+    seedWindParticles();
+
+    function updateWindParticles(dt: number, speedKmh: number, dirDeg: number) {
+      if (!(speedKmh > 0)) {
+        (windPoints.material as THREE.PointsMaterial).opacity = 0;
+        return;
+      }
+      (windPoints.material as THREE.PointsMaterial).opacity = Math.min(0.85, 0.25 + speedKmh / 60);
+      const dirRad = THREE.MathUtils.degToRad(dirDeg);
+      const speed = Math.min(1.6, speedKmh / 40); // escala visual
+      for (let i = 0; i < WIND_PARTICLES; i++) {
+        const idx = i * 3;
+        let px = windPositions[idx];
+        let py = windPositions[idx + 1];
+        let pz = windPositions[idx + 2];
+        // posición normalizada en esfera
+        const n = new THREE.Vector3(px, py, pz).normalize();
+        // dirección tangente: viento meteorológico (de dónde viene) → invertimos para "hacia dónde va"
+        // dirRad: 0=N, 90=E. Vector local: east = (-sin? ) usamos base tangente
+        const east = new THREE.Vector3(-n.z, 0, n.x).normalize(); // tangente este
+        const north = new THREE.Vector3().crossVectors(n, east).normalize();
+        const flow = new THREE.Vector3()
+          .addScaledVector(east, Math.sin(dirRad))
+          .addScaledVector(north, Math.cos(dirRad));
+        const step = flow.multiplyScalar(speed * dt * (RADIUS + 0.015));
+        const next = new THREE.Vector3(px + step.x, py + step.y, pz + step.z);
+        // si sale de la superficie, re-sembrar en posición aleatoria determinista-ish
+        if (Math.abs(next.length() - (RADIUS + 0.015)) > 0.08) {
+          const g = Math.PI * (3 - Math.sqrt(5));
+          const y =
+            (((i * 37 + Math.floor(performance.now() / 4000)) % WIND_PARTICLES) / WIND_PARTICLES) *
+              2 -
+            1;
+          const rad = Math.sqrt(1 - y * y);
+          const th = g * i;
+          next.set(
+            Math.cos(th) * rad * (RADIUS + 0.015),
+            y * (RADIUS + 0.015),
+            Math.sin(th) * rad * (RADIUS + 0.015)
+          );
+        } else {
+          next.setLength(RADIUS + 0.015);
+        }
+        windPositions[idx] = next.x;
+        windPositions[idx + 1] = next.y;
+        windPositions[idx + 2] = next.z;
+      }
+      windGeometry.attributes.position.needsUpdate = true;
+    }
 
     const gridMaterial = new THREE.LineBasicMaterial({
       color: '#4c8496',
@@ -250,25 +340,6 @@ export default function OrbitaGlobe({ latitude, longitude, onPick }: OrbitaGlobe
       globe.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(points), gridMaterial));
     }
 
-    const marker = new THREE.Group();
-    markerRef.current = marker;
-    marker.add(
-      new THREE.Mesh(
-        new THREE.SphereGeometry(0.047, 16, 16),
-        new THREE.MeshBasicMaterial({ color: '#f7c77b' })
-      ),
-      new THREE.Mesh(
-        new THREE.RingGeometry(0.07, 0.1, 40),
-        new THREE.MeshBasicMaterial({
-          color: '#f7c77b',
-          transparent: true,
-          opacity: 0.9,
-          side: THREE.DoubleSide,
-        })
-      )
-    );
-    globe.add(marker);
-
     globe.add(
       new THREE.Mesh(
         new THREE.SphereGeometry(RADIUS + 0.09, 64, 48),
@@ -279,7 +350,7 @@ export default function OrbitaGlobe({ latitude, longitude, onPick }: OrbitaGlobe
           vertexShader:
             'varying vec3 vNormal; void main(){vNormal=normalize(normalMatrix*normal); gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',
           fragmentShader:
-            'varying vec3 vNormal; void main(){float intensity=pow(0.72-dot(vNormal,vec3(0.0,0.0,1.0)),2.2); gl_FragColor=vec4(0.18,0.68,0.78,1.0)*intensity*0.72;}',
+            'varying vec3 vNormal; void main(){float intensity=pow(0.72-dot(vNormal,vec3(0.0,0.0,1.0)),2.2); gl_FragColor=vec4(0.15,0.35,0.55,1.0)*intensity*0.45;}',
         })
       )
     );
@@ -324,14 +395,22 @@ export default function OrbitaGlobe({ latitude, longitude, onPick }: OrbitaGlobe
     const resizeObserver = new ResizeObserver(resize);
     resizeObserver.observe(host);
 
-    const initialPoint = coordinateVector(
-      selectedRef.current.latitude,
-      selectedRef.current.longitude,
-      RADIUS + 0.045
-    );
-    marker.position.copy(initialPoint);
-    marker.lookAt(initialPoint.clone().multiplyScalar(2));
-    globe.rotation.y = THREE.MathUtils.degToRad(selectedRef.current.longitude);
+    globe.rotation.y = THREE.MathUtils.degToRad(-90 - selectedRef.current.longitude);
+
+    // Interacción / idle-rotate / fly-to
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let lastInteract = performance.now();
+    const markInteract = () => {
+      lastInteract = performance.now();
+    };
+    const onDoubleClick = () => {
+      markInteract();
+      globe.rotation.x = 0;
+      applyZoom(MAX_DIST / cameraDist); // zoom out suave
+      cameraDist = MAX_DIST;
+      targetRotYRef.current = THREE.MathUtils.degToRad(-90 - selectedRef.current.longitude);
+    };
+    renderer.domElement.addEventListener('dblclick', onDoubleClick);
 
     let dragging = false;
     let moved = false;
@@ -339,9 +418,58 @@ export default function OrbitaGlobe({ latitude, longitude, onPick }: OrbitaGlobe
     let previousY = 0;
     let pointerDownX = 0;
     let pointerDownY = 0;
+    // Zoom state
+    let cameraDist = camera.position.z;
+    const MIN_DIST = 4.1; // no acercar tanto que la textura 2k se pixele
+    const MAX_DIST = 9.8;
+    const applyZoom = (factor: number) => {
+      cameraDist = THREE.MathUtils.clamp(cameraDist * factor, MIN_DIST, MAX_DIST);
+      camera.position.z = cameraDist;
+      camera.updateProjectionMatrix();
+    };
+    const onWheel = (event: WheelEvent) => {
+      event.preventDefault();
+      markInteract();
+      applyZoom(Math.exp(event.deltaY * 0.0012));
+    };
+
+    // Pinch-to-zoom: track active pointers
+    const activePointers = new Map<number, { x: number; y: number }>();
+    let pinchDist = 0;
+    const onPointerDownMulti = (event: PointerEvent) => {
+      onPointerDown(event);
+      activePointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+      if (activePointers.size === 2) {
+        const [a, b] = [...activePointers.values()];
+        pinchDist = Math.hypot(a.x - b.x, a.y - b.y);
+        dragging = false; // pinch no rota
+      }
+    };
+    const onPointerMoveMulti = (event: PointerEvent) => {
+      if (activePointers.has(event.pointerId)) {
+        activePointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+      }
+      if (activePointers.size === 2 && pinchDist > 0) {
+        markInteract();
+        const [a, b] = [...activePointers.values()];
+        const d = Math.hypot(a.x - b.x, a.y - b.y);
+        if (d > 0 && pinchDist > 0) applyZoom(pinchDist / d);
+        pinchDist = d;
+        return; // no rotar durante pinch
+      }
+      onPointerMove(event);
+    };
+    const onPointerUpMulti = (event: PointerEvent) => {
+      activePointers.delete(event.pointerId);
+      if (activePointers.size < 2) pinchDist = 0;
+      if (activePointers.size === 0) onPointerUp(event);
+    };
+
     const raycaster = new THREE.Raycaster();
     const pointer = new THREE.Vector2();
     const onPointerDown = (event: PointerEvent) => {
+      markInteract();
+      targetRotYRef.current = null; // el usuario toma el control — cancela fly-to pendiente
       dragging = true;
       moved = false;
       previousX = pointerDownX = event.clientX;
@@ -349,6 +477,7 @@ export default function OrbitaGlobe({ latitude, longitude, onPick }: OrbitaGlobe
       renderer.domElement.setPointerCapture(event.pointerId);
     };
     const onPointerMove = (event: PointerEvent) => {
+      if (dragging) markInteract();
       if (!dragging) return;
       const dx = event.clientX - previousX;
       const dy = event.clientY - previousY;
@@ -358,7 +487,7 @@ export default function OrbitaGlobe({ latitude, longitude, onPick }: OrbitaGlobe
       previousX = event.clientX;
       previousY = event.clientY;
     };
-    const onPointerUp = (event: PointerEvent) => {
+    const onPointerUp = async (event: PointerEvent) => {
       if (!dragging) return;
       dragging = false;
       if (moved) return;
@@ -372,18 +501,79 @@ export default function OrbitaGlobe({ latitude, longitude, onPick }: OrbitaGlobe
       const nextLatitude = THREE.MathUtils.radToDeg(
         Math.asin(THREE.MathUtils.clamp(point.y, -1, 1))
       );
-      const nextLongitude = THREE.MathUtils.radToDeg(Math.atan2(-point.x, point.z));
+      // inversa de coordinateVector: x=coslat·coslon, z=-coslat·sinlon
+      const nextLongitude = THREE.MathUtils.radToDeg(Math.atan2(-point.z, point.x));
+
+      // Cualquier punto del planeta es válido — tierra u océano
       pickRef.current(nextLatitude, nextLongitude);
     };
-    renderer.domElement.addEventListener('pointerdown', onPointerDown);
-    renderer.domElement.addEventListener('pointermove', onPointerMove);
-    renderer.domElement.addEventListener('pointerup', onPointerUp);
-    renderer.domElement.addEventListener('pointercancel', onPointerUp);
+    renderer.domElement.addEventListener('pointerdown', onPointerDownMulti);
+    renderer.domElement.addEventListener('pointermove', onPointerMoveMulti);
+    renderer.domElement.addEventListener('pointerup', onPointerUpMulti);
+    renderer.domElement.addEventListener('pointercancel', onPointerUpMulti);
+    renderer.domElement.addEventListener('wheel', onWheel, { passive: false });
 
     let frame = 0;
+    let lastT = performance.now();
     const animate = () => {
       frame = requestAnimationFrame(animate);
-      marker.children[1].rotation.z += 0.006;
+      const now = performance.now();
+      const dt = Math.min(0.05, (now - lastT) / 1000);
+      lastT = now;
+
+      // Fly-to: interpola la rotación hacia el objetivo con easing
+      const targetRot = targetRotYRef.current;
+      if (targetRot !== null && globe) {
+        let delta = targetRot - globe.rotation.y;
+        // camino más corto
+        while (delta > Math.PI) delta -= Math.PI * 2;
+        while (delta < -Math.PI) delta += Math.PI * 2;
+        globe.rotation.y += delta * Math.min(1, dt * 3.2);
+        if (Math.abs(delta) < 0.002) targetRotYRef.current = null;
+      } else if (!dragging && !reducedMotion && now - lastInteract > 7000) {
+        // idle auto-rotate lento — como Windy
+        globe.rotation.y += dt * 0.03;
+      }
+
+      // Capas estilo Google Earth
+      const L = layersRef.current;
+      earthMat.bumpScale +=
+        ((L.relieve === false ? 0 : 0.02) - earthMat.bumpScale) * Math.min(1, dt * 6);
+      earthMat.map = L.night ? earthTextures.night : earthTextures.map;
+      cloudsMesh.visible = L.clouds !== false;
+      windPoints.visible = L.wind !== false;
+
+      // Nubes: opacidad ligada a nubosidad real (0-100%)
+      const cover = THREE.MathUtils.clamp((cloudRef.current ?? 0) / 100, 0, 1);
+      const cloudMat = clouds.material as THREE.MeshPhongMaterial;
+      const targetOpacity = cloudsMesh.visible ? 0.12 + cover * 0.55 : 0;
+      cloudMat.opacity += (targetOpacity - cloudMat.opacity) * Math.min(1, dt * 2);
+
+      // Labels de ciudades: proyectar lat/lon → pantalla, ocultar las del lado oculto
+      camDir.copy(camera.position).normalize();
+      const vw = host.clientWidth || 1;
+      const vh = host.clientHeight || 1;
+      for (const { el, lat, lon } of labelEls) {
+        labelVec.copy(coordinateVector(lat, lon, RADIUS + 0.02));
+        globe.localToWorld(labelVec);
+        const facing = labelVec.clone().normalize().dot(camDir);
+        const ndc = labelVec.clone().project(camera);
+        const behind =
+          facing < 0.12 || ndc.z > 1 || Math.abs(ndc.x) > 1.15 || Math.abs(ndc.y) > 1.15;
+        if (behind) {
+          el.style.opacity = '0';
+          continue;
+        }
+        const x = (ndc.x * 0.5 + 0.5) * vw;
+        const y = (-ndc.y * 0.5 + 0.5) * vh;
+        const fade = THREE.MathUtils.clamp((facing - 0.12) * 3, 0, 1);
+        const zoomBoost = THREE.MathUtils.clamp((9 - cameraDist) / 5, 0.55, 1);
+        el.style.opacity = String(fade * 0.85);
+        el.style.fontSize = `${10 * zoomBoost}px`;
+        el.style.transform = `translate(${x}px, ${y}px) translate(-50%,-140%)`;
+      }
+
+      updateWindParticles(dt, windRef.current.speed, windRef.current.dir);
       renderer.render(scene, camera);
     };
     animate();
@@ -391,10 +581,12 @@ export default function OrbitaGlobe({ latitude, longitude, onPick }: OrbitaGlobe
     return () => {
       cancelAnimationFrame(frame);
       resizeObserver.disconnect();
-      renderer.domElement.removeEventListener('pointerdown', onPointerDown);
-      renderer.domElement.removeEventListener('pointermove', onPointerMove);
-      renderer.domElement.removeEventListener('pointerup', onPointerUp);
-      renderer.domElement.removeEventListener('pointercancel', onPointerUp);
+      renderer.domElement.removeEventListener('pointerdown', onPointerDownMulti);
+      renderer.domElement.removeEventListener('pointermove', onPointerMoveMulti);
+      renderer.domElement.removeEventListener('pointerup', onPointerUpMulti);
+      renderer.domElement.removeEventListener('pointercancel', onPointerUpMulti);
+      renderer.domElement.removeEventListener('wheel', onWheel);
+      renderer.domElement.removeEventListener('dblclick', onDoubleClick);
       globe.traverse((object) => {
         if (
           object instanceof THREE.Mesh ||
@@ -407,10 +599,10 @@ export default function OrbitaGlobe({ latitude, longitude, onPick }: OrbitaGlobe
         }
       });
       renderer.dispose();
-      earthTexture.dispose();
+      Object.values(earthTextures).forEach((t) => t.dispose());
       renderer.domElement.remove();
+      labelLayer.remove();
       globeRef.current = null;
-      markerRef.current = null;
     };
   }, []);
 

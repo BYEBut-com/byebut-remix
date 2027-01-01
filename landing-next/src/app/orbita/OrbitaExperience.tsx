@@ -161,6 +161,13 @@ export default function OrbitaExperience() {
   const [error, setError] = useState('');
   const [searching, setSearching] = useState(false);
   const [refreshCount, setRefreshCount] = useState(0);
+  const [showAllMetrics, setShowAllMetrics] = useState(false);
+  const [layers, setLayers] = useState({
+    relieve: true,
+    clouds: true,
+    wind: true,
+    night: false,
+  });
   const requestId = useRef(0);
 
   useEffect(() => {
@@ -455,24 +462,44 @@ export default function OrbitaExperience() {
           </aside>
 
           <section className={styles.globePanel} aria-label="Globo 3D interactivo">
-            <div className={styles.globeTopline}>
-              <span className={styles.globeBadge}>
-                <Activity size={13} /> Vista planetaria
-              </span>
-              <span className={styles.globeBadge}>3D · interactivo</span>
-            </div>
             <div className={styles.globeCanvas}>
               <OrbitaGlobe
                 latitude={location.latitude}
                 longitude={location.longitude}
+                windSpeed={numeric(weather?.current.wind_speed_10m ?? null)}
+                windDirectionDeg={numeric(weather?.current.wind_direction_10m ?? null)}
+                cloudCover={numeric(weather?.current.cloud_cover ?? null)}
+                layers={layers}
                 onPick={chooseGlobePoint}
               />
+            </div>
+            <div className={styles.layerBar} role="toolbar" aria-label="Capas del globo">
+              {(
+                [
+                  ['relieve', 'Relieve'],
+                  ['clouds', 'Nubes'],
+                  ['wind', 'Viento'],
+                  ['night', 'Noche'],
+                ] as const
+              ).map(([key, label]) => (
+                <button
+                  key={key}
+                  type="button"
+                  className={
+                    styles.layerButton + (layers[key] ? ' ' + styles.layerButtonActive : '')
+                  }
+                  onClick={() => setLayers((l) => ({ ...l, [key]: !l[key] }))}
+                  aria-pressed={layers[key]}
+                >
+                  {label}
+                </button>
+              ))}
             </div>
             <span className={styles.fallback}>
               Si no aparece el globo, elegí una ciudad o buscá una ubicación.
             </span>
             <span className={styles.globeHint}>
-              Arrastrá para girar · tocá el planeta para consultar
+              Arrastrá para girar · rueda/pinch para zoom · tocá el planeta
             </span>
           </section>
 
@@ -484,6 +511,7 @@ export default function OrbitaExperience() {
             {weather ? (
               <>
                 <div className={styles.metricGrid}>
+                  {/* 4 métricas clave siempre visibles — el resto detrás del toggle */}
                   <MetricCard
                     label="Humedad"
                     value={metric(
@@ -493,12 +521,9 @@ export default function OrbitaExperience() {
                     Icon={Droplets}
                   />
                   <MetricCard
-                    label="Punto de rocío"
-                    value={metric(
-                      seriesValue(weather.hourly, 'dew_point_2m', hourIndex),
-                      weather.hourly_units.dew_point_2m
-                    )}
-                    Icon={Thermometer}
+                    label="Viento"
+                    value={metric(weather.current.wind_speed_10m, windUnit)}
+                    Icon={Wind}
                   />
                   <MetricCard
                     label="Presión"
@@ -506,90 +531,105 @@ export default function OrbitaExperience() {
                     Icon={Gauge}
                   />
                   <MetricCard
-                    label="Viento"
-                    value={metric(weather.current.wind_speed_10m, windUnit)}
-                    Icon={Wind}
-                  />
-                  <MetricCard
-                    label="Ráfagas"
-                    value={metric(weather.current.wind_gusts_10m, windUnit)}
-                    Icon={Wind}
-                  />
-                  <MetricCard
-                    label="Dirección"
-                    value={
-                      direction(weather.current.wind_direction_10m) +
-                      ' · ' +
-                      metric(weather.current.wind_direction_10m, '°')
-                    }
-                    Icon={Compass}
-                  />
-                  <MetricCard
                     label="Nubosidad"
                     value={metric(weather.current.cloud_cover, weather.current_units.cloud_cover)}
                     Icon={Cloud}
                   />
-                  <MetricCard
-                    label="Precipitación"
-                    value={metric(weather.current.precipitation, rainUnit, 1)}
-                    Icon={CloudRain}
-                  />
-                  <MetricCard
-                    label="Lluvia"
-                    value={metric(weather.current.rain, weather.current_units.rain, 1)}
-                    Icon={CloudDrizzle}
-                  />
-                  <MetricCard
-                    label="Chubascos"
-                    value={metric(weather.current.showers, weather.current_units.showers, 1)}
-                    Icon={CloudRain}
-                  />
-                  <MetricCard
-                    label="Nieve"
-                    value={metric(weather.current.snowfall, weather.current_units.snowfall, 1)}
-                    Icon={CloudSnow}
-                  />
-                  <MetricCard
-                    label="Presión de superficie"
-                    value={pressure(weather.current.surface_pressure, units)}
-                    Icon={Gauge}
-                  />
-                  <MetricCard
-                    label="Visibilidad"
-                    value={metric(
-                      numeric(seriesValue(weather.hourly, 'visibility', hourIndex)) === null
-                        ? null
-                        : displayVisibility(
-                            numeric(seriesValue(weather.hourly, 'visibility', hourIndex)) ?? 0,
-                            units
-                          ),
-                      unitConfig.visibility,
-                      1
-                    )}
-                    Icon={Eye}
-                  />
-                  <MetricCard
-                    label="Índice UV"
-                    value={metric(seriesValue(weather.hourly, 'uv_index', hourIndex), '', 1)}
-                    Icon={Sun}
-                  />
-                  <MetricCard
-                    label="Radiación solar"
-                    value={metric(
-                      seriesValue(weather.hourly, 'shortwave_radiation', hourIndex),
-                      weather.hourly_units.shortwave_radiation
-                    )}
-                    Icon={Sunrise}
-                  />
-                  <MetricCard
-                    label="Energía convectiva"
-                    value={metric(
-                      seriesValue(weather.hourly, 'cape', hourIndex),
-                      weather.hourly_units.cape
-                    )}
-                    Icon={Zap}
-                  />
+                  {showAllMetrics && (
+                    <>
+                      <MetricCard
+                        label="Punto de rocío"
+                        value={metric(
+                          seriesValue(weather.hourly, 'dew_point_2m', hourIndex),
+                          weather.hourly_units.dew_point_2m
+                        )}
+                        Icon={Thermometer}
+                      />
+                      <MetricCard
+                        label="Ráfagas"
+                        value={metric(weather.current.wind_gusts_10m, windUnit)}
+                        Icon={Wind}
+                      />
+                      <MetricCard
+                        label="Dirección"
+                        value={
+                          direction(weather.current.wind_direction_10m) +
+                          ' · ' +
+                          metric(weather.current.wind_direction_10m, '°')
+                        }
+                        Icon={Compass}
+                      />
+                      <MetricCard
+                        label="Precipitación"
+                        value={metric(weather.current.precipitation, rainUnit, 1)}
+                        Icon={CloudRain}
+                      />
+                      <MetricCard
+                        label="Lluvia"
+                        value={metric(weather.current.rain, weather.current_units.rain, 1)}
+                        Icon={CloudDrizzle}
+                      />
+                      <MetricCard
+                        label="Chubascos"
+                        value={metric(weather.current.showers, weather.current_units.showers, 1)}
+                        Icon={CloudRain}
+                      />
+                      <MetricCard
+                        label="Nieve"
+                        value={metric(weather.current.snowfall, weather.current_units.snowfall, 1)}
+                        Icon={CloudSnow}
+                      />
+                      <MetricCard
+                        label="Presión de superficie"
+                        value={pressure(weather.current.surface_pressure, units)}
+                        Icon={Gauge}
+                      />
+                      <MetricCard
+                        label="Visibilidad"
+                        value={metric(
+                          numeric(seriesValue(weather.hourly, 'visibility', hourIndex)) === null
+                            ? null
+                            : displayVisibility(
+                                numeric(seriesValue(weather.hourly, 'visibility', hourIndex)) ?? 0,
+                                units
+                              ),
+                          unitConfig.visibility,
+                          1
+                        )}
+                        Icon={Eye}
+                      />
+                      <MetricCard
+                        label="Índice UV"
+                        value={metric(seriesValue(weather.hourly, 'uv_index', hourIndex), '', 1)}
+                        Icon={Sun}
+                      />
+                      <MetricCard
+                        label="Radiación solar"
+                        value={metric(
+                          seriesValue(weather.hourly, 'shortwave_radiation', hourIndex),
+                          weather.hourly_units.shortwave_radiation
+                        )}
+                        Icon={Sunrise}
+                      />
+                      <MetricCard
+                        label="Energía convectiva"
+                        value={metric(
+                          seriesValue(weather.hourly, 'cape', hourIndex),
+                          weather.hourly_units.cape
+                        )}
+                        Icon={Zap}
+                      />
+                    </>
+                  )}
                 </div>
+                <button
+                  type="button"
+                  className={styles.metricsToggle}
+                  onClick={() => setShowAllMetrics((v) => !v)}
+                  aria-expanded={showAllMetrics}
+                >
+                  {showAllMetrics ? 'Ver menos métricas' : 'Ver todas las métricas'}
+                </button>
 
                 <div className={styles.forecast}>
                   <div className={styles.forecastHeader}>
@@ -638,139 +678,68 @@ export default function OrbitaExperience() {
                     <h3 className={styles.forecastTitle}>Pronóstico semanal</h3>
                     <span className={styles.panelKicker}>7 días</span>
                   </div>
-                  {Array.from({ length: Math.min(7, dailyCount) }, (_, index) => {
-                    const date = String(seriesValue(weather.daily, 'time', index) ?? '');
-                    const day =
-                      index === 0
-                        ? 'Hoy'
-                        : new Intl.DateTimeFormat('es', { weekday: 'short' }).format(
-                            new Date(date + 'T12:00:00')
-                          );
-                    const code = numeric(seriesValue(weather.daily, 'weather_code', index)) ?? 3;
-                    const DayIcon = conditionFor(code, true).Icon;
-                    return (
-                      <div key={date}>
-                        <div className={styles.forecastRow}>
-                          <span>{day}</span>
-                          <DayIcon className={styles.forecastIcon} size={14} />
-                          <span>
-                            {metric(
-                              seriesValue(weather.daily, 'temperature_2m_min', index),
-                              temperatureUnit
-                            )}
+                  {(() => {
+                    // Rango semanal para la barra de temperatura (estilo Apple Weather)
+                    const temps = weather.daily.time
+                      .map((_, i) => [
+                        numeric(seriesValue(weather.daily, 'temperature_2m_min', i)),
+                        numeric(seriesValue(weather.daily, 'temperature_2m_max', i)),
+                      ])
+                      .flat()
+                      .filter((v): v is number => v !== null);
+                    const weekMin = temps.length ? Math.min(...temps) : 0;
+                    const weekMax = temps.length ? Math.max(...temps) : 1;
+                    const span = Math.max(1, weekMax - weekMin);
+                    return Array.from({ length: Math.min(7, dailyCount) }, (_, index) => {
+                      const date = String(seriesValue(weather.daily, 'time', index) ?? '');
+                      const day =
+                        index === 0
+                          ? 'Hoy'
+                          : new Intl.DateTimeFormat('es', { weekday: 'short' }).format(
+                              new Date(date + 'T12:00:00')
+                            );
+                      const code = numeric(seriesValue(weather.daily, 'weather_code', index)) ?? 3;
+                      const DayIcon = conditionFor(code, true).Icon;
+                      const tMin = numeric(seriesValue(weather.daily, 'temperature_2m_min', index));
+                      const tMax = numeric(seriesValue(weather.daily, 'temperature_2m_max', index));
+                      const precipProb = numeric(
+                        seriesValue(weather.daily, 'precipitation_probability_max', index)
+                      );
+                      const left = tMin === null ? 0 : ((tMin - weekMin) / span) * 100;
+                      const width =
+                        tMin === null || tMax === null
+                          ? 0
+                          : Math.max(6, ((tMax - tMin) / span) * 100);
+                      return (
+                        <div key={date} className={styles.weekRow}>
+                          <span className={styles.weekDay}>{day}</span>
+                          <span className={styles.weekIcon} title={currentCondition.label}>
+                            <DayIcon size={18} />
                           </span>
-                          <span className={styles.forecastRange} aria-hidden="true" />
-                          <span>
-                            {metric(
-                              seriesValue(weather.daily, 'temperature_2m_max', index),
-                              temperatureUnit
-                            )}
+                          <span className={styles.weekPrecip}>
+                            {precipProb !== null && precipProb > 10 ? (
+                              <>
+                                <Droplets size={12} />
+                                {precipProb}%
+                              </>
+                            ) : null}
                           </span>
-                        </div>
-                        <div className={styles.forecastDetails}>
-                          <span>
-                            Precip.{' '}
-                            {metric(
-                              seriesValue(weather.daily, 'precipitation_sum', index),
-                              weather.daily_units.precipitation_sum,
-                              1
-                            )}
+                          <span className={styles.weekTempMin}>
+                            {tMin === null ? '—' : Math.round(tMin)}°
                           </span>
-                          <span>
-                            Lluvia{' '}
-                            {metric(
-                              seriesValue(weather.daily, 'rain_sum', index),
-                              weather.daily_units.rain_sum,
-                              1
-                            )}
+                          <span className={styles.weekRangeTrack} aria-hidden="true">
+                            <span
+                              className={styles.weekRangeFill}
+                              style={{ left: `${left}%`, width: `${width}%` }}
+                            />
                           </span>
-                          <span>
-                            Chubascos{' '}
-                            {metric(
-                              seriesValue(weather.daily, 'showers_sum', index),
-                              weather.daily_units.showers_sum,
-                              1
-                            )}
-                          </span>
-                          <span>
-                            Nieve{' '}
-                            {metric(
-                              seriesValue(weather.daily, 'snowfall_sum', index),
-                              weather.daily_units.snowfall_sum,
-                              1
-                            )}
-                          </span>
-                          <span>
-                            Viento máx.{' '}
-                            {metric(
-                              seriesValue(weather.daily, 'wind_speed_10m_max', index),
-                              weather.daily_units.wind_speed_10m_max
-                            )}
-                          </span>
-                          <span>
-                            Ráfaga máx.{' '}
-                            {metric(
-                              seriesValue(weather.daily, 'wind_gusts_10m_max', index),
-                              weather.daily_units.wind_gusts_10m_max
-                            )}
-                          </span>
-                          <span>
-                            Dir. dominante{' '}
-                            {direction(
-                              seriesValue(weather.daily, 'wind_direction_10m_dominant', index)
-                            )}
-                          </span>
-                          <span>
-                            Sensación{' '}
-                            {metric(
-                              seriesValue(weather.daily, 'apparent_temperature_min', index),
-                              temperatureUnit
-                            )}{' '}
-                            —{' '}
-                            {metric(
-                              seriesValue(weather.daily, 'apparent_temperature_max', index),
-                              temperatureUnit
-                            )}
-                          </span>
-                          <span>
-                            UV máx.{' '}
-                            {metric(seriesValue(weather.daily, 'uv_index_max', index), '', 1)}
-                          </span>
-                          <span>
-                            Sol{' '}
-                            {durationHours(seriesValue(weather.daily, 'sunshine_duration', index))}
-                          </span>
-                          <span>
-                            Luz diurna{' '}
-                            {durationHours(seriesValue(weather.daily, 'daylight_duration', index))}
-                          </span>
-                          <span>
-                            Horas de precip.{' '}
-                            {metric(
-                              seriesValue(weather.daily, 'precipitation_hours', index),
-                              'h',
-                              1
-                            )}
-                          </span>
-                          <span>
-                            Radiación{' '}
-                            {metric(
-                              seriesValue(weather.daily, 'shortwave_radiation_sum', index),
-                              weather.daily_units.shortwave_radiation_sum
-                            )}
-                          </span>
-                          <span>
-                            Evapotranspiración{' '}
-                            {metric(
-                              seriesValue(weather.daily, 'et0_fao_evapotranspiration', index),
-                              weather.daily_units.et0_fao_evapotranspiration,
-                              1
-                            )}
+                          <span className={styles.weekTempMax}>
+                            {tMax === null ? '—' : Math.round(tMax)}°
                           </span>
                         </div>
-                      </div>
-                    );
-                  })}
+                      );
+                    });
+                  })()}
                   <div className={styles.source}>
                     <span>
                       <Sunrise size={12} />{' '}
