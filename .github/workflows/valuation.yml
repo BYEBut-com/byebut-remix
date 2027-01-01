@@ -145,7 +145,7 @@ jobs:
 
       # 9. Upload analysis artifact ─────────────────────────────────────────
       - name: Upload analysis JSON as artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: valuation-analysis-${{ github.sha }}
           path: /tmp/valuation_analysis.json
