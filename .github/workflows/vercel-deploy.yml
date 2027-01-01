@@ -36,14 +36,22 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
 
-      # Keep the repository root as the upload context for file:../packages/pricing.
+      # Deploy directo con Vercel CLI (amondnet/vercel-action fallaba con
+      # "Could not retrieve Project Settings" — el CLI oficial desde la raíz
+      # funciona igual que `vercel --prod` local: root vercel.json buildea
+      # landing-next con installCommand/buildCommand propios).
       - name: Deploy to Vercel
-        uses: amondnet/vercel-action@v25
-        with:
-          vercel-token: ${{ secrets.VERCEL_TOKEN }}
-          vercel-org-id: ${{ secrets.VERCEL_ORG_ID }}
-          vercel-project-id: ${{ secrets.VERCEL_PROJECT_ID }}
-          vercel-args: ${{ github.event.inputs.environment == 'preview' && '' || '--prod' }}
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+        run: |
+          npm i -g vercel@latest
+          ARGS="--prod --yes --token=$VERCEL_TOKEN"
+          if [ "${{ github.event.inputs.environment }}" != "production" ]; then
+            ARGS="--token=$VERCEL_TOKEN"
+          fi
+          vercel deploy $ARGS
 
       - name: Get Vercel URL
         id: vercel-url
