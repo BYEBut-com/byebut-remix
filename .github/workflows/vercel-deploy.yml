@@ -41,6 +41,7 @@ jobs:
       # funciona igual que `vercel --prod` local: root vercel.json buildea
       # landing-next con installCommand/buildCommand propios).
       - name: Deploy to Vercel
+        id: deploy
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
           VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
@@ -51,14 +52,20 @@ jobs:
           if [ "${{ github.event.inputs.environment }}" != "production" ]; then
             ARGS="--token=$VERCEL_TOKEN"
           fi
-          vercel deploy $ARGS
+          vercel deploy $ARGS | tee deploy.log
+          # Extraer la URL del deployment (*.vercel.app) — byebut.com pasa por
+          # Cloudflare que devuelve 403 a curls de datacenter (bot protection).
+          DEPLOY_URL=$(grep -oE 'https://[a-zA-Z0-9.-]+\.vercel\.app' deploy.log | head -1)
+          echo "deploy_url=$DEPLOY_URL" >> "$GITHUB_OUTPUT"
+          echo "Deployed: $DEPLOY_URL"
 
       - name: Get Vercel URL
         id: vercel-url
         run: |
-          if [ "${{ github.event.inputs.environment }}" == "preview" ]; then
-            URL=$(curl -s https://api.vercel.com/v9/deployments -H "Authorization: Bearer ${{ secrets.VERCEL_TOKEN }}" | jq -r '.[0].url')
-          else
+          # Smoke test contra la URL *.vercel.app (sin Cloudflare).
+          # byebut.com queda como URL pública pero no se curl-ea desde CI.
+          URL="${{ steps.deploy.outputs.deploy_url }}"
+          if [ -z "$URL" ]; then
             URL="https://www.byebut.com"
           fi
           echo "url=$URL" >> $GITHUB_OUTPUT
