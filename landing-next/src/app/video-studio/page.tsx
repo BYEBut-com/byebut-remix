@@ -63,7 +63,7 @@ export default function VideoStudioPage() {
             Estudio de Video
           </h1>
           <p className="text-[#5C564D]">
-            Creá, editá y programá tus videos con el pipeline conectado al sidecar de medios.
+            Creá, editá y programá tus videos con el pipeline de generación de medios.
           </p>
         </div>
 

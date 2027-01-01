@@ -391,7 +391,234 @@ const BUILTIN_FEATURES: Record<string, FeatureEmitter> = {
       return m;
     },
   },
+  crypto_wallet: {
+    dependencies: {
+      '@rainbow-me/rainbowkit': '^2.0.0',
+      wagmi: '^2.0.0',
+      viem: '^2.0.0',
+      '@tanstack/react-query': '^5.0.0',
+    },
+    files: (bp) => {
+      const m = new Map<string, string>();
+      m.set('components/wallet/WalletButton.tsx', generateWalletButton());
+      m.set('lib/wallet/config.ts', generateWalletConfig());
+      m.set('app/api/wallet/balance/route.ts', generateWalletBalanceRoute());
+      m.set('lib/hooks/useWallet.ts', generateUseWalletHook());
+      return m;
+    },
+  },
+  landing_only: {
+    dependencies: {
+      resend: '^3.0.0',
+    },
+    files: (bp) => {
+      const m = new Map<string, string>();
+      m.set('app/page.tsx', generateLandingPage(bp));
+      m.set('components/landing/Hero.tsx', generateLandingHero(bp));
+      m.set('components/landing/Features.tsx', generateLandingFeatures(bp));
+      m.set('components/landing/ContactForm.tsx', generateContactForm());
+      m.set('app/api/contact/route.ts', generateContactRoute());
+      return m;
+    },
+  },
+  reservation_public: {
+    dependencies: {},
+    files: (bp) => {
+      const m = new Map<string, string>();
+      m.set('components/reservation/Calendar.tsx', generateReservationCalendar());
+      m.set('components/reservation/SlotPicker.tsx', generateSlotPicker());
+      m.set('app/api/reservations/route.ts', generatePublicReservationRoute());
+      m.set('lib/hooks/useReservations.ts', generateUseReservationsHook());
+      return m;
+    },
+  },
+  booking_system: {
+    dependencies: {},
+    files: (bp) => {
+      const m = new Map<string, string>();
+      // Extends reservation_public with auth + dashboard
+      m.set('components/reservation/Calendar.tsx', generateReservationCalendar());
+      m.set('components/reservation/SlotPicker.tsx', generateSlotPicker());
+      m.set('app/api/reservations/route.ts', generateAuthReservationRoute());
+      m.set('app/dashboard/reservations/page.tsx', generateReservationDashboard());
+      m.set('lib/hooks/useReservations.ts', generateUseReservationsHook());
+      return m;
+    },
+  },
+  mercadopago_integration: {
+    dependencies: {
+      axios: '^1.6.0',
+    },
+    files: (bp) => {
+      const m = new Map<string, string>();
+      m.set('lib/payments/mercadopago-client.ts', generateMercadoPagoClient());
+      m.set('app/api/payments/checkout/route.ts', generateMercadoPagoCheckoutRoute());
+      m.set('app/api/payments/webhook/route.ts', generateMercadoPagoWebhookRoute());
+      m.set('app/api/payments/subscription/route.ts', generateMercadoPagoSubscriptionRoute());
+      m.set('components/payments/CheckoutButton.tsx', generateCheckoutButton());
+      m.set('components/payments/SubscriptionPlans.tsx', generateSubscriptionPlans());
+      m.set('lib/hooks/usePayments.ts', generateUsePaymentsHook());
+      return m;
+    },
+  },
+  subscription_management: {
+    dependencies: {},
+    files: (bp) => {
+      const m = new Map<string, string>();
+      m.set('lib/subscriptions/plans.ts', generateSubscriptionPlansConfig());
+      m.set('app/api/subscriptions/manage/route.ts', generateSubscriptionManageRoute());
+      m.set('app/api/subscriptions/cancel/route.ts', generateSubscriptionCancelRoute());
+      m.set('app/api/subscriptions/pause/route.ts', generateSubscriptionPauseRoute());
+      m.set('app/dashboard/subscriptions/page.tsx', generateSubscriptionsDashboard());
+      m.set('components/subscriptions/PlanCard.tsx', generatePlanCard());
+      m.set('components/subscriptions/SubscriptionStatus.tsx', generateSubscriptionStatus());
+      m.set('lib/hooks/useSubscription.ts', generateUseSubscriptionHook());
+      return m;
+    },
+  },
+  billing_system: {
+    dependencies: {
+      jspdf: '^2.5.0',
+      'jspdf-autotable': '^3.8.0',
+    },
+    files: (bp) => {
+      const m = new Map<string, string>();
+      m.set('lib/billing/invoice-generator.ts', generateInvoiceGenerator());
+      m.set('lib/billing/credits.ts', generateCreditsSystem());
+      m.set('lib/billing/prorating.ts', generateProratingLogic());
+      m.set('app/api/billing/invoices/route.ts', generateInvoicesRoute());
+      m.set('app/api/billing/credits/route.ts', generateCreditsRoute());
+      m.set('app/dashboard/billing/page.tsx', generateBillingDashboard());
+      m.set('components/billing/InvoiceList.tsx', generateInvoiceList());
+      m.set('components/billing/CreditsWidget.tsx', generateCreditsWidget());
+      return m;
+    },
+  },
+  seo_advanced: {
+    dependencies: {
+      'next-sitemap': '^4.2.0',
+    },
+    files: (bp) => {
+      const m = new Map<string, string>();
+      m.set('app/sitemap.ts', generateSitemap(bp));
+      m.set('app/robots.ts', generateRobots());
+      m.set('lib/seo/metadata.ts', generateMetadataHelpers(bp));
+      m.set('lib/seo/structured-data.ts', generateStructuredData(bp));
+      m.set('app/layout.tsx', generateLayoutWithSEO(bp));
+      m.set('next-sitemap.config.js', generateNextSitemapConfig(bp));
+      return m;
+    },
+  },
+  email_marketing: {
+    dependencies: {
+      resend: '^3.0.0',
+    },
+    files: (bp) => {
+      const m = new Map<string, string>();
+      m.set('lib/email/client.ts', generateEmailClient());
+      m.set('lib/email/templates.tsx', generateEmailTemplates());
+      m.set('app/api/email/send/route.ts', generateEmailSendRoute());
+      m.set('app/api/email/campaign/route.ts', generateEmailCampaignRoute());
+      m.set('app/dashboard/email/page.tsx', generateEmailDashboard());
+      m.set('components/email/CampaignEditor.tsx', generateCampaignEditor());
+      m.set('components/email/TemplatePreview.tsx', generateTemplatePreview());
+      return m;
+    },
+  },
+  maps: {
+    dependencies: {
+      leaflet: '^1.9.4',
+      'react-leaflet': '^5.0.0',
+    },
+    files: (bp) => {
+      const m = new Map<string, string>();
+      m.set('components/maps/MapView.tsx', generateMapViewComponent(bp));
+      return m;
+    },
+  },
 };
+
+function generateMapViewComponent(bp: AppBlueprint): string {
+  const defaultTitle = bp.name.replace(/'/g, "\\'");
+  return `'use client';
+
+import { useEffect, useState } from 'react';
+import { MapContainer, TileLayer, Marker, Popup } from 'react-leaflet';
+import 'leaflet/dist/leaflet.css';
+
+export interface MapMarkerItem {
+  id: string;
+  label: string;
+  lat: number;
+  lng: number;
+  description?: string;
+}
+
+interface MapViewProps {
+  markers?: MapMarkerItem[];
+  center?: [number, number];
+  zoom?: number;
+  height?: string;
+}
+
+// Default center: Montevideo, Uruguay
+const DEFAULT_CENTER: [number, number] = [-34.9011, -56.1645];
+
+export function MapView({
+  markers = [],
+  center = DEFAULT_CENTER,
+  zoom = 12,
+  height = '420px',
+}: MapViewProps) {
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  if (!mounted) {
+    return (
+      <div
+        className="w-full rounded-lg border border-slate-200 bg-slate-50 flex items-center justify-center text-sm text-slate-500"
+        style={{ height }}
+      >
+        Cargando mapa...
+      </div>
+    );
+  }
+
+  const resolvedCenter: [number, number] =
+    markers.length > 0 ? [markers[0].lat, markers[0].lng] : center;
+
+  return (
+    <div className="w-full overflow-hidden rounded-lg border border-slate-200" style={{ height }}>
+      <MapContainer center={resolvedCenter} zoom={zoom} style={{ height: '100%', width: '100%' }}>
+        <TileLayer
+          attribution='&copy; OpenStreetMap contributors'
+          url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+        />
+        {markers.map((marker) => (
+          <Marker key={marker.id} position={[marker.lat, marker.lng]}>
+            <Popup>
+              <strong>{marker.label}</strong>
+              {marker.description ? <p className="mt-1 text-xs">{marker.description}</p> : null}
+            </Popup>
+          </Marker>
+        ))}
+        {markers.length === 0 ? (
+          <Marker position={resolvedCenter}>
+            <Popup>
+              <strong>${defaultTitle}</strong>
+              <p className="mt-1 text-xs">Montevideo, Uruguay (por defecto)</p>
+            </Popup>
+          </Marker>
+        ) : null}
+      </MapContainer>
+    </div>
+  );
+}
+`;
+}
 
 // ============================================================================
 // LEGACY PRESETS — map old template names to AppBlueprint
@@ -1723,14 +1950,25 @@ export class GeneratorEngine {
 
     const files = new Map<string, string>();
 
+    // 0. Ensure every full-stack app gets landing_only automatically
+    if (!blueprint.capabilities.some((c) => c.id === 'landing_only')) {
+      blueprint.capabilities.push({ id: 'landing_only', label: 'Landing Page' });
+    }
+
     // 1. Scaffold — files every app needs
     this.emitScaffold(files, blueprint);
+
+    // 1b. Local persistence helper (zero-GPU client cache)
+    files.set('lib/storage/localStorage.ts', generateLocalStorageHelper());
 
     // 2. Entities — TypeScript types + Zod validators
     this.emitEntities(files, blueprint);
 
     // 3. Pages — Next.js pages from PageSpec[]
     this.emitPages(files, blueprint);
+
+    // 3b. Landing — ALWAYS emit extraordinary landing at '/' (never bare dashboard)
+    this.emitLanding(files, blueprint);
 
     // 4. Backend — Express server + endpoints
     this.emitBackend(files, blueprint);
@@ -1882,14 +2120,14 @@ export class GeneratorEngine {
     // .env.example
     const envVars = [
       '# API Configuration',
-      'NEXT_PUBLIC_API_URL=http://localhost:3102',
+      'NEXT_PUBLIC_API_URL=http://localhost:3002',
       `NEXT_PUBLIC_REGION=${bp.region}`,
       '',
       '# Rust Sidecar (optional for local-first features)',
       'NEXT_PUBLIC_RUST_SIDECAR_URL=http://localhost:8080',
       '',
       '# Device Integration',
-      'NEXT_PUBLIC_DEVICE_API_URL=http://localhost:3102/api/v1/devices',
+      'NEXT_PUBLIC_DEVICE_API_URL=http://localhost:3002/api/v1/devices',
     ];
     // Add capability-specific env vars
     for (const cap of bp.capabilities) {
@@ -1991,7 +2229,8 @@ export class GeneratorEngine {
 
     // Per-entity hooks
     for (const entity of bp.entities) {
-      files.set(`lib/hooks/use${entity.name}.ts`, generateEntityHook(entity));
+      const hookName = `use${entity.name.charAt(0).toUpperCase()}${entity.name.slice(1)}`;
+      files.set(`lib/hooks/${hookName}.ts`, generateEntityHook(entity));
     }
   }
 
@@ -2003,13 +2242,26 @@ export class GeneratorEngine {
     for (const page of bp.pages) {
       const pagePath = page.route === '/' ? 'app/page.tsx' : `app${page.route}/page.tsx`;
 
-      if (page.layout === 'dashboard') {
-        // Dashboard layout wrapper
-        files.set(`app${page.route}/layout.tsx`, generateDashboardLayout(bp.name));
+      if (page.layout === 'dashboard' && page.route !== '/') {
+        // Dashboard layout wrapper (never for '/' — it would overwrite the
+        // root layout that must render <html>/<body>)
+        files.set(`app${page.route}/layout.tsx`, generateDashboardLayout(bp.name, bp.pages));
       }
 
       files.set(pagePath, generatePage(page, bp));
     }
+  }
+
+  // -------------------------------------------------------------------
+  // LANDING EMITTER — always emit extraordinary landing at '/'
+  // -------------------------------------------------------------------
+
+  private static emitLanding(files: Map<string, string>, bp: AppBlueprint): void {
+    files.set('app/page.tsx', generateLandingPage(bp));
+    files.set('components/landing/Hero.tsx', generateLandingHero(bp));
+    files.set('components/landing/Features.tsx', generateLandingFeatures(bp));
+    files.set('components/landing/ContactForm.tsx', generateContactForm());
+    files.set('app/api/contact/route.ts', generateContactRoute());
   }
 
   // -------------------------------------------------------------------
@@ -2096,7 +2348,7 @@ export class GeneratorEngine {
 
     // Entity-specific routes (if not handled by crud_api capability)
     for (const endpoint of bp.endpoints) {
-      if (entityCrudRouteAlias(endpoint, bp)) continue;
+      if (entityCrudRouteAlias(endpoint, bp) || endpointCoveredByEntityCrud(endpoint, bp)) continue;
       const routeFile = endpointRouteFileName(endpoint.path);
       if (!files.has(routeFile)) {
         files.set(routeFile, generateEndpointRoute(endpoint, bp));
@@ -2110,8 +2362,10 @@ export class GeneratorEngine {
         '# Set this to a PostgreSQL connection string before starting the backend.',
         'DATABASE_URL=',
         '',
-        '# Set a private HS256 signing key (at least 32 random bytes).',
+        '# Leave JWT_SECRET empty for local dev (dev-user bypass is enabled).',
+        '# For production set a real secret and AUTH_DEV_BYPASS=false.',
         'JWT_SECRET=',
+        'AUTH_DEV_BYPASS=',
         '',
         '# Port',
         'PORT=3002',
@@ -2502,7 +2756,7 @@ export function clamp(value: number, min: number, max: number): number {
 }
 
 export function randomId(prefix = 'id'): string {
-  return \`\${prefix}-\${Date.now().toString(36)}-\${randomUUID().replace(/-/g,'').slice(0, 8)}\`;
+  return \`\${prefix}-\${Date.now().toString(36)}-\${crypto.randomUUID().replace(/-/g,'').slice(0, 8)}\`;
 }
 `;
 }
@@ -2561,40 +2815,119 @@ function generateZodSchema(entity: EntitySpec): string {
 // --- Entity Hook ---
 function generateEntityHook(entity: EntitySpec): string {
   const lower = entity.name.toLowerCase();
+  const hookName = `use${entity.name.charAt(0).toUpperCase()}${entity.name.slice(1)}`;
   return `'use client';
 
 import { useEffect, useState, useCallback } from 'react';
 import type { ${entity.name} } from '../types';
+import { getLocalItem, setLocalItem } from '../storage/localStorage';
 
-export function use${entity.name}(id?: string) {
+export function ${hookName}(id?: string) {
+  const cacheKey = id ? \`entity_${lower}_\${id}\` : 'entity_${lower}_list';
   const [data, setData] = useState<${entity.name} | ${entity.name}[] | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<Error | null>(null);
 
-  const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3102';
+  const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3002';
 
-  const fetch${entity.name} = useCallback(async () => {
+  const fetch${entity.name} = useCallback(async (force = false) => {
     try {
       setLoading(true);
+      if (!force) {
+        const cached = getLocalItem<${entity.name} | ${entity.name}[]>(cacheKey);
+        if (cached !== null) {
+          setData(cached);
+          setLoading(false);
+          return;
+        }
+      }
       const url = id
         ? \`\${apiUrl}/api/v1/${lower}/\${id}\`
         : \`\${apiUrl}/api/v1/${lower}\`;
-      const res = await fetch(url);
+      const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+      const sessionToken = typeof window !== 'undefined' ? localStorage.getItem('app_session') : null;
+      if (sessionToken) {
+        try {
+          const parsed = JSON.parse(sessionToken) as { token?: string };
+          if (parsed.token) headers['Authorization'] = \`Bearer \${parsed.token}\`;
+        } catch { /* ignore malformed session */ }
+      }
+      const res = await fetch(url, { headers });
       if (!res.ok) throw new Error(\`Failed to fetch ${entity.name}: \${res.status}\`);
       const json = await res.json();
-      setData(json.data || json);
+      const payload = json.data || json;
+      setData(payload);
+      setLocalItem(cacheKey, payload);
     } catch (err) {
       setError(err instanceof Error ? err : new Error('Unknown error'));
     } finally {
       setLoading(false);
     }
-  }, [id, apiUrl]);
+  }, [id, apiUrl, cacheKey]);
 
   useEffect(() => {
     fetch${entity.name}();
   }, [fetch${entity.name}]);
 
-  return { data, loading, error, refetch: fetch${entity.name} };
+  return { data, loading, error, refetch: () => fetch${entity.name}(true) };
+}
+`;
+}
+
+function generateLocalStorageHelper(): string {
+  return `// Auto-generated localStorage persistence helper (zero-GPU client cache)
+
+export function getLocalItem<T>(key: string): T | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const raw = window.localStorage.getItem(key);
+    if (!raw) return null;
+    return JSON.parse(raw) as T;
+  } catch {
+    return null;
+  }
+}
+
+export function setLocalItem<T>(key: string, value: T): boolean {
+  if (typeof window === 'undefined') return false;
+  try {
+    window.localStorage.setItem(key, JSON.stringify(value));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function removeLocalItem(key: string): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.removeItem(key);
+  } catch {
+    // ignore storage errors
+  }
+}
+
+export function exportAllLocalData(filename = 'app-data-export.json'): void {
+  if (typeof window === 'undefined') return;
+  const payload: Record<string, unknown> = {};
+  for (let i = 0; i < window.localStorage.length; i++) {
+    const key = window.localStorage.key(i);
+    if (!key) continue;
+    const raw = window.localStorage.getItem(key);
+    if (raw === null) continue;
+    try {
+      payload[key] = JSON.parse(raw);
+    } catch {
+      payload[key] = raw;
+    }
+  }
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  a.click();
+  URL.revokeObjectURL(url);
 }
 `;
 }
@@ -2671,40 +3004,206 @@ ${components}
 `;
   }
 
-  return `'use client';
+  const entity = bp.entities[0];
+  const entityBrowser = entity ? generateEntityBrowser(entity) : '';
+  const hookName = entity ? `use${entity.name.charAt(0).toUpperCase()}${entity.name.slice(1)}` : '';
+  const imports = entity
+    ? `import { ${hookName} } from '@/lib/hooks/${hookName}';\nimport type { ${entity.name} } from '@/lib/types';\n`
+    : '';
+  const hookCall = entity
+    ? `  const { data, loading, error, refetch } = ${hookName}();\n  const rows: ${entity.name}[] = Array.isArray(data) ? data : data ? [data] : [];\n`
+    : '';
+  const refreshBtn = entity
+    ? '        <button onClick={refetch} className="px-3 py-1.5 bg-blue-600 text-white text-sm rounded hover:bg-blue-700">Refresh</button>\n'
+    : '';
+  const rootNav =
+    page.route === '/' && page.layout === 'dashboard'
+      ? `      <nav className="flex flex-wrap gap-4 mb-6 pb-3 border-b border-gray-200">\n${bp.pages
+          .filter((p) => p.route !== '/')
+          .map(
+            (p) =>
+              `        <a href="${p.route}" className="text-blue-600 hover:underline text-sm font-medium">${p.title}</a>`
+          )
+          .join('\n')}\n      </nav>\n`
+      : '';
+  const componentsGrid = components
+    ? `      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mb-6">\n${components}\n      </div>\n`
+    : '';
 
+  return `'use client';
+${imports}
 export default function ${page.title.replace(/\s+/g, '')}Page() {
-  return (
+${hookCall}  return (
     <div className="p-6">
-      <h1 className="text-2xl font-bold mb-4">${page.title}</h1>
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-${components}
-      </div>
-    </div>
+${rootNav}      <div className="flex items-center justify-between mb-4">
+        <h1 className="text-2xl font-bold">${page.title}</h1>
+${refreshBtn}      </div>
+${componentsGrid}${entityBrowser}    </div>
   );
 }
 `;
 }
 
+// --- Entity Browser (tabla real conectada al hook del entity) ---
+function generateEntityBrowser(entity: EntitySpec): string {
+  const scalar = entity.fields.filter((f) =>
+    ['string', 'number', 'boolean', 'date', 'uuid'].includes(f.type)
+  );
+  const rank = (n: string) => (n === 'name' || n === 'title' ? 0 : n === 'status' ? 1 : 2);
+  const cols = [...scalar].sort((a, b) => rank(a.name) - rank(b.name)).slice(0, 6);
+
+  if (cols.length === 0) {
+    return `      <div className="bg-white rounded-lg shadow p-4">
+        <p className="text-gray-500 text-sm">{rows.length} record(s) — entity "${entity.name}" has no displayable fields.</p>
+        <pre className="mt-2 text-xs bg-gray-50 p-3 rounded overflow-auto">{JSON.stringify(rows, null, 2)}</pre>
+      </div>
+`;
+  }
+
+  const headers = cols
+    .map(
+      (f) =>
+        `            <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">${f.name}</th>`
+    )
+    .join('\n');
+  const cells = cols
+    .map(
+      (f) =>
+        `              <td className="px-4 py-2 text-sm text-gray-700 whitespace-nowrap">{String((row as unknown as Record<string, unknown>)['${f.name}'] ?? '—')}</td>`
+    )
+    .join('\n');
+
+  return `      {loading ? (
+        <p className="text-gray-500">Loading…</p>
+      ) : error ? (
+        <p className="text-red-600">Error: {error.message}</p>
+      ) : (
+        <div className="bg-white rounded-lg shadow overflow-x-auto">
+          <table className="min-w-full divide-y divide-gray-200">
+            <thead className="bg-gray-50">
+              <tr>
+${headers}
+              </tr>
+            </thead>
+            <tbody className="bg-white divide-y divide-gray-200">
+              {rows.map((row, idx) => (
+                <tr key={idx} className="hover:bg-gray-50">
+${cells}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          {rows.length === 0 && (
+            <p className="px-4 py-6 text-center text-gray-500 text-sm">No ${entity.name} records yet.</p>
+          )}
+        </div>
+      )}
+`;
+}
+
 // --- Dashboard Layout ---
-function generateDashboardLayout(appName: string): string {
+function generateDashboardLayout(appName: string, pages: PageSpec[]): string {
+  const links = pages
+    .map(
+      (p) =>
+        `            <li>
+              <a
+                href="${p.route}"
+                className="flex items-center px-3 py-2 rounded-lg text-sm font-medium text-gray-700 hover:bg-blue-50 hover:text-blue-700 transition-colors"
+              >
+                ${p.title}
+              </a>
+            </li>`
+    )
+    .join('\n');
   return `'use client';
 
+import { useState } from 'react';
+import { exportAllLocalData } from '@/lib/storage/localStorage';
+
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+
   return (
-    <div className="flex h-screen">
-      <aside className="w-64 bg-gray-100 border-r border-gray-300">
-        <nav className="p-4">
-          <h2 className="text-lg font-bold mb-4">${appName}</h2>
-          <ul className="space-y-2">
-            <li><a href="/dashboard" className="text-blue-600 hover:underline">Dashboard</a></li>
-            <li><a href="/dashboard/settings" className="text-blue-600 hover:underline">Settings</a></li>
+    <div className="flex min-h-screen bg-gray-50">
+      {/* Mobile backdrop */}
+      {sidebarOpen && (
+        <div
+          className="fixed inset-0 z-30 bg-black/40 md:hidden"
+          onClick={() => setSidebarOpen(false)}
+          aria-hidden="true"
+        />
+      )}
+
+      {/* Responsive Sidebar */}
+      <aside
+        className={\`fixed inset-y-0 left-0 z-40 w-64 bg-white border-r border-gray-200 flex flex-col transform transition-transform duration-200 md:static md:translate-x-0 \${
+          sidebarOpen ? 'translate-x-0' : '-translate-x-full'
+        }\`}
+      >
+        <div className="flex items-center justify-between px-4 py-4 border-b border-gray-200">
+          <a href="/" className="text-lg font-bold text-gray-900 truncate">
+            ${appName}
+          </a>
+          <button
+            type="button"
+            className="md:hidden p-1.5 rounded-md text-gray-500 hover:bg-gray-100"
+            onClick={() => setSidebarOpen(false)}
+            aria-label="Cerrar menú"
+          >
+            ✕
+          </button>
+        </div>
+
+        <nav className="flex-1 overflow-y-auto p-4">
+          <ul className="space-y-1">
+${links}
           </ul>
+          <div className="mt-6 pt-4 border-t border-gray-200 space-y-1">
+            <a
+              href="/settings"
+              className="flex items-center px-3 py-2 rounded-lg text-sm font-medium text-gray-700 hover:bg-gray-100"
+            >
+              Configuración
+            </a>
+            <a
+              href="/logout"
+              className="flex items-center px-3 py-2 rounded-lg text-sm font-medium text-red-600 hover:bg-red-50"
+            >
+              Cerrar sesión
+            </a>
+          </div>
         </nav>
+
+        <div className="p-4 border-t border-gray-200">
+          <button
+            type="button"
+            onClick={() => exportAllLocalData('${appName.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-data.json')}
+            className="w-full px-3 py-2 rounded-lg text-sm font-medium bg-gray-900 text-white hover:bg-gray-800 transition-colors"
+          >
+            Exportar datos
+          </button>
+        </div>
       </aside>
-      <main className="flex-1 overflow-auto">
-        {children}
-      </main>
+
+      {/* Main Content */}
+      <div className="flex-1 flex flex-col min-w-0">
+        <header className="md:hidden flex items-center justify-between px-4 py-3 bg-white border-b border-gray-200">
+          <button
+            type="button"
+            onClick={() => setSidebarOpen(true)}
+            className="p-2 rounded-md text-gray-700 hover:bg-gray-100"
+            aria-label="Abrir menú"
+          >
+            ☰
+          </button>
+          <span className="font-semibold text-gray-900 truncate">${appName}</span>
+          <span className="w-8" />
+        </header>
+        <main className="flex-1 overflow-auto p-4 md:p-6">
+          {children}
+        </main>
+      </div>
     </div>
   );
 }
@@ -2790,21 +3289,48 @@ function entityCrudRouteAlias(
 
   const collectionPath = endpointMountPath(endpoint.path).replace(/\/:id\/?$/i, '');
   return {
-    file: `backend/src/routes/${singular}.ts`,
+    file: singular,
     path: collectionPath,
   };
+}
+
+/**
+ * True when a blueprint endpoint targets an entity collection/item path that
+ * the generated CRUD router already implements — emitting a stub route for it
+ * would shadow the real handler (stubs mount first and return fake data).
+ */
+function endpointCoveredByEntityCrud(endpoint: EndpointSpec, blueprint: AppBlueprint): boolean {
+  if (
+    !blueprint.capabilities.some((capability) => capability.id === 'crud_api') ||
+    !endpoint.entity
+  ) {
+    return false;
+  }
+  const entity = blueprint.entities.find((candidate) => candidate.name === endpoint.entity);
+  if (!entity) return false;
+  const segments = endpoint.path.replace(/\\/g, '/').split('/').filter(Boolean);
+  const last = (segments.at(-1) ?? '').toLowerCase();
+  const singular = entity.name.toLowerCase();
+  const plural = `${singular}s`;
+  const collection = last === ':id' ? (segments.at(-2) ?? '').toLowerCase() : last;
+  return collection === singular || collection === plural;
 }
 
 // --- Backend Index ---
 function generateBackendIndex(bp: AppBlueprint): string {
   const routeSpecs = [
-    ...bp.endpoints.map(
-      (endpoint) =>
-        entityCrudRouteAlias(endpoint, bp) ?? {
-          file: endpointRouteFileName(endpoint.path).slice('backend/src/routes/'.length, -3),
-          path: endpointMountPath(endpoint.path),
-        }
-    ),
+    ...bp.endpoints
+      .filter(
+        (endpoint) =>
+          entityCrudRouteAlias(endpoint, bp) || !endpointCoveredByEntityCrud(endpoint, bp)
+      )
+      .map(
+        (endpoint) =>
+          entityCrudRouteAlias(endpoint, bp) ?? {
+            file: endpointRouteFileName(endpoint.path).slice('backend/src/routes/'.length, -3),
+            path: endpointMountPath(endpoint.path),
+          }
+      ),
     ...(bp.capabilities.some((capability) => capability.id === 'crud_api')
       ? bp.entities.map((entity) => ({
           file: entity.name.toLowerCase(),
@@ -2820,7 +3346,7 @@ function generateBackendIndex(bp: AppBlueprint): string {
   }
   const uniqueRoutes = [...routesByFile].map(([file, paths]) => ({ file, paths: [...paths] }));
   const routeImports = uniqueRoutes
-    .map(({ file }, index) => `import route${index}Router from './routes/${file}.js';`)
+    .map(({ file }, index) => `import route${index}Router from './routes/${file}';`)
     .join('\n');
   const routeMounts = uniqueRoutes
     .flatMap(({ paths }, index) =>
@@ -2831,7 +3357,7 @@ function generateBackendIndex(bp: AppBlueprint): string {
   return `import express from 'express';
 import cors from 'cors';
 import dotenv from 'dotenv';
-import healthRouter from './routes/health.js';
+import healthRouter from './routes/health';
 ${routeImports}
 
 dotenv.config();
@@ -2938,12 +3464,24 @@ import { Pool } from 'pg';
 
 dotenv.config();
 
-const connectionString = process.env.DATABASE_URL;
-if (!connectionString) {
-  throw new Error('DATABASE_URL must be configured before starting the backend');
+let pgPool: Pool | null = null;
+
+function getPool(): Pool {
+  if (!pgPool) {
+    const connectionString = process.env.DATABASE_URL;
+    if (!connectionString) {
+      throw new Error('DATABASE_URL is not configured — set it in backend/.env');
+    }
+    pgPool = new Pool({ connectionString });
+  }
+  return pgPool;
 }
 
-export const pool = new Pool({ connectionString });
+// Lazy proxy: the server boots (health checks work) even before DATABASE_URL
+// is configured; DB-backed routes fail with a clear 500 until it is set.
+export const pool = {
+  query: (text: string, values?: any[]) => getPool().query(text, values),
+};
 `;
 }
 
@@ -2964,17 +3502,21 @@ export interface AuthenticatedRequest extends Request {
  * intentionally left to the application owner.
  */
 export function authMiddleware(req: AuthenticatedRequest, res: Response, next: NextFunction) {
+  // Dev bypass: when no JWT_SECRET is configured the API cannot verify real
+  // tokens anyway, so identify the caller as a local dev user. Once
+  // JWT_SECRET is set (production), real Bearer JWTs are required.
+  if (!process.env.JWT_SECRET || process.env.AUTH_DEV_BYPASS === 'true') {
+    req.user = { id: process.env.DEV_USER_ID || 'dev-user' };
+    return next();
+  }
+
   const authHeader = req.headers.authorization;
 
   if (!authHeader || !authHeader.startsWith('Bearer ')) {
     return res.status(401).json({ error: 'Unauthorized — missing or invalid token' });
   }
 
-  const secret = process.env.JWT_SECRET;
-  if (!secret) {
-    return res.status(503).json({ error: 'Authentication is not configured' });
-  }
-
+  const secret = process.env.JWT_SECRET as string;
   try {
     const token = authHeader.slice('Bearer '.length).trim();
     const claims: string | JwtPayload = jwt.verify(token, secret, {
@@ -2999,7 +3541,7 @@ export function authMiddleware(req: AuthenticatedRequest, res: Response, next: N
 // --- Endpoint Route ---
 function generateEndpointRoute(ep: EndpointSpec, bp: AppBlueprint): string {
   const entity = bp.entities.find((e) => e.name === ep.entity);
-  const authImport = ep.auth ? `import { authMiddleware } from '../middleware/auth.js';\n` : '';
+  const authImport = ep.auth ? `import { authMiddleware } from '../middleware/auth';\n` : '';
   const authArgument = ep.auth ? 'authMiddleware, ' : '';
 
   return `import express from 'express';
@@ -3039,7 +3581,7 @@ function generateEntityCrudRoute(entity: EntitySpec): string {
   const columns = fields.map((field) => quoteSqlIdentifier(field.name));
   const insertSql =
     fields.length > 0
-      ? `INSERT INTO ${table} ("owner_id", ${columns.join(', ')}) VALUES (${fields.map((_, index) => `$${index + 2}`).join(', ')}) RETURNING *`
+      ? `INSERT INTO ${table} ("owner_id", ${columns.join(', ')}) VALUES ($1${fields.map((_, index) => `, $${index + 2}`).join('')}) RETURNING *`
       : `INSERT INTO ${table} ("owner_id") VALUES ($1) RETURNING *`;
   const updateSql = fields
     .map((field, index) => `${quoteSqlIdentifier(field.name)} = $${index + 1}`)
@@ -3054,8 +3596,8 @@ function generateEntityCrudRoute(entity: EntitySpec): string {
   return `import express from 'express';
 import type { Request, Response, NextFunction } from 'express';
 import { z } from 'zod';
-import { pool } from '../db.js';
-import { authMiddleware, type AuthenticatedRequest } from '../middleware/auth.js';
+import { pool } from '../db';
+import { authMiddleware, type AuthenticatedRequest } from '../middleware/auth';
 
 const router = express.Router();
 const createSchema = z.object({
@@ -3772,7 +4314,7 @@ class NotificationManagerImpl {
 
   add(title: string, message: string, level: NotificationLevel = 'info'): Notification {
     const notification: Notification = {
-      id: \`notif-\${Date.now()}-\${randomUUID().replace(/-/g,'')}\`,
+      id: \`notif-\${Date.now()}-\${crypto.randomUUID().replace(/-/g,'')}\`,
       title,
       message,
       level,
@@ -4108,4 +4650,2542 @@ function generatePlaceholderHero(description: string): string {
     ${description.substring(0, 50)}...
   </text>
 </svg>`;
+}
+
+// ============================================================================
+// NEW CAPABILITIES GENERATORS (Fase 1)
+// ============================================================================
+
+function generateWalletButton(): string {
+  return `'use client';
+import { ConnectButton } from '@rainbow-me/rainbowkit';
+
+export default function WalletButton() {
+  return (
+    <div className="flex items-center gap-4">
+      <ConnectButton />
+    </div>
+  );
+}`;
+}
+
+function generateWalletConfig(): string {
+  return `import { getDefaultConfig } from '@rainbow-me/rainbowkit';
+import { mainnet, polygon, optimism, arbitrum } from 'wagmi/chains';
+
+export const config = getDefaultConfig({
+  appName: process.env.NEXT_PUBLIC_APP_NAME || 'App',
+  projectId: process.env.NEXT_PUBLIC_WALLET_PROJECT_ID || 'YOUR_PROJECT_ID',
+  chains: [mainnet, polygon, optimism, arbitrum],
+  ssr: true,
+});`;
+}
+
+function generateWalletBalanceRoute(): string {
+  return `import { NextRequest, NextResponse } from 'next/server';
+import { createPublicClient, http } from 'viem';
+import { mainnet } from 'viem/chains';
+
+export async function GET(req: NextRequest) {
+  const { searchParams } = new URL(req.url);
+  const address = searchParams.get('address');
+
+  if (!address) {
+    return NextResponse.json({ error: 'address required' }, { status: 400 });
+  }
+
+  try {
+    const client = createPublicClient({
+      chain: mainnet,
+      transport: http(),
+    });
+
+    const balance = await client.getBalance({ address: address as \`0x\${string}\` });
+
+    return NextResponse.json({
+      address,
+      balance: balance.toString(),
+      balanceEth: (Number(balance) / 1e18).toFixed(4),
+    });
+  } catch (error) {
+    return NextResponse.json(
+      { error: error instanceof Error ? error.message : 'unknown error' },
+      { status: 500 }
+    );
+  }
+}`;
+}
+
+function generateUseWalletHook(): string {
+  return `'use client';
+import { useAccount, useBalance, useDisconnect } from 'wagmi';
+
+export function useWallet() {
+  const { address, isConnected, chain } = useAccount();
+  const { data: balance } = useBalance({ address });
+  const { disconnect } = useDisconnect();
+
+  return {
+    address,
+    isConnected,
+    chain,
+    balance: balance?.formatted,
+    disconnect,
+  };
+}`;
+}
+
+function generateLandingPage(bp: {
+  name: string;
+  description: string;
+  capabilities?: Capability[];
+  pages?: PageSpec[];
+}): string {
+  const hasAuth = bp.pages?.some((p) => p.route === '/register' || p.route === '/auth');
+  const ctaHref = hasAuth
+    ? bp.pages?.some((p) => p.route === '/register')
+      ? '/register'
+      : '/auth'
+    : bp.pages?.some((p) => p.route === '/dashboard')
+      ? '/dashboard'
+      : '#contact';
+
+  return `import Hero from '@/components/landing/Hero';
+import Features from '@/components/landing/Features';
+import ContactForm from '@/components/landing/ContactForm';
+
+export default function HomePage() {
+  return (
+    <main className="min-h-screen bg-white">
+      <Hero
+        name=${JSON.stringify(bp.name)}
+        description=${JSON.stringify(bp.description)}
+        ctaHref=${JSON.stringify(ctaHref)}
+      />
+      <Features />
+      <ContactForm />
+    </main>
+  );
+}`;
+}
+
+function generateLandingHero(bp: { name: string; description: string }): string {
+  const safeName = bp.name.replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const safeDesc = bp.description.replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  return `'use client';
+
+import { useEffect, useState } from 'react';
+
+const FALLBACK_HERO_SVG =
+  'data:image/svg+xml;utf8,' +
+  encodeURIComponent(\`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 600" width="1200" height="600">
+    <defs>
+      <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#1e3a8a"/>
+        <stop offset="50%" stop-color="#2563eb"/>
+        <stop offset="100%" stop-color="#7c3aed"/>
+      </linearGradient>
+    </defs>
+    <rect width="1200" height="600" fill="url(#bg)"/>
+    <circle cx="960" cy="140" r="180" fill="rgba(255,255,255,0.08)"/>
+    <circle cx="220" cy="480" r="220" fill="rgba(255,255,255,0.06)"/>
+    <text x="600" y="290" font-family="system-ui,sans-serif" font-size="48" font-weight="700" fill="white" text-anchor="middle">${safeName}</text>
+    <text x="600" y="345" font-family="system-ui,sans-serif" font-size="22" fill="rgba(255,255,255,0.85)" text-anchor="middle">${safeDesc.slice(0, 80)}</text>
+  </svg>\`);
+
+export default function Hero({
+  name,
+  description,
+  ctaHref = '/register',
+}: {
+  name: string;
+  description: string;
+  ctaHref?: string;
+}) {
+  const [heroSrc, setHeroSrc] = useState<string>(FALLBACK_HERO_SVG);
+
+  useEffect(() => {
+    let active = true;
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 3500);
+
+    fetch('http://localhost:8083/api/v1/media/generate-image', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ prompt: \`hero image for \${name}: \${description}\` }),
+      signal: controller.signal,
+    })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((json) => {
+        if (!active || !json) return;
+        const b64 = json.data_base64 || json.image_base64 || json.base64;
+        if (typeof b64 === 'string' && b64.length > 0) {
+          setHeroSrc(b64.startsWith('data:') ? b64 : \`data:image/png;base64,\${b64}\`);
+        }
+      })
+      .catch(() => {
+        // Fallback SVG already rendered — no external assets needed
+      })
+      .finally(() => clearTimeout(timer));
+
+    return () => {
+      active = false;
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [name, description]);
+
+  return (
+    <section className="relative overflow-hidden bg-gradient-to-br from-slate-950 via-blue-950 to-indigo-950 text-white py-20 lg:py-28">
+      <div className="container mx-auto px-4 grid lg:grid-cols-2 gap-12 items-center">
+        <div>
+          <h1 className="text-4xl sm:text-5xl lg:text-6xl font-bold tracking-tight mb-6">
+            {name}
+          </h1>
+          <p className="text-lg sm:text-xl text-blue-100/90 max-w-xl mb-8">
+            {description}
+          </p>
+          <div className="flex flex-wrap gap-4">
+            <a
+              href={ctaHref}
+              className="bg-blue-500 hover:bg-blue-400 text-white font-semibold px-7 py-3.5 rounded-xl transition-colors shadow-lg shadow-blue-500/25"
+            >
+              Empezar gratis
+            </a>
+            <a
+              href="#features"
+              className="bg-white/10 hover:bg-white/20 text-white font-medium px-7 py-3.5 rounded-xl transition-colors border border-white/15"
+            >
+              Ver funciones
+            </a>
+          </div>
+        </div>
+        <div className="relative">
+          <img
+            src={heroSrc}
+            alt={name}
+            className="w-full h-auto rounded-2xl shadow-2xl border border-white/10 object-cover"
+          />
+        </div>
+      </div>
+    </section>
+  );
+}`;
+}
+
+function generateLandingFeatures(bp?: { capabilities?: Capability[] }): string {
+  const capIds = new Set((bp?.capabilities || []).map((c) => c.id));
+  const items: { title: string; description: string; icon: string }[] = [
+    {
+      title: 'Rápida y estática',
+      description: 'Lista para desplegar sin depender de recursos externos ni CDNs de imágenes.',
+      icon: '⚡',
+    },
+    {
+      title: 'Segura por defecto',
+      description: 'Validación con Zod y persistencia local para arrancar sin fricción.',
+      icon: '🔒',
+    },
+  ];
+
+  if (capIds.has('crud_api')) {
+    items.push({
+      title: 'CRUD completo para tus datos',
+      description: 'Endpoints tipados, hooks reactivos y caché local automática.',
+      icon: '🗂️',
+    });
+  }
+  if (capIds.has('mercadopago_integration')) {
+    items.push({
+      title: 'Pagos seguros en Uruguay',
+      description: 'Integración con Mercado Pago para cobros y suscripciones en UYU.',
+      icon: '💳',
+    });
+  }
+  if (capIds.has('data_visualization')) {
+    items.push({
+      title: 'Gráficos en tiempo real',
+      description: 'Visualizaciones interactivas para seguir métricas clave al instante.',
+      icon: '📊',
+    });
+  }
+  if (items.length < 3) {
+    items.push({
+      title: 'Escalable',
+      description: 'Arquitectura modular Next.js + Express preparada para crecer.',
+      icon: '🚀',
+    });
+  }
+
+  return `export default function Features() {
+  const features = ${JSON.stringify(items, null, 2)};
+
+  return (
+    <section id="features" className="py-20 bg-white">
+      <div className="container mx-auto px-4">
+        <h2 className="text-3xl font-bold text-center text-gray-900 mb-12">Características principales</h2>
+        <div className="grid md:grid-cols-3 gap-8">
+          {features.map((feature, i) => (
+            <div key={i} className="p-6 border border-gray-200 rounded-xl hover:shadow-md transition-shadow">
+              <div className="text-3xl mb-3" aria-hidden="true">{feature.icon}</div>
+              <h3 className="text-xl font-semibold text-gray-900 mb-2">{feature.title}</h3>
+              <p className="text-gray-600">{feature.description}</p>
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}`;
+}
+
+function generateContactForm(): string {
+  return `'use client';
+import { useState } from 'react';
+
+export default function ContactForm() {
+  const [status, setStatus] = useState<'idle' | 'sending' | 'sent' | 'error'>('idle');
+
+  async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    setStatus('sending');
+    const form = e.currentTarget;
+    const data = new FormData(form);
+
+    try {
+      const res = await fetch('/api/contact', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: data.get('name'),
+          email: data.get('email'),
+          message: data.get('message'),
+        }),
+      });
+
+      if (res.ok) {
+        setStatus('sent');
+        form.reset();
+      } else {
+        setStatus('error');
+      }
+    } catch {
+      setStatus('error');
+    }
+  }
+
+  return (
+    <section id="contact" className="py-20 bg-gray-50">
+      <div className="container mx-auto px-4 max-w-xl">
+        <h2 className="text-3xl font-bold text-center mb-8">Contact Us</h2>
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <input
+            name="name"
+            type="text"
+            placeholder="Name"
+            required
+            className="w-full px-4 py-2 border rounded-lg"
+          />
+          <input
+            name="email"
+            type="email"
+            placeholder="Email"
+            required
+            className="w-full px-4 py-2 border rounded-lg"
+          />
+          <textarea
+            name="message"
+            placeholder="Message"
+            rows={4}
+            required
+            className="w-full px-4 py-2 border rounded-lg"
+          />
+          <button
+            type="submit"
+            disabled={status === 'sending'}
+            className="w-full bg-blue-600 text-white px-6 py-3 rounded-lg hover:bg-blue-700 disabled:opacity-50"
+          >
+            {status === 'sending' ? 'Sending...' : 'Send Message'}
+          </button>
+          {status === 'sent' && <p className="text-green-600">Message sent!</p>}
+          {status === 'error' && <p className="text-red-600">Error sending message</p>}
+        </form>
+      </div>
+    </section>
+  );
+}`;
+}
+
+function generateContactRoute(): string {
+  return `import { NextRequest, NextResponse } from 'next/server';
+import { z } from 'zod';
+
+const ContactSchema = z.object({
+  name: z.string().min(1).max(100),
+  email: z.string().email(),
+  message: z.string().min(10).max(2000),
+});
+
+export async function POST(req: NextRequest) {
+  try {
+    const body = await req.json();
+    const { name, email, message } = ContactSchema.parse(body);
+
+    // TODO: integrate with Resend or email service
+    console.log('[Contact]', { name, email, message });
+
+    // For now, just log — in production, send email via Resend:
+    // const resend = new Resend(process.env.RESEND_API_KEY);
+    // await resend.emails.send({ from, to, subject, html });
+
+    return NextResponse.json({ success: true });
+  } catch (error) {
+    return NextResponse.json(
+      { error: error instanceof Error ? error.message : 'invalid request' },
+      { status: 400 }
+    );
+  }
+}`;
+}
+
+function generateReservationCalendar(): string {
+  return `'use client';
+import { useState } from 'react';
+
+export default function Calendar({ onSelectDate }: { onSelectDate: (date: Date) => void }) {
+  const [selected, setSelected] = useState<Date | null>(null);
+
+  const days = Array.from({ length: 30 }, (_, i) => {
+    const d = new Date();
+    d.setDate(d.getDate() + i);
+    return d;
+  });
+
+  return (
+    <div className="grid grid-cols-7 gap-2">
+      {days.map((day, i) => (
+        <button
+          key={i}
+          onClick={() => {
+            setSelected(day);
+            onSelectDate(day);
+          }}
+          className={\`p-2 border rounded \${selected?.toDateString() === day.toDateString() ? 'bg-blue-500 text-white' : 'bg-white'}\`}
+        >
+          {day.getDate()}
+        </button>
+      ))}
+    </div>
+  );
+}`;
+}
+
+function generateSlotPicker(): string {
+  return `'use client';
+
+export default function SlotPicker({
+  date,
+  onSelectSlot,
+}: {
+  date: Date;
+  onSelectSlot: (time: string) => void;
+}) {
+  const slots = ['09:00', '10:00', '11:00', '14:00', '15:00', '16:00', '17:00'];
+
+  return (
+    <div className="space-y-2">
+      <h3 className="font-semibold">Available Slots for {date.toLocaleDateString()}</h3>
+      <div className="grid grid-cols-3 gap-2">
+        {slots.map((slot) => (
+          <button
+            key={slot}
+            onClick={() => onSelectSlot(slot)}
+            className="px-4 py-2 border rounded hover:bg-blue-50"
+          >
+            {slot}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}`;
+}
+
+function generatePublicReservationRoute(): string {
+  return `import { NextRequest, NextResponse } from 'next/server';
+import { z } from 'zod';
+
+const ReservationSchema = z.object({
+  name: z.string().min(1).max(100),
+  phone: z.string().min(5).max(20),
+  date: z.string(),
+  time: z.string(),
+});
+
+export async function POST(req: NextRequest) {
+  try {
+    const body = await req.json();
+    const data = ReservationSchema.parse(body);
+
+    // TODO: save to database
+    console.log('[Reservation]', data);
+
+    return NextResponse.json({ success: true, id: Date.now().toString() });
+  } catch (error) {
+    return NextResponse.json(
+      { error: error instanceof Error ? error.message : 'invalid request' },
+      { status: 400 }
+    );
+  }
+}
+
+export async function GET() {
+  // TODO: fetch from database
+  return NextResponse.json({ reservations: [] });
+}`;
+}
+
+function generateAuthReservationRoute(): string {
+  return `import { NextRequest, NextResponse } from 'next/server';
+import { z } from 'zod';
+
+const ReservationSchema = z.object({
+  name: z.string().min(1).max(100),
+  phone: z.string().min(5).max(20),
+  date: z.string(),
+  time: z.string(),
+  status: z.enum(['pending', 'approved', 'rejected']).optional(),
+});
+
+export async function POST(req: NextRequest) {
+  // TODO: check auth
+  const userId = req.headers.get('x-user-id');
+  if (!userId) {
+    return NextResponse.json({ error: 'unauthorized' }, { status: 401 });
+  }
+
+  try {
+    const body = await req.json();
+    const data = ReservationSchema.parse(body);
+
+    // TODO: save to database with user_id
+    console.log('[Reservation]', { ...data, userId });
+
+    return NextResponse.json({ success: true, id: Date.now().toString() });
+  } catch (error) {
+    return NextResponse.json(
+      { error: error instanceof Error ? error.message : 'invalid request' },
+      { status: 400 }
+    );
+  }
+}
+
+export async function GET(req: NextRequest) {
+  const userId = req.headers.get('x-user-id');
+  if (!userId) {
+    return NextResponse.json({ error: 'unauthorized' }, { status: 401 });
+  }
+
+  // TODO: fetch from database filtered by userId
+  return NextResponse.json({ reservations: [] });
+}
+
+export async function PATCH(req: NextRequest) {
+  const userId = req.headers.get('x-user-id');
+  if (!userId) {
+    return NextResponse.json({ error: 'unauthorized' }, { status: 401 });
+  }
+
+  try {
+    const body = await req.json();
+    const { id, status } = body;
+
+    // TODO: update reservation status in database
+    console.log('[Reservation Update]', { id, status, userId });
+
+    return NextResponse.json({ success: true });
+  } catch (error) {
+    return NextResponse.json(
+      { error: error instanceof Error ? error.message : 'invalid request' },
+      { status: 400 }
+    );
+  }
+}`;
+}
+
+function generateReservationDashboard(): string {
+  return `'use client';
+import { useEffect, useState } from 'react';
+
+interface Reservation {
+  id: string;
+  name: string;
+  phone: string;
+  date: string;
+  time: string;
+  status: 'pending' | 'approved' | 'rejected';
+}
+
+export default function ReservationDashboard() {
+  const [reservations, setReservations] = useState<Reservation[]>([]);
+
+  useEffect(() => {
+    fetch('/api/reservations')
+      .then((r) => r.json())
+      .then((data) => setReservations(data.reservations || []));
+  }, []);
+
+  async function updateStatus(id: string, status: 'approved' | 'rejected') {
+    await fetch('/api/reservations', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id, status }),
+    });
+    setReservations((prev) => prev.map((r) => (r.id === id ? { ...r, status } : r)));
+  }
+
+  return (
+    <div className="p-8">
+      <h1 className="text-2xl font-bold mb-6">Reservations Dashboard</h1>
+      <div className="space-y-4">
+        {reservations.map((r) => (
+          <div key={r.id} className="border p-4 rounded-lg flex justify-between items-center">
+            <div>
+              <p className="font-semibold">{r.name}</p>
+              <p className="text-sm text-gray-600">
+                {r.date} at {r.time} • {r.phone}
+              </p>
+              <span
+                className={\`text-xs px-2 py-1 rounded \${
+                  r.status === 'approved'
+                    ? 'bg-green-100 text-green-800'
+                    : r.status === 'rejected'
+                    ? 'bg-red-100 text-red-800'
+                    : 'bg-yellow-100 text-yellow-800'
+                }\`}
+              >
+                {r.status}
+              </span>
+            </div>
+            {r.status === 'pending' && (
+              <div className="flex gap-2">
+                <button
+                  onClick={() => updateStatus(r.id, 'approved')}
+                  className="bg-green-600 text-white px-4 py-2 rounded hover:bg-green-700"
+                >
+                  Approve
+                </button>
+                <button
+                  onClick={() => updateStatus(r.id, 'rejected')}
+                  className="bg-red-600 text-white px-4 py-2 rounded hover:bg-red-700"
+                >
+                  Reject
+                </button>
+              </div>
+            )}
+          </div>
+        ))}
+        {reservations.length === 0 && <p className="text-gray-500">No reservations yet</p>}
+      </div>
+    </div>
+  );
+}`;
+}
+
+function generateUseReservationsHook(): string {
+  return `'use client';
+import { useEffect, useState } from 'react';
+
+interface Reservation {
+  id: string;
+  name: string;
+  phone: string;
+  date: string;
+  time: string;
+  status?: 'pending' | 'approved' | 'rejected';
+}
+
+export function useReservations() {
+  const [reservations, setReservations] = useState<Reservation[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    fetch('/api/reservations')
+      .then((r) => r.json())
+      .then((data) => {
+        setReservations(data.reservations || []);
+        setLoading(false);
+      })
+      .catch(() => setLoading(false));
+  }, []);
+
+  async function createReservation(data: Omit<Reservation, 'id' | 'status'>) {
+    const res = await fetch('/api/reservations', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data),
+    });
+    if (res.ok) {
+      const newReservation = await res.json();
+      setReservations((prev) => [...prev, newReservation]);
+    }
+  }
+
+  return { reservations, loading, createReservation };
+}`;
+}
+
+// ============================================================================
+// OLEADA 1: REVENUE ENABLERS (Mercado Pago, Subscriptions, Billing, SEO, Email)
+// ============================================================================
+
+// ---------------------------------------------------------------------------
+// 1. MERCADOPAGO_INTEGRATION
+// ---------------------------------------------------------------------------
+
+function generateMercadoPagoClient(): string {
+  return `import axios from 'axios';
+
+const MP_BASE_URL = 'https://api.mercadopago.com';
+const ACCESS_TOKEN = process.env.MERCADOPAGO_ACCESS_TOKEN || '';
+
+export interface PaymentPreference {
+  items: Array<{
+    title: string;
+    quantity: number;
+    currency_id: string;
+    unit_price: number;
+  }>;
+  back_urls?: {
+    success: string;
+    failure: string;
+    pending: string;
+  };
+  auto_return?: 'approved' | 'all';
+  external_reference?: string;
+}
+
+export async function createPreference(data: PaymentPreference) {
+  const res = await axios.post(
+    \`\${MP_BASE_URL}/checkout/preferences\`,
+    data,
+    {
+      headers: {
+        Authorization: \`Bearer \${ACCESS_TOKEN}\`,
+        'Content-Type': 'application/json',
+      },
+    }
+  );
+  return res.data;
+}
+
+export async function getPayment(paymentId: string) {
+  const res = await axios.get(\`\${MP_BASE_URL}/v1/payments/\${paymentId}\`, {
+    headers: { Authorization: \`Bearer \${ACCESS_TOKEN}\` },
+  });
+  return res.data;
+}
+
+export async function createSubscriptionPlan(data: {
+  reason: string;
+  auto_recurring: {
+    frequency: number;
+    frequency_type: 'months' | 'days';
+    transaction_amount: number;
+    currency_id: string;
+  };
+  back_url: string;
+}) {
+  const res = await axios.post(
+    \`\${MP_BASE_URL}/preapproval_plan\`,
+    data,
+    {
+      headers: {
+        Authorization: \`Bearer \${ACCESS_TOKEN}\`,
+        'Content-Type': 'application/json',
+      },
+    }
+  );
+  return res.data;
+}
+
+export async function getSubscription(preapprovalId: string) {
+  const res = await axios.get(\`\${MP_BASE_URL}/preapproval/\${preapprovalId}\`, {
+    headers: { Authorization: \`Bearer \${ACCESS_TOKEN}\` },
+  });
+  return res.data;
+}
+
+export async function cancelSubscription(preapprovalId: string) {
+  const res = await axios.put(
+    \`\${MP_BASE_URL}/preapproval/\${preapprovalId}\`,
+    { status: 'cancelled' },
+    {
+      headers: {
+        Authorization: \`Bearer \${ACCESS_TOKEN}\`,
+        'Content-Type': 'application/json',
+      },
+    }
+  );
+  return res.data;
+}
+`;
+}
+
+function generateMercadoPagoCheckoutRoute(): string {
+  return `import { NextRequest, NextResponse } from 'next/server';
+import { createPreference } from '@/lib/payments/mercadopago-client';
+import { z } from 'zod';
+
+const CheckoutSchema = z.object({
+  amount: z.number().positive(),
+  title: z.string().min(1).max(200),
+  quantity: z.number().int().positive().default(1),
+  external_reference: z.string().optional(),
+});
+
+export async function POST(req: NextRequest) {
+  try {
+    const body = await req.json();
+    const { amount, title, quantity, external_reference } = CheckoutSchema.parse(body);
+
+    const preference = await createPreference({
+      items: [
+        {
+          title,
+          quantity,
+          currency_id: 'UYU', // Change based on region
+          unit_price: amount,
+        },
+      ],
+      back_urls: {
+        success: \`\${process.env.NEXT_PUBLIC_APP_URL}/payment/success\`,
+        failure: \`\${process.env.NEXT_PUBLIC_APP_URL}/payment/failure\`,
+        pending: \`\${process.env.NEXT_PUBLIC_APP_URL}/payment/pending\`,
+      },
+      auto_return: 'approved',
+      external_reference,
+    });
+
+    return NextResponse.json({
+      init_point: preference.init_point,
+      preference_id: preference.id,
+    });
+  } catch (error) {
+    return NextResponse.json(
+      { error: error instanceof Error ? error.message : 'checkout failed' },
+      { status: 400 }
+    );
+  }
+}
+`;
+}
+
+function generateMercadoPagoWebhookRoute(): string {
+  return `import { NextRequest, NextResponse } from 'next/server';
+import { getPayment, getSubscription } from '@/lib/payments/mercadopago-client';
+import crypto from 'crypto';
+
+function verifySignature(req: NextRequest): boolean {
+  const signature = req.headers.get('x-signature');
+  const requestId = req.headers.get('x-request-id');
+  const secret = process.env.MERCADOPAGO_WEBHOOK_SECRET;
+
+  if (!signature || !requestId || !secret) return false;
+
+  // Parse ts= and v1= from signature
+  const tsMatch = signature.match(/ts=(\\d+)/);
+  const v1Match = signature.match(/v1=([a-f0-9]+)/);
+
+  if (!tsMatch || !v1Match) return false;
+
+  const ts = tsMatch[1];
+  const receivedHash = v1Match[1];
+
+  // Compute expected hash
+  const dataId = req.nextUrl.searchParams.get('data.id') || req.nextUrl.searchParams.get('id') || '';
+  const manifest = \`id:\${dataId};request-id:\${requestId};ts:\${ts};\`;
+  const expectedHash = crypto
+    .createHmac('sha256', secret)
+    .update(manifest)
+    .digest('hex');
+
+  return receivedHash === expectedHash;
+}
+
+export async function POST(req: NextRequest) {
+  // Verify signature (production only)
+  if (process.env.NODE_ENV === 'production' && !verifySignature(req)) {
+    return NextResponse.json({ error: 'invalid signature' }, { status: 401 });
+  }
+
+  try {
+    const body = await req.json();
+    const { type, data } = body;
+
+    if (type === 'payment') {
+      const payment = await getPayment(data.id);
+      console.log('[Webhook] Payment:', payment.status, payment.id);
+
+      // TODO: Update order status in DB
+      // if (payment.status === 'approved') { ... }
+    } else if (type === 'subscription_preapproval') {
+      const subscription = await getSubscription(data.id);
+      console.log('[Webhook] Subscription:', subscription.status, subscription.id);
+
+      // TODO: Update subscription status in DB
+    }
+
+    return NextResponse.json({ received: true });
+  } catch (error) {
+    console.error('[Webhook] Error:', error);
+    return NextResponse.json({ error: 'webhook processing failed' }, { status: 500 });
+  }
+}
+`;
+}
+
+function generateMercadoPagoSubscriptionRoute(): string {
+  return `import { NextRequest, NextResponse } from 'next/server';
+import { createSubscriptionPlan } from '@/lib/payments/mercadopago-client';
+import { z } from 'zod';
+
+const SubscriptionSchema = z.object({
+  plan_name: z.string().min(1).max(200),
+  amount: z.number().positive(),
+  frequency: z.number().int().positive().default(1),
+  frequency_type: z.enum(['months', 'days']).default('months'),
+});
+
+export async function POST(req: NextRequest) {
+  try {
+    const body = await req.json();
+    const { plan_name, amount, frequency, frequency_type } = SubscriptionSchema.parse(body);
+
+    const plan = await createSubscriptionPlan({
+      reason: plan_name,
+      auto_recurring: {
+        frequency,
+        frequency_type,
+        transaction_amount: amount,
+        currency_id: 'UYU',
+      },
+      back_url: \`\${process.env.NEXT_PUBLIC_APP_URL}/subscription/success\`,
+    });
+
+    return NextResponse.json({
+      plan_id: plan.id,
+      init_point: plan.init_point,
+    });
+  } catch (error) {
+    return NextResponse.json(
+      { error: error instanceof Error ? error.message : 'subscription creation failed' },
+      { status: 400 }
+    );
+  }
+}
+`;
+}
+
+function generateCheckoutButton(): string {
+  return `'use client';
+import { useState } from 'react';
+
+export default function CheckoutButton({ amount, title }: { amount: number; title: string }) {
+  const [loading, setLoading] = useState(false);
+
+  async function handleCheckout() {
+    setLoading(true);
+    try {
+      const res = await fetch('/api/payments/checkout', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ amount, title }),
+      });
+
+      const data = await res.json();
+      if (data.init_point) {
+        window.location.href = data.init_point;
+      }
+    } catch (error) {
+      console.error('Checkout failed:', error);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  return (
+    <button
+      onClick={handleCheckout}
+      disabled={loading}
+      className="bg-blue-600 text-white px-6 py-3 rounded-lg hover:bg-blue-700 disabled:opacity-50"
+    >
+      {loading ? 'Processing...' : \`Pay $\${amount}\`}
+    </button>
+  );
+}
+`;
+}
+
+function generateSubscriptionPlans(): string {
+  return `'use client';
+import CheckoutButton from './CheckoutButton';
+
+const PLANS = [
+  { id: 'basic', name: 'Basic', price: 990, features: ['5 users', 'Basic support'] },
+  { id: 'pro', name: 'Pro', price: 2490, features: ['20 users', 'Priority support', 'Advanced analytics'] },
+  { id: 'enterprise', name: 'Enterprise', price: 9900, features: ['Unlimited users', '24/7 support', 'Custom integrations'] },
+];
+
+export default function SubscriptionPlans() {
+  return (
+    <div className="grid md:grid-cols-3 gap-6">
+      {PLANS.map((p) => (
+        <div key={p.id} className="border rounded-lg p-6">
+          <h3 className="text-2xl font-bold mb-2">{p.name}</h3>
+          <p className="text-3xl font-bold mb-4">
+            \${p.price}
+            <span className="text-base font-normal text-gray-600">/mo</span>
+          </p>
+          <ul className="space-y-2 mb-6">
+            {p.features.map((feature, i) => (
+              <li key={i} className="flex items-center gap-2">
+                <span className="text-green-600">✓</span>
+                {feature}
+              </li>
+            ))}
+          </ul>
+          <CheckoutButton amount={p.price} title={\`\${p.name} Plan Subscription\`} />
+        </div>
+      ))}
+    </div>
+  );
+}
+`;
+}
+
+function generateUsePaymentsHook(): string {
+  return `'use client';
+import { useState, useEffect } from 'react';
+
+export function usePayments() {
+  const [payments, setPayments] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    // TODO: Fetch user payments from API
+    setLoading(false);
+  }, []);
+
+  async function createCheckout(amount: number, title: string) {
+    const res = await fetch('/api/payments/checkout', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ amount, title }),
+    });
+    return res.json();
+  }
+
+  return { payments, loading, createCheckout };
+}
+`;
+}
+
+// ---------------------------------------------------------------------------
+// 2. SUBSCRIPTION_MANAGEMENT
+// ---------------------------------------------------------------------------
+
+function generateSubscriptionPlansConfig(): string {
+  return `export interface SubscriptionPlan {
+  id: string;
+  name: string;
+  price: number;
+  currency: string;
+  interval: 'month' | 'year';
+  features: string[];
+  limits: {
+    users?: number;
+    storage?: number;
+    api_calls?: number;
+  };
+}
+
+export const SUBSCRIPTION_PLANS: SubscriptionPlan[] = [
+  {
+    id: 'free',
+    name: 'Free',
+    price: 0,
+    currency: 'USD',
+    interval: 'month',
+    features: ['1 user', '100 MB storage', '1,000 API calls/mo'],
+    limits: { users: 1, storage: 100, api_calls: 1000 },
+  },
+  {
+    id: 'starter',
+    name: 'Starter',
+    price: 9.99,
+    currency: 'USD',
+    interval: 'month',
+    features: ['5 users', '10 GB storage', '100,000 API calls/mo'],
+    limits: { users: 5, storage: 10000, api_calls: 100000 },
+  },
+  {
+    id: 'pro',
+    name: 'Pro',
+    price: 29.99,
+    currency: 'USD',
+    interval: 'month',
+    features: ['20 users', '100 GB storage', 'Unlimited API calls'],
+    limits: { users: 20, storage: 100000 },
+  },
+  {
+    id: 'enterprise',
+    name: 'Enterprise',
+    price: 99.99,
+    currency: 'USD',
+    interval: 'month',
+    features: ['Unlimited users', 'Unlimited storage', 'Unlimited API calls', 'Priority support'],
+    limits: {},
+  },
+];
+
+export function getPlanById(planId: string): SubscriptionPlan | undefined {
+  return SUBSCRIPTION_PLANS.find((p) => p.id === planId);
+}
+
+export function comparePlans(currentPlanId: string, newPlanId: string): 'upgrade' | 'downgrade' | 'same' {
+  const currentIdx = SUBSCRIPTION_PLANS.findIndex((p) => p.id === currentPlanId);
+  const newIdx = SUBSCRIPTION_PLANS.findIndex((p) => p.id === newPlanId);
+
+  if (currentIdx === newIdx) return 'same';
+  return newIdx > currentIdx ? 'upgrade' : 'downgrade';
+}
+`;
+}
+
+function generateSubscriptionManageRoute(): string {
+  return `import { NextRequest, NextResponse } from 'next/server';
+import { z } from 'zod';
+
+const ManageSchema = z.object({
+  action: z.enum(['upgrade', 'downgrade', 'change']),
+  new_plan_id: z.string(),
+});
+
+export async function POST(req: NextRequest) {
+  // TODO: Check auth
+  const userId = req.headers.get('x-user-id');
+  if (!userId) {
+    return NextResponse.json({ error: 'unauthorized' }, { status: 401 });
+  }
+
+  try {
+    const body = await req.json();
+    const { action, new_plan_id } = ManageSchema.parse(body);
+
+    // TODO: Update subscription in DB
+    // Calculate prorating if needed
+    // Create payment for difference
+
+    return NextResponse.json({
+      success: true,
+      new_plan_id,
+      effective_date: new Date().toISOString(),
+    });
+  } catch (error) {
+    return NextResponse.json(
+      { error: error instanceof Error ? error.message : 'subscription update failed' },
+      { status: 400 }
+    );
+  }
+}
+
+export async function GET(req: NextRequest) {
+  const userId = req.headers.get('x-user-id');
+  if (!userId) {
+    return NextResponse.json({ error: 'unauthorized' }, { status: 401 });
+  }
+
+  // TODO: Fetch current subscription from DB
+  return NextResponse.json({
+    plan_id: 'starter',
+    status: 'active',
+    current_period_end: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(),
+  });
+}
+`;
+}
+
+function generateSubscriptionCancelRoute(): string {
+  return `import { NextRequest, NextResponse } from 'next/server';
+
+export async function POST(req: NextRequest) {
+  const userId = req.headers.get('x-user-id');
+  if (!userId) {
+    return NextResponse.json({ error: 'unauthorized' }, { status: 401 });
+  }
+
+  try {
+    // TODO: Cancel subscription in DB
+    // Cancel Mercado Pago subscription
+    // Set end date to current period end
+
+    return NextResponse.json({
+      success: true,
+      cancelled_at: new Date().toISOString(),
+      end_date: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(),
+    });
+  } catch (error) {
+    return NextResponse.json(
+      { error: error instanceof Error ? error.message : 'cancellation failed' },
+      { status: 500 }
+    );
+  }
+}
+`;
+}
+
+function generateSubscriptionPauseRoute(): string {
+  return `import { NextRequest, NextResponse } from 'next/server';
+import { z } from 'zod';
+
+const PauseSchema = z.object({
+  pause_until: z.string().optional(), // ISO date
+});
+
+export async function POST(req: NextRequest) {
+  const userId = req.headers.get('x-user-id');
+  if (!userId) {
+    return NextResponse.json({ error: 'unauthorized' }, { status: 401 });
+  }
+
+  try {
+    const body = await req.json();
+    const { pause_until } = PauseSchema.parse(body);
+
+    // TODO: Pause subscription in DB
+    // Set status to 'paused'
+    // Set resume date if provided
+
+    return NextResponse.json({
+      success: true,
+      paused_at: new Date().toISOString(),
+      resume_at: pause_until || null,
+    });
+  } catch (error) {
+    return NextResponse.json(
+      { error: error instanceof Error ? error.message : 'pause failed' },
+      { status: 500 }
+    );
+  }
+}
+`;
+}
+
+function generateSubscriptionsDashboard(): string {
+  return `'use client';
+import { useEffect, useState } from 'react';
+import { SUBSCRIPTION_PLANS } from '@/lib/subscriptions/plans';
+
+export default function SubscriptionsDashboard() {
+  const [subscription, setSubscription] = useState<any>(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    fetch('/api/subscriptions/manage')
+      .then((r) => r.json())
+      .then((data) => {
+        setSubscription(data);
+        setLoading(false);
+      });
+  }, []);
+
+  async function handleCancel() {
+    if (!confirm('Are you sure you want to cancel your subscription?')) return;
+
+    await fetch('/api/subscriptions/cancel', { method: 'POST' });
+    window.location.reload();
+  }
+
+  async function handlePause() {
+    await fetch('/api/subscriptions/pause', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({}),
+    });
+    window.location.reload();
+  }
+
+  if (loading) return <div>Loading...</div>;
+
+  const currentPlan = SUBSCRIPTION_PLANS.find((p) => p.id === subscription?.plan_id);
+
+  return (
+    <div className="p-8">
+      <h1 className="text-2xl font-bold mb-6">Subscription Management</h1>
+
+      <div className="border rounded-lg p-6 mb-6">
+        <h2 className="text-xl font-semibold mb-4">Current Plan: {currentPlan?.name}</h2>
+        <p className="text-gray-600 mb-2">Status: {subscription?.status}</p>
+        <p className="text-gray-600 mb-4">
+          Renews on: {new Date(subscription?.current_period_end).toLocaleDateString()}
+        </p>
+
+        <div className="flex gap-4">
+          <button
+            onClick={handlePause}
+            className="bg-yellow-600 text-white px-4 py-2 rounded hover:bg-yellow-700"
+          >
+            Pause Subscription
+          </button>
+          <button
+            onClick={handleCancel}
+            className="bg-red-600 text-white px-4 py-2 rounded hover:bg-red-700"
+          >
+            Cancel Subscription
+          </button>
+        </div>
+      </div>
+
+      <div>
+        <h3 className="text-lg font-semibold mb-4">Available Plans</h3>
+        <div className="grid md:grid-cols-4 gap-4">
+          {SUBSCRIPTION_PLANS.map((p) => (
+            <div key={p.id} className="border rounded-lg p-4">
+              <h4 className="font-bold">{p.name}</h4>
+              <p className="text-2xl font-bold my-2">
+                \${p.price}
+                <span className="text-sm font-normal">/mo</span>
+              </p>
+              <ul className="text-sm space-y-1 mb-4">
+                {p.features.map((f, i) => (
+                  <li key={i}>• {f}</li>
+                ))}
+              </ul>
+              {p.id !== subscription?.plan_id && (
+                <button className="w-full bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700">
+                  Switch to {p.name}
+                </button>
+              )}
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+`;
+}
+
+function generatePlanCard(): string {
+  return `import { SubscriptionPlan } from '@/lib/subscriptions/plans';
+
+export default function PlanCard({ plan, current }: { plan: SubscriptionPlan; current?: boolean }) {
+  return (
+    <div className={\`border rounded-lg p-6 \${current ? 'border-blue-600 ring-2 ring-blue-600' : ''}\`}>
+      {current && <span className="bg-blue-600 text-white text-xs px-2 py-1 rounded">Current</span>}
+      <h3 className="text-xl font-bold mt-2">{\${plan}.name}</h3>
+      <p className="text-3xl font-bold my-4">
+        \${\${plan}.price}
+        <span className="text-base font-normal text-gray-600">/{\${plan}.interval}</span>
+      </p>
+      <ul className="space-y-2">
+        {\${plan}.features.map((feature, i) => (
+          <li key={i} className="flex items-center gap-2">
+            <span className="text-green-600">✓</span>
+            {feature}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+`;
+}
+
+function generateSubscriptionStatus(): string {
+  return `export default function SubscriptionStatus({ status }: { status: string }) {
+  const colors: Record<string, string> = {
+    active: 'bg-green-100 text-green-800',
+    paused: 'bg-yellow-100 text-yellow-800',
+    cancelled: 'bg-red-100 text-red-800',
+    expired: 'bg-gray-100 text-gray-800',
+  };
+
+  return (
+    <span className={\`px-3 py-1 rounded-full text-sm font-medium \${colors[status] || colors.expired}\`}>
+      {status.toUpperCase()}
+    </span>
+  );
+}
+`;
+}
+
+function generateUseSubscriptionHook(): string {
+  return `'use client';
+import { useState, useEffect } from 'react';
+
+export function useSubscription() {
+  const [subscription, setSubscription] = useState<any>(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    fetch('/api/subscriptions/manage')
+      .then((r) => r.json())
+      .then((data) => {
+        setSubscription(data);
+        setLoading(false);
+      });
+  }, []);
+
+  async function changePlan(newPlanId: string) {
+    const res = await fetch('/api/subscriptions/manage', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'change', new_plan_id: newPlanId }),
+    });
+    const data = await res.json();
+    setSubscription(data);
+  }
+
+  async function cancel() {
+    await fetch('/api/subscriptions/cancel', { method: 'POST' });
+    setSubscription((prev: any) => ({ ...prev, status: 'cancelled' }));
+  }
+
+  async function pause() {
+    await fetch('/api/subscriptions/pause', { method: 'POST' });
+    setSubscription((prev: any) => ({ ...prev, status: 'paused' }));
+  }
+
+  return { subscription, loading, changePlan, cancel, pause };
+}
+`;
+}
+
+// ---------------------------------------------------------------------------
+// 3. BILLING_SYSTEM
+// ---------------------------------------------------------------------------
+
+function generateInvoiceGenerator(): string {
+  return `import { jsPDF } from 'jspdf';
+import autoTable from 'jspdf-autotable';
+
+export interface InvoiceData {
+  invoice_number: string;
+  date: string;
+  due_date: string;
+  from: {
+    name: string;
+    address: string;
+    email: string;
+  };
+  to: {
+    name: string;
+    address: string;
+    email: string;
+  };
+  items: Array<{
+    description: string;
+    quantity: number;
+    unit_price: number;
+    total: number;
+  }>;
+  subtotal: number;
+  tax: number;
+  total: number;
+}
+
+export function generateInvoicePDF(data: InvoiceData): Buffer {
+  const doc = new jsPDF();
+
+  // Header
+  doc.setFontSize(20);
+  doc.text('INVOICE', 105, 20, { align: 'center' });
+
+  // Invoice details
+  doc.setFontSize(10);
+  doc.text(\`Invoice #\${data.invoice_number}\`, 20, 40);
+  doc.text(\`Date: \${data.date}\`, 20, 46);
+  doc.text(\`Due Date: \${data.due_date}\`, 20, 52);
+
+  // From/To
+  doc.text('From:', 20, 70);
+  doc.text(data.from.name, 20, 76);
+  doc.text(data.from.address, 20, 82);
+  doc.text(data.from.email, 20, 88);
+
+  doc.text('To:', 120, 70);
+  doc.text(data.to.name, 120, 76);
+  doc.text(data.to.address, 120, 82);
+  doc.text(data.to.email, 120, 88);
+
+  // Items table
+  autoTable(doc, {
+    startY: 100,
+    head: [['Description', 'Qty', 'Price', 'Total']],
+    body: data.items.map((item) => [
+      item.description,
+      item.quantity.toString(),
+      \`$\${item.unit_price.toFixed(2)}\`,
+      \`$\${item.total.toFixed(2)}\`,
+    ]),
+  });
+
+  // Totals
+  const finalY = (doc as any).lastAutoTable.finalY + 10;
+  doc.text(\`Subtotal: $\${data.subtotal.toFixed(2)}\`, 150, finalY);
+  doc.text(\`Tax: $\${data.tax.toFixed(2)}\`, 150, finalY + 6);
+  doc.setFontSize(12);
+  doc.text(\`Total: $\${data.total.toFixed(2)}\`, 150, finalY + 12);
+
+  return Buffer.from(doc.output('arraybuffer'));
+}
+`;
+}
+
+function generateCreditsSystem(): string {
+  return `export interface CreditTransaction {
+  user_id: string;
+  amount: number;
+  type: 'purchase' | 'usage' | 'refund' | 'bonus';
+  description: string;
+  timestamp: Date;
+}
+
+export async function getUserCredits(userId: string): Promise<number> {
+  // TODO: Query DB for user credits balance
+  return 0;
+}
+
+export async function addCredits(userId: string, amount: number, type: CreditTransaction['type'], description: string): Promise<number> {
+  // TODO: Insert credit transaction in DB
+  // Return new balance
+  return amount;
+}
+
+export async function deductCredits(userId: string, amount: number, description: string): Promise<boolean> {
+  const balance = await getUserCredits(userId);
+  if (balance < amount) {
+    throw new Error('Insufficient credits');
+  }
+
+  // TODO: Insert negative credit transaction in DB
+  return true;
+}
+
+export async function getCreditHistory(userId: string, limit: number = 50): Promise<CreditTransaction[]> {
+  // TODO: Query DB for credit history
+  return [];
+}
+
+export function calculateCreditCost(resourceType: string, quantity: number): number {
+  const RATES: Record<string, number> = {
+    api_call: 0.01,
+    storage_gb: 0.10,
+    compute_hour: 1.00,
+    generation: 1.00,
+  };
+
+  return (RATES[resourceType] || 0) * quantity;
+}
+`;
+}
+
+function generateProratingLogic(): string {
+  return `export interface ProratingCalculation {
+  old_plan_price: number;
+  new_plan_price: number;
+  days_used: number;
+  days_in_period: number;
+  credit: number;
+  charge: number;
+  net_amount: number;
+}
+
+export function calculateProrating(
+  oldPlanPrice: number,
+  newPlanPrice: number,
+  periodStartDate: Date,
+  periodEndDate: Date,
+  changeDate: Date
+): ProratingCalculation {
+  const daysInPeriod = Math.ceil((periodEndDate.getTime() - periodStartDate.getTime()) / (1000 * 60 * 60 * 24));
+  const daysUsed = Math.ceil((changeDate.getTime() - periodStartDate.getTime()) / (1000 * 60 * 60 * 24));
+  const daysRemaining = daysInPeriod - daysUsed;
+
+  // Credit for unused portion of old plan
+  const credit = (oldPlanPrice / daysInPeriod) * daysRemaining;
+
+  // Charge for new plan (prorated for remaining days)
+  const charge = (newPlanPrice / daysInPeriod) * daysRemaining;
+
+  const netAmount = charge - credit;
+
+  return {
+    old_plan_price: oldPlanPrice,
+    new_plan_price: newPlanPrice,
+    days_used: daysUsed,
+    days_in_period: daysInPeriod,
+    credit: Math.round(credit * 100) / 100,
+    charge: Math.round(charge * 100) / 100,
+    net_amount: Math.round(netAmount * 100) / 100,
+  };
+}
+
+export function formatProratingExplanation(calc: ProratingCalculation): string {
+  const lines = [
+    \`Old plan: $\${calc.old_plan_price.toFixed(2)}/month\`,
+    \`New plan: $\${calc.new_plan_price.toFixed(2)}/month\`,
+    \`Days used: \${calc.days_used}/\${calc.days_in_period}\`,
+    \`Credit for unused time: $\${calc.credit.toFixed(2)}\`,
+    \`Charge for new plan (prorated): $\${calc.charge.toFixed(2)}\`,
+    \`---\`,
+    \`Net amount: $\${Math.abs(calc.net_amount).toFixed(2)} \${calc.net_amount >= 0 ? 'to charge' : 'credit'}\`,
+  ];
+  return lines.join('\\n');
+}
+`;
+}
+
+function generateInvoicesRoute(): string {
+  return `import { NextRequest, NextResponse } from 'next/server';
+import { generateInvoicePDF } from '@/lib/billing/invoice-generator';
+
+export async function GET(req: NextRequest) {
+  const userId = req.headers.get('x-user-id');
+  if (!userId) {
+    return NextResponse.json({ error: 'unauthorized' }, { status: 401 });
+  }
+
+  // TODO: Fetch invoices from DB
+  return NextResponse.json({ invoices: [] });
+}
+
+export async function POST(req: NextRequest) {
+  const userId = req.headers.get('x-user-id');
+  if (!userId) {
+    return NextResponse.json({ error: 'unauthorized' }, { status: 401 });
+  }
+
+  try {
+    const invoiceData = await req.json();
+
+    // Generate PDF
+    const pdfBuffer = generateInvoicePDF(invoiceData);
+
+    // TODO: Save invoice to DB and storage
+
+    return new NextResponse(pdfBuffer, {
+      headers: {
+        'Content-Type': 'application/pdf',
+        'Content-Disposition': \`attachment; filename="invoice-\${invoiceData.invoice_number}.pdf"\`,
+      },
+    });
+  } catch (error) {
+    return NextResponse.json(
+      { error: error instanceof Error ? error.message : 'invoice generation failed' },
+      { status: 500 }
+    );
+  }
+}
+`;
+}
+
+function generateCreditsRoute(): string {
+  return `import { NextRequest, NextResponse } from 'next/server';
+import { getUserCredits, addCredits, deductCredits, getCreditHistory } from '@/lib/billing/credits';
+import { z } from 'zod';
+
+const AddCreditsSchema = z.object({
+  amount: z.number().positive(),
+  type: z.enum(['purchase', 'bonus', 'refund']),
+  description: z.string(),
+});
+
+const DeductCreditsSchema = z.object({
+  amount: z.number().positive(),
+  description: z.string(),
+});
+
+export async function GET(req: NextRequest) {
+  const userId = req.headers.get('x-user-id');
+  if (!userId) {
+    return NextResponse.json({ error: 'unauthorized' }, { status: 401 });
+  }
+
+  const { searchParams } = new URL(req.url);
+  const action = searchParams.get('action');
+
+  if (action === 'balance') {
+    const balance = await getUserCredits(userId);
+    return NextResponse.json({ balance });
+  }
+
+  if (action === 'history') {
+    const history = await getCreditHistory(userId, 50);
+    return NextResponse.json({ history });
+  }
+
+  return NextResponse.json({ error: 'invalid action' }, { status: 400 });
+}
+
+export async function POST(req: NextRequest) {
+  const userId = req.headers.get('x-user-id');
+  if (!userId) {
+    return NextResponse.json({ error: 'unauthorized' }, { status: 401 });
+  }
+
+  try {
+    const body = await req.json();
+    const { action } = body;
+
+    if (action === 'add') {
+      const { amount, type, description } = AddCreditsSchema.parse(body);
+      const newBalance = await addCredits(userId, amount, type, description);
+      return NextResponse.json({ success: true, balance: newBalance });
+    }
+
+    if (action === 'deduct') {
+      const { amount, description } = DeductCreditsSchema.parse(body);
+      await deductCredits(userId, amount, description);
+      const newBalance = await getUserCredits(userId);
+      return NextResponse.json({ success: true, balance: newBalance });
+    }
+
+    return NextResponse.json({ error: 'invalid action' }, { status: 400 });
+  } catch (error) {
+    return NextResponse.json(
+      { error: error instanceof Error ? error.message : 'credit operation failed' },
+      { status: 400 }
+    );
+  }
+}
+`;
+}
+
+function generateBillingDashboard(): string {
+  return `'use client';
+import { useEffect, useState } from 'react';
+
+export default function BillingDashboard() {
+  const [credits, setCredits] = useState(0);
+  const [history, setHistory] = useState<any[]>([]);
+  const [invoices, setInvoices] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    Promise.all([
+      fetch('/api/billing/credits?action=balance').then((r) => r.json()),
+      fetch('/api/billing/credits?action=history').then((r) => r.json()),
+      fetch('/api/billing/invoices').then((r) => r.json()),
+    ]).then(([creditsData, historyData, invoicesData]) => {
+      setCredits(creditsData.balance);
+      setHistory(historyData.history || []);
+      setInvoices(invoicesData.invoices || []);
+      setLoading(false);
+    });
+  }, []);
+
+  if (loading) return <div>Loading...</div>;
+
+  return (
+    <div className="p-8">
+      <h1 className="text-2xl font-bold mb-6">Billing & Credits</h1>
+
+      <div className="grid md:grid-cols-3 gap-6 mb-8">
+        <div className="border rounded-lg p-6">
+          <h2 className="text-lg font-semibold mb-2">Available Credits</h2>
+          <p className="text-4xl font-bold">{credits.toLocaleString()}</p>
+        </div>
+
+        <div className="border rounded-lg p-6">
+          <h2 className="text-lg font-semibold mb-2">This Month</h2>
+          <p className="text-2xl font-bold">$0.00</p>
+        </div>
+
+        <div className="border rounded-lg p-6">
+          <h2 className="text-lg font-semibold mb-2">Invoices</h2>
+          <p className="text-2xl font-bold">{invoices.length}</p>
+        </div>
+      </div>
+
+      <div className="mb-8">
+        <h2 className="text-xl font-semibold mb-4">Credit History</h2>
+        <div className="border rounded-lg">
+          {history.length === 0 ? (
+            <p className="p-4 text-gray-500">No transactions yet</p>
+          ) : (
+            <table className="w-full">
+              <thead className="bg-gray-50">
+                <tr>
+                  <th className="p-3 text-left">Date</th>
+                  <th className="p-3 text-left">Type</th>
+                  <th className="p-3 text-left">Description</th>
+                  <th className="p-3 text-right">Amount</th>
+                </tr>
+              </thead>
+              <tbody>
+                {history.map((tx, i) => (
+                  <tr key={i} className="border-t">
+                    <td className="p-3">{new Date(tx.timestamp).toLocaleDateString()}</td>
+                    <td className="p-3">{tx.type}</td>
+                    <td className="p-3">{tx.description}</td>
+                    <td className={\`p-3 text-right \${tx.amount >= 0 ? 'text-green-600' : 'text-red-600'}\`}>
+                      {tx.amount >= 0 ? '+' : ''}{tx.amount}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </div>
+      </div>
+
+      <div>
+        <h2 className="text-xl font-semibold mb-4">Invoices</h2>
+        <div className="border rounded-lg">
+          {invoices.length === 0 ? (
+            <p className="p-4 text-gray-500">No invoices yet</p>
+          ) : (
+            <table className="w-full">
+              <thead className="bg-gray-50">
+                <tr>
+                  <th className="p-3 text-left">Invoice #</th>
+                  <th className="p-3 text-left">Date</th>
+                  <th className="p-3 text-right">Amount</th>
+                  <th className="p-3 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {invoices.map((inv, i) => (
+                  <tr key={i} className="border-t">
+                    <td className="p-3">{inv.invoice_number}</td>
+                    <td className="p-3">{new Date(inv.date).toLocaleDateString()}</td>
+                    <td className="p-3 text-right">\${inv.total.toFixed(2)}</td>
+                    <td className="p-3 text-right">
+                      <button className="text-blue-600 hover:underline">Download PDF</button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+`;
+}
+
+function generateInvoiceList(): string {
+  return `export default function InvoiceList({ invoices }: { invoices: any[] }) {
+  if (invoices.length === 0) {
+    return <p className="text-gray-500">No invoices yet</p>;
+  }
+
+  return (
+    <div className="space-y-2">
+      {invoices.map((inv) => (
+        <div key={inv.id} className="border rounded-lg p-4 flex justify-between items-center">
+          <div>
+            <p className="font-semibold">Invoice #{inv.invoice_number}</p>
+            <p className="text-sm text-gray-600">{new Date(inv.date).toLocaleDateString()}</p>
+          </div>
+          <div className="text-right">
+            <p className="font-bold">\${inv.total.toFixed(2)}</p>
+            <button className="text-blue-600 text-sm hover:underline">Download PDF</button>
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+`;
+}
+
+function generateCreditsWidget(): string {
+  return `'use client';
+import { useEffect, useState } from 'react';
+
+export default function CreditsWidget() {
+  const [credits, setCredits] = useState(0);
+
+  useEffect(() => {
+    fetch('/api/billing/credits?action=balance')
+      .then((r) => r.json())
+      .then((data) => setCredits(data.balance));
+  }, []);
+
+  return (
+    <div className="border rounded-lg p-4 bg-gradient-to-r from-blue-50 to-purple-50">
+      <p className="text-sm text-gray-600 mb-1">Available Credits</p>
+      <p className="text-3xl font-bold">{credits.toLocaleString()}</p>
+      <button className="mt-2 text-sm text-blue-600 hover:underline">Buy more credits</button>
+    </div>
+  );
+}
+`;
+}
+
+// (Continúa en el siguiente mensaje debido a límite de longitud)
+
+// ---------------------------------------------------------------------------
+// 4. SEO_ADVANCED
+// ---------------------------------------------------------------------------
+
+function generateSitemap(bp: { name: string; domain: string }): string {
+  return `import { MetadataRoute } from 'next';
+
+export default function sitemap(): MetadataRoute.Sitemap {
+  const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://example.com';
+
+  return [
+    {
+      url: baseUrl,
+      lastModified: new Date(),
+      changeFrequency: 'daily',
+      priority: 1,
+    },
+    {
+      url: \`\${baseUrl}/about\`,
+      lastModified: new Date(),
+      changeFrequency: 'monthly',
+      priority: 0.8,
+    },
+    {
+      url: \`\${baseUrl}/pricing\`,
+      lastModified: new Date(),
+      changeFrequency: 'weekly',
+      priority: 0.9,
+    },
+    {
+      url: \`\${baseUrl}/blog\`,
+      lastModified: new Date(),
+      changeFrequency: 'weekly',
+      priority: 0.7,
+    },
+    // Add dynamic routes here (fetch from DB)
+  ];
+}
+`;
+}
+
+function generateRobots(): string {
+  return `import { MetadataRoute } from 'next';
+
+export default function robots(): MetadataRoute.Robots {
+  const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://example.com';
+
+  return {
+    rules: [
+      {
+        userAgent: '*',
+        allow: '/',
+        disallow: ['/dashboard/', '/admin/', '/api/'],
+      },
+    ],
+    sitemap: \`\${baseUrl}/sitemap.xml\`,
+  };
+}
+`;
+}
+
+function generateMetadataHelpers(bp: { name: string; description: string }): string {
+  return `import { Metadata } from 'next';
+
+export function generatePageMetadata(params: {
+  title: string;
+  description: string;
+  path?: string;
+  image?: string;
+}): Metadata {
+  const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://example.com';
+  const { title, description, path = '', image } = params;
+
+  const url = \`\${baseUrl}\${path}\`;
+  const ogImage = image || \`\${baseUrl}/og-image.png\`;
+
+  return {
+    title: \`\${title} | ${bp.name}\`,
+    description,
+    openGraph: {
+      title,
+      description,
+      url,
+      siteName: '${bp.name}',
+      images: [{ url: ogImage, width: 1200, height: 630 }],
+      locale: 'en_US',
+      type: 'website',
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title,
+      description,
+      images: [ogImage],
+    },
+    alternates: {
+      canonical: url,
+    },
+    robots: {
+      index: true,
+      follow: true,
+      googleBot: {
+        index: true,
+        follow: true,
+        'max-video-preview': -1,
+        'max-image-preview': 'large',
+        'max-snippet': -1,
+      },
+    },
+  };
+}
+
+export const DEFAULT_METADATA: Metadata = {
+  metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL || 'https://example.com'),
+  title: {
+    default: '${bp.name}',
+    template: '%s | ${bp.name}',
+  },
+  description: '${bp.description}',
+  keywords: ['${bp.name}', 'saas', 'platform'],
+};
+`;
+}
+
+function generateStructuredData(bp: { name: string; description: string }): string {
+  return `export interface StructuredDataOrganization {
+  '@context': 'https://schema.org';
+  '@type': 'Organization';
+  name: string;
+  url: string;
+  logo: string;
+  description: string;
+  sameAs: string[];
+}
+
+export interface StructuredDataWebsite {
+  '@context': 'https://schema.org';
+  '@type': 'WebSite';
+  name: string;
+  url: string;
+  description: string;
+}
+
+export function getOrganizationSchema(): StructuredDataOrganization {
+  const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://example.com';
+
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'Organization',
+    name: '${bp.name}',
+    url: baseUrl,
+    logo: \`\${baseUrl}/logo.png\`,
+    description: '${bp.description}',
+    sameAs: [
+      // Add social media URLs
+    ],
+  };
+}
+
+export function getWebsiteSchema(): StructuredDataWebsite {
+  const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://example.com';
+
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'WebSite',
+    name: '${bp.name}',
+    url: baseUrl,
+    description: '${bp.description}',
+  };
+}
+
+export function getBreadcrumbSchema(items: Array<{ name: string; url: string }>) {
+  const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://example.com';
+
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: items.map((item, index) => ({
+      '@type': 'ListItem',
+      position: index + 1,
+      name: item.name,
+      item: \`\${baseUrl}\${item.url}\`,
+    })),
+  };
+}
+`;
+}
+
+function generateLayoutWithSEO(bp: { name: string; description: string }): string {
+  return `import type { Metadata } from 'next';
+import { Inter } from 'next/font/google';
+import './globals.css';
+import { DEFAULT_METADATA } from '@/lib/seo/metadata';
+import { getOrganizationSchema, getWebsiteSchema } from '@/lib/seo/structured-data';
+
+const inter = Inter({ subsets: ['latin'] });
+
+export const metadata: Metadata = DEFAULT_METADATA;
+
+export default function RootLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  return (
+    <html lang="en">
+      <head>
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify(getOrganizationSchema()),
+          }}
+        />
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify(getWebsiteSchema()),
+          }}
+        />
+      </head>
+      <body className={inter.className}>{children}</body>
+    </html>
+  );
+}
+`;
+}
+
+function generateNextSitemapConfig(bp: { name: string }): string {
+  return `/** @type {import('next-sitemap').IConfig} */
+module.exports = {
+  siteUrl: process.env.NEXT_PUBLIC_APP_URL || 'https://example.com',
+  generateRobotsTxt: true,
+  generateIndexSitemap: false,
+  exclude: ['/dashboard/*', '/admin/*', '/api/*'],
+  robotsTxtOptions: {
+    policies: [
+      {
+        userAgent: '*',
+        allow: '/',
+        disallow: ['/dashboard/', '/admin/', '/api/'],
+      },
+    ],
+  },
+};
+`;
+}
+
+// ---------------------------------------------------------------------------
+// 5. EMAIL_MARKETING
+// ---------------------------------------------------------------------------
+
+function generateEmailClient(): string {
+  return `import { Resend } from 'resend';
+
+const resend = new Resend(process.env.RESEND_API_KEY || '');
+
+export async function sendEmail(params: {
+  to: string | string[];
+  subject: string;
+  html: string;
+  from?: string;
+}) {
+  const { to, subject, html, from } = params;
+
+  try {
+    const { data, error } = await resend.emails.send({
+      from: from || process.env.EMAIL_FROM || 'noreply@example.com',
+      to: Array.isArray(to) ? to : [to],
+      subject,
+      html,
+    });
+
+    if (error) {
+      throw new Error(error.message);
+    }
+
+    return { success: true, id: data?.id };
+  } catch (error) {
+    console.error('[Email] Send failed:', error);
+    throw error;
+  }
+}
+
+export async function sendBulkEmail(params: {
+  recipients: Array<{ email: string; name?: string }>;
+  subject: string;
+  html: string;
+  from?: string;
+}) {
+  const { recipients, subject, html, from } = params;
+
+  const promises = recipients.map((recipient) =>
+    sendEmail({
+      to: recipient.email,
+      subject,
+      html: html.replace('{{name}}', recipient.name || 'there'),
+      from,
+    })
+  );
+
+  const results = await Promise.allSettled(promises);
+
+  return {
+    total: recipients.length,
+    sent: results.filter((r) => r.status === 'fulfilled').length,
+    failed: results.filter((r) => r.status === 'rejected').length,
+  };
+}
+
+export async function sendTemplateEmail(params: {
+  to: string;
+  template: 'welcome' | 'reset-password' | 'invoice' | 'newsletter';
+  variables: Record<string, string>;
+}) {
+  const { to, template, variables } = params;
+
+  // TODO: Load template from DB or file
+  let html = \`<p>Template: \${template}</p>\`;
+  for (const [key, value] of Object.entries(variables)) {
+    html = html.replace(new RegExp(\`{{\${key}}}\`, 'g'), value);
+  }
+
+  return sendEmail({ to, subject: \`Template: \${template}\`, html });
+}
+`;
+}
+
+function generateEmailTemplates(): string {
+  return `import React from 'react';
+
+export interface EmailTemplateProps {
+  name?: string;
+  url?: string;
+  content?: string;
+}
+
+export function WelcomeEmail({ name }: EmailTemplateProps) {
+  return (
+    <div style={{ fontFamily: 'Arial, sans-serif', maxWidth: '600px', margin: '0 auto' }}>
+      <h1 style={{ color: '#333' }}>Welcome to Our Platform!</h1>
+      <p>Hi {name || 'there'},</p>
+      <p>Thank you for signing up. We're excited to have you on board.</p>
+      <a
+        href={process.env.NEXT_PUBLIC_APP_URL}
+        style={{
+          display: 'inline-block',
+          padding: '12px 24px',
+          backgroundColor: '#007bff',
+          color: '#fff',
+          textDecoration: 'none',
+          borderRadius: '4px',
+          marginTop: '16px',
+        }}
+      >
+        Get Started
+      </a>
+    </div>
+  );
+}
+
+export function ResetPasswordEmail({ name, url }: EmailTemplateProps) {
+  return (
+    <div style={{ fontFamily: 'Arial, sans-serif', maxWidth: '600px', margin: '0 auto' }}>
+      <h1 style={{ color: '#333' }}>Reset Your Password</h1>
+      <p>Hi {name || 'there'},</p>
+      <p>Click the button below to reset your password.</p>
+      <a
+        href={url || '#'}
+        style={{
+          display: 'inline-block',
+          padding: '12px 24px',
+          backgroundColor: '#dc3545',
+          color: '#fff',
+          textDecoration: 'none',
+          borderRadius: '4px',
+          marginTop: '16px',
+        }}
+      >
+        Reset Password
+      </a>
+      <p style={{ marginTop: '24px', fontSize: '14px', color: '#666' }}>
+        If you didn't request this, please ignore this email.
+      </p>
+    </div>
+  );
+}
+
+export function NewsletterEmail({ content }: EmailTemplateProps) {
+  return (
+    <div style={{ fontFamily: 'Arial, sans-serif', maxWidth: '600px', margin: '0 auto' }}>
+      <h1 style={{ color: '#333' }}>Newsletter</h1>
+      <div dangerouslySetInnerHTML={{ __html: content || '' }} />
+      <hr style={{ margin: '32px 0', border: 'none', borderTop: '1px solid #ddd' }} />
+      <p style={{ fontSize: '12px', color: '#999', textAlign: 'center' }}>
+        You're receiving this because you subscribed to our newsletter.
+        <br />
+        <a href="#" style={{ color: '#999' }}>
+          Unsubscribe
+        </a>
+      </p>
+    </div>
+  );
+}
+`;
+}
+
+function generateEmailSendRoute(): string {
+  return `import { NextRequest, NextResponse } from 'next/server';
+import { sendEmail } from '@/lib/email/client';
+import { z } from 'zod';
+
+const SendEmailSchema = z.object({
+  to: z.union([z.string().email(), z.array(z.string().email())]),
+  subject: z.string().min(1).max(200),
+  html: z.string().min(1),
+});
+
+export async function POST(req: NextRequest) {
+  // TODO: Check auth
+  const userId = req.headers.get('x-user-id');
+  if (!userId) {
+    return NextResponse.json({ error: 'unauthorized' }, { status: 401 });
+  }
+
+  try {
+    const body = await req.json();
+    const { to, subject, html } = SendEmailSchema.parse(body);
+
+    const result = await sendEmail({ to, subject, html });
+
+    return NextResponse.json({ success: true, id: result.id });
+  } catch (error) {
+    return NextResponse.json(
+      { error: error instanceof Error ? error.message : 'email send failed' },
+      { status: 400 }
+    );
+  }
+}
+`;
+}
+
+function generateEmailCampaignRoute(): string {
+  return `import { NextRequest, NextResponse } from 'next/server';
+import { sendBulkEmail } from '@/lib/email/client';
+import { z } from 'zod';
+
+const CampaignSchema = z.object({
+  name: z.string().min(1).max(200),
+  subject: z.string().min(1).max(200),
+  html: z.string().min(1),
+  recipients: z.array(
+    z.object({
+      email: z.string().email(),
+      name: z.string().optional(),
+    })
+  ),
+});
+
+export async function POST(req: NextRequest) {
+  const userId = req.headers.get('x-user-id');
+  if (!userId) {
+    return NextResponse.json({ error: 'unauthorized' }, { status: 401 });
+  }
+
+  try {
+    const body = await req.json();
+    const { name, subject, html, recipients } = CampaignSchema.parse(body);
+
+    // TODO: Save campaign to DB
+    const campaignId = \`campaign-\${Date.now()}\`;
+
+    // Send emails
+    const result = await sendBulkEmail({ recipients, subject, html });
+
+    return NextResponse.json({
+      success: true,
+      campaign_id: campaignId,
+      sent: result.sent,
+      failed: result.failed,
+      total: result.total,
+    });
+  } catch (error) {
+    return NextResponse.json(
+      { error: error instanceof Error ? error.message : 'campaign failed' },
+      { status: 400 }
+    );
+  }
+}
+
+export async function GET(req: NextRequest) {
+  const userId = req.headers.get('x-user-id');
+  if (!userId) {
+    return NextResponse.json({ error: 'unauthorized' }, { status: 401 });
+  }
+
+  // TODO: Fetch campaigns from DB
+  return NextResponse.json({ campaigns: [] });
+}
+`;
+}
+
+function generateEmailDashboard(): string {
+  return `'use client';
+import { useEffect, useState } from 'react';
+
+export default function EmailDashboard() {
+  const [campaigns, setCampaigns] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    fetch('/api/email/campaign')
+      .then((r) => r.json())
+      .then((data) => {
+        setCampaigns(data.campaigns || []);
+        setLoading(false);
+      });
+  }, []);
+
+  if (loading) return <div>Loading...</div>;
+
+  return (
+    <div className="p-8">
+      <div className="flex justify-between items-center mb-6">
+        <h1 className="text-2xl font-bold">Email Marketing</h1>
+        <button className="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700">
+          New Campaign
+        </button>
+      </div>
+
+      <div className="grid md:grid-cols-3 gap-6 mb-8">
+        <div className="border rounded-lg p-6">
+          <h2 className="text-lg font-semibold mb-2">Total Campaigns</h2>
+          <p className="text-4xl font-bold">{campaigns.length}</p>
+        </div>
+
+        <div className="border rounded-lg p-6">
+          <h2 className="text-lg font-semibold mb-2">Total Sent</h2>
+          <p className="text-4xl font-bold">
+            {campaigns.reduce((sum, c) => sum + (c.sent || 0), 0).toLocaleString()}
+          </p>
+        </div>
+
+        <div className="border rounded-lg p-6">
+          <h2 className="text-lg font-semibold mb-2">Open Rate</h2>
+          <p className="text-4xl font-bold">0%</p>
+        </div>
+      </div>
+
+      <div>
+        <h2 className="text-xl font-semibold mb-4">Recent Campaigns</h2>
+        <div className="border rounded-lg">
+          {campaigns.length === 0 ? (
+            <p className="p-4 text-gray-500">No campaigns yet</p>
+          ) : (
+            <table className="w-full">
+              <thead className="bg-gray-50">
+                <tr>
+                  <th className="p-3 text-left">Name</th>
+                  <th className="p-3 text-left">Subject</th>
+                  <th className="p-3 text-left">Sent</th>
+                  <th className="p-3 text-left">Date</th>
+                </tr>
+              </thead>
+              <tbody>
+                {campaigns.map((campaign, i) => (
+                  <tr key={i} className="border-t">
+                    <td className="p-3">{campaign.name}</td>
+                    <td className="p-3">{campaign.subject}</td>
+                    <td className="p-3">{campaign.sent || 0}</td>
+                    <td className="p-3">{new Date(campaign.created_at).toLocaleDateString()}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+`;
+}
+
+function generateCampaignEditor(): string {
+  return `'use client';
+import { useState } from 'react';
+
+export default function CampaignEditor({ onSave }: { onSave: (data: any) => void }) {
+  const [name, setName] = useState('');
+  const [subject, setSubject] = useState('');
+  const [html, setHtml] = useState('');
+
+  function handleSubmit() {
+    onSave({ name, subject, html, recipients: [] });
+  }
+
+  return (
+    <div className="space-y-4">
+      <div>
+        <label className="block text-sm font-medium mb-1">Campaign Name</label>
+        <input
+          type="text"
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          className="w-full px-3 py-2 border rounded"
+        />
+      </div>
+
+      <div>
+        <label className="block text-sm font-medium mb-1">Subject</label>
+        <input
+          type="text"
+          value={subject}
+          onChange={(e) => setSubject(e.target.value)}
+          className="w-full px-3 py-2 border rounded"
+        />
+      </div>
+
+      <div>
+        <label className="block text-sm font-medium mb-1">Email Content (HTML)</label>
+        <textarea
+          value={html}
+          onChange={(e) => setHtml(e.target.value)}
+          rows={10}
+          className="w-full px-3 py-2 border rounded font-mono text-sm"
+        />
+      </div>
+
+      <button
+        onClick={handleSubmit}
+        className="bg-blue-600 text-white px-6 py-2 rounded hover:bg-blue-700"
+      >
+        Save Campaign
+      </button>
+    </div>
+  );
+}
+`;
+}
+
+function generateTemplatePreview(): string {
+  return `'use client';
+
+export default function TemplatePreview({ html }: { html: string }) {
+  return (
+    <div className="border rounded-lg p-4 bg-white">
+      <div className="mb-4">
+        <h3 className="text-lg font-semibold">Preview</h3>
+      </div>
+      <div
+        className="border rounded p-4"
+        dangerouslySetInnerHTML={{ __html: html }}
+        style={{ maxWidth: '600px', margin: '0 auto' }}
+      />
+    </div>
+  );
+}
+`;
 }

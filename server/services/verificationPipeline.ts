@@ -150,7 +150,9 @@ export class VerificationPipeline {
     logger.info(`[VerificationPipeline] Running typecheck`, { target_path: targetPath });
 
     try {
-      const result = await runtimeManager.runCommand('npm run type-check', targetPath, 60000);
+      // 240s: tsc frío sobre node_modules linkeados del monorepo tarda
+      // ~60-90s en CPU modesta — 60s timeout falso-fallaba siempre.
+      const result = await runtimeManager.runCommand('npm run type-check', targetPath, 240000);
 
       const passed = result.exitCode === 0;
       const duration = Date.now() - startTime;
@@ -158,8 +160,8 @@ export class VerificationPipeline {
       return {
         name: stepName,
         passed,
-        stdout: result.stdout.slice(0, 1000),
-        stderr: result.stderr.slice(0, 1000),
+        stdout: result.stdout.slice(0, 8000),
+        stderr: result.stderr.slice(0, 8000),
         durationMs: duration,
       };
     } catch (error) {
@@ -189,7 +191,7 @@ export class VerificationPipeline {
     logger.info(`[VerificationPipeline] Running lint`, { target_path: targetPath });
 
     try {
-      const result = await runtimeManager.runCommand('npm run lint', targetPath, 30000);
+      const result = await runtimeManager.runCommand('npm run lint', targetPath, 120000);
 
       const passed = result.exitCode === 0;
       const duration = Date.now() - startTime;
@@ -197,8 +199,8 @@ export class VerificationPipeline {
       return {
         name: stepName,
         passed,
-        stdout: result.stdout.slice(0, 1000),
-        stderr: result.stderr.slice(0, 1000),
+        stdout: result.stdout.slice(0, 8000),
+        stderr: result.stderr.slice(0, 8000),
         durationMs: duration,
       };
     } catch (error) {
@@ -228,7 +230,7 @@ export class VerificationPipeline {
     logger.info(`[VerificationPipeline] Running tests`, { target_path: targetPath });
 
     try {
-      const result = await runtimeManager.runCommand('npm test', targetPath, 60000);
+      const result = await runtimeManager.runCommand('npm test', targetPath, 180000);
 
       const passed = result.exitCode === 0;
       const duration = Date.now() - startTime;
@@ -236,8 +238,8 @@ export class VerificationPipeline {
       return {
         name: stepName,
         passed,
-        stdout: result.stdout.slice(0, 1000),
-        stderr: result.stderr.slice(0, 1000),
+        stdout: result.stdout.slice(0, 8000),
+        stderr: result.stderr.slice(0, 8000),
         durationMs: duration,
       };
     } catch (error) {
@@ -346,8 +348,8 @@ export class VerificationPipeline {
       return {
         name: stepName,
         passed,
-        stdout: result.stdout.slice(0, 1000),
-        stderr: result.stderr.slice(0, 1000),
+        stdout: result.stdout.slice(0, 8000),
+        stderr: result.stderr.slice(0, 8000),
         durationMs: duration,
       };
     } catch (error) {

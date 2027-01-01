@@ -1,0 +1,21 @@
+[package]
+name = "byebut-kernel3d"
+version = "0.1.0"
+edition = "2021"
+license = "LicenseRef-ByeBut-Commercial"
+description = "Clean-room proprietary parametric 3D geometry, integrity, provenance, and manufacturing quote kernel for ByeBut (zero GPU, zero GPL, WASM-ready)."
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+serde = { workspace = true }
+serde_json = { workspace = true }
+sha2 = { workspace = true }
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+# "0.2" (no "0.2.132"): en el workspace root, libp2p pinnea wasm-bindgen
+# =0.2.108 vía wasm-bindgen-futures — unificar en 0.2.108 evita el conflicto.
+wasm-bindgen = "0.2"
+js-sys = "0.3"
+web-sys = { version = "0.3", features = ["console"] }

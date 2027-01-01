@@ -212,8 +212,11 @@ export class AdvancedGeneratorIntegration {
             let recheck = await this.runFullVerification(fixedFiles, blueprint);
 
             // If heuristics didn't fix it, escalate to a repair engine.
-            // STUDIO_REPAIR_MODE: auto (default, LLM→deterministic fallback) |
-            // llm | deterministic | off. Deterministic mode never calls Ollama.
+            // Orden "imprenta": determinista PRIMERO (milisegundos, fixes
+            // inequívocos: imports faltantes, unused, implicit any) y LLM
+            // solo si el determinista no reparó nada — reescribir archivos
+            // enteros en CPU local tarda minutos por archivo.
+            // STUDIO_REPAIR_MODE: auto (default) | llm | deterministic | off.
             if (!recheck.passed && retry === 0) {
               const repairMode = (process.env.STUDIO_REPAIR_MODE || 'auto').toLowerCase();
               try {
@@ -224,7 +227,16 @@ export class AdvancedGeneratorIntegration {
                 } | null = null;
                 let engine: 'llm' | 'deterministic' | null = null;
 
-                if (repairMode === 'llm' || repairMode === 'auto') {
+                if (repairMode !== 'off' && repairMode !== 'llm') {
+                  const { repairDeterministically } = await import('./deterministicRepair.js');
+                  const detRepair = await repairDeterministically(recheck, fixedFiles);
+                  if (detRepair.repaired.length > 0) {
+                    repair = detRepair;
+                    engine = 'deterministic';
+                  }
+                }
+
+                if (!repair && (repairMode === 'llm' || repairMode === 'auto')) {
                   try {
                     const { repairWithLlm } = await import('./llmRepairLoop.js');
                     const llmRepair = await repairWithLlm(recheck, fixedFiles);
@@ -236,15 +248,6 @@ export class AdvancedGeneratorIntegration {
                     logger.warn('[AdvancedGenerator] LLM repair loop unavailable', {
                       error: llmErr instanceof Error ? llmErr.message : String(llmErr),
                     });
-                  }
-                }
-
-                if (!repair && repairMode !== 'off' && repairMode !== 'llm') {
-                  const { repairDeterministically } = await import('./deterministicRepair.js');
-                  const detRepair = await repairDeterministically(recheck, fixedFiles);
-                  if (detRepair.repaired.length > 0) {
-                    repair = detRepair;
-                    engine = 'deterministic';
                   }
                 }
 
@@ -693,6 +696,35 @@ module.exports = logger;
         );
       }
 
+      // Fast path: link the monorepo's node_modules into the temp dir so
+      // tsc/eslint/jest resolve real deps instantly — no npm install needed.
+      // Junction on Windows, dir symlink elsewhere. STUDIO_VERIFY_NPM_INSTALL=on
+      // still wins (real install, slower but exact dep versions).
+      if (process.env.STUDIO_VERIFY_NPM_INSTALL !== 'on') {
+        try {
+          const repoModules = path.resolve(process.cwd(), 'node_modules');
+          const linkPath = path.join(tempDir, 'node_modules');
+          const hasModules = await fs
+            .access(linkPath)
+            .then(() => true)
+            .catch(() => false);
+          if (!hasModules) {
+            await fs.symlink(
+              repoModules,
+              linkPath,
+              process.platform === 'win32' ? 'junction' : 'dir'
+            );
+            logger.info('[AdvancedGenerator] Linked repo node_modules for verification', {
+              tempDir,
+            });
+          }
+        } catch (linkError) {
+          logger.warn('[AdvancedGenerator] node_modules link failed, verification may be limited', {
+            error: linkError instanceof Error ? linkError.message : String(linkError),
+          });
+        }
+      }
+
       // Optionally install deps so typecheck/lint/tests run against real
       // packages. Off by default (npm install is slow); enable with
       // STUDIO_VERIFY_NPM_INSTALL=on.
@@ -738,7 +770,14 @@ module.exports = logger;
         totalDurationMs: 0,
       };
     } finally {
-      // Cleanup temporary directory
+      // Cleanup temporary directory. On Windows, fs.rm recursive can fail
+      // on the node_modules junction — remove the link first so the real
+      // repo node_modules is never touched.
+      try {
+        await fs.rm(path.join(tempDir, 'node_modules'), { force: true });
+      } catch {
+        // junction may not exist or already gone
+      }
       try {
         await fs.rm(tempDir, { recursive: true, force: true });
       } catch (cleanupError) {

@@ -458,7 +458,7 @@ describe('GeneratorEngine — Validation', () => {
     expect(routeFiles).toContain('backend/src/routes/appointment.ts');
     expect(routeFiles).not.toContain('backend/src/routes/api-appointments-id.ts');
     expect(
-      backendIndex.match(/import route\d+Router from '\.\/routes\/appointment\.js';/g)
+      backendIndex.match(/import route\d+Router from '\.\/routes\/appointment';/g)
     ).toHaveLength(1);
     expect(backendIndex).toContain("app.use('/api/appointments', route0Router);");
   });
@@ -499,7 +499,7 @@ describe('GeneratorEngine — Customization', () => {
     const migration = files.get('backend/migrations/001_initial_schema.sql')!;
 
     expect(backendIndex).toContain("app.use('/api/v1/devicedata', route");
-    expect(crudRoute).toContain("import { pool } from '../db.js'");
+    expect(crudRoute).toContain("import { pool } from '../db'");
     expect(crudRoute).toContain('router.use(authMiddleware)');
     expect(crudRoute).toContain('WHERE "owner_id" = $1');
     expect(crudRoute).toContain('WHERE "id" = $1 AND "owner_id" = $2');

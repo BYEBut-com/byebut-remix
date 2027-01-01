@@ -13,8 +13,11 @@
  *     (MEDIAFORGE_PRICING.pro.monthlyCredits).
  *
  * Los planes standalone de MEDIAFORGE_PRICING (starter/pro/studio $29-299)
- * todavía no tienen checkout propio — cuando exista, este servicio es el
- * único punto a tocar para mapear plan → monthly_credit_limit.
+ * tienen checkout propio en routes/tasacionKeys.ts (/mediaforge/checkout|
+ * subscription|cancel, external_reference `mfsub_`, webhook MP
+ * handlePreapprovalEvent) y persisten en organizations.settings.mediaforge.
+ * Este servicio es el único punto a tocar para mapear plan →
+ * monthly_credit_limit.
  */
 
 import { MEDIAFORGE_PRICING } from '@byebut/pricing';

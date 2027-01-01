@@ -55,6 +55,7 @@ pub fn generate_burst(req: &BurstModeRequest) -> Result<BurstModeResponse, Strin
                 with_audio: false,
                 custom_width: None,
                 custom_height: None,
+                stereo: None,
             };
 
             // Si es imagen

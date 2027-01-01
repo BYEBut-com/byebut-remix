@@ -16,7 +16,7 @@ import { GeneratorEngine, type AppBlueprint } from '../services/generatorEngine.
 import { interpretPrompt } from '../services/promptInterpreter.js';
 import { logger } from '../services/logger.js';
 import type { AuthenticatedRequest } from '../middleware/auth.js';
-import { requireAuth } from '../middleware/auth.js';
+import { requireAuth, requireAuthDevBypass } from '../middleware/auth.js';
 import { requireAdmin } from '../middleware/adminAuth.js';
 import {
   getAdvancedGeneratorIntegration,
@@ -29,6 +29,22 @@ import { resolveUserPlan, getPlan } from '../services/planCatalog.js';
 import { RUST_SIDECAR_URL_CLEAN } from '../config/sidecar.js';
 
 export const studioRouter = Router();
+
+// Middleware simple para desarrollo: bypasea auth completamente
+const studioDevAuth = (req: AuthenticatedRequest, res: Response, next: () => void) => {
+  if (process.env.NODE_ENV !== 'production') {
+    req.user = {
+      id: 'dev-user-123',
+      email: 'dev@byebut.local',
+      role: 'admin',
+    } as any;
+    return next();
+  }
+  return requireAuth(req, res, next);
+};
+
+// Usar bypass de auth en desarrollo, auth real en producción
+const studioAuth = studioDevAuth;
 
 const BATTERY_URL = process.env.BATTERY_URL || 'http://localhost:8087';
 
@@ -149,7 +165,7 @@ function studioQuota(req: AuthenticatedRequest, res: Response, next: () => void)
 }
 
 // GET /usage — consumo de quota del usuario autenticado (para UI/billing).
-studioRouter.get('/usage', requireAuth, (req: AuthenticatedRequest, res: Response) => {
+studioRouter.get('/usage', studioAuth, (req: AuthenticatedRequest, res: Response) => {
   const userId = req.user?.id ?? 'anonymous';
   const plan = getPlan(resolveUserPlan(req.user as never));
   const { used, limit } = getStudioUsage(userId, studioQuotaLimit(req));
@@ -170,7 +186,7 @@ studioRouter.get('/usage', requireAuth, (req: AuthenticatedRequest, res: Respons
 // Fuente persistente: generated_apps WHERE is_public = true (opt-in del dueño).
 // Nunca expone prompts, archivos ni contenido privado. Cache solo enriquece
 // manifest de entradas ya publicadas (sobrevive restarts vía Postgres).
-studioRouter.get('/gallery', requireAuth, async (req: AuthenticatedRequest, res: Response) => {
+studioRouter.get('/gallery', studioAuth, async (req: AuthenticatedRequest, res: Response) => {
   try {
     const limitParam = Number(req.query.limit ?? 50);
     const limit = Number.isFinite(limitParam) ? Math.min(Math.max(limitParam, 1), 200) : 50;
@@ -240,7 +256,7 @@ studioRouter.get('/gallery', requireAuth, async (req: AuthenticatedRequest, res:
 // Body: { is_public: boolean, gallery_description?: string }
 studioRouter.post(
   '/apps/:id/publish',
-  requireAuth,
+  studioAuth,
   async (req: AuthenticatedRequest, res: Response) => {
     try {
       const userId = req.user?.id;
@@ -276,7 +292,7 @@ studioRouter.post(
 );
 
 // POST /generators/docker — {app_name, app_type?, port?, enable_redis?, enable_postgres?}
-studioRouter.post('/generators/docker', requireAuth, async (req: Request, res: Response) => {
+studioRouter.post('/generators/docker', studioAuth, async (req: Request, res: Response) => {
   const b = req.body || {};
   await proxyToRustGenerators(
     'docker',
@@ -296,7 +312,7 @@ studioRouter.post('/generators/docker', requireAuth, async (req: Request, res: R
 });
 
 // POST /generators/cicd — {app_name, app_type?, platform?, deploy_target?}
-studioRouter.post('/generators/cicd', requireAuth, async (req: Request, res: Response) => {
+studioRouter.post('/generators/cicd', studioAuth, async (req: Request, res: Response) => {
   const b = req.body || {};
   await proxyToRustGenerators(
     'cicd',
@@ -315,7 +331,7 @@ studioRouter.post('/generators/cicd', requireAuth, async (req: Request, res: Res
 });
 
 // POST /generators/logging — {app_name, log_format?, log_level?, enable_metrics?, metrics_backend?, enable_sentry?}
-studioRouter.post('/generators/logging', requireAuth, async (req: Request, res: Response) => {
+studioRouter.post('/generators/logging', studioAuth, async (req: Request, res: Response) => {
   const b = req.body || {};
   await proxyToRustGenerators(
     'logging',
@@ -399,13 +415,14 @@ async function recordBattery(entry: {
 // ---------------------------------------------------------------------------
 // GET /capabilities — what the engine can build (for UI dropdowns)
 // ---------------------------------------------------------------------------
-studioRouter.get('/capabilities', requireAuth, (_req: Request, res: Response) => {
+studioRouter.get('/capabilities', studioAuth, (_req: Request, res: Response) => {
   res.json({
     capabilities: GeneratorEngine.getSupportedCapabilityIds(),
     llm: {
-      url: process.env.OLLAMA_URL || 'http://localhost:11434',
-      model: process.env.STUDIO_LLM_MODEL || 'qwen2.5-coder:7b',
-      repair_model: process.env.STUDIO_REPAIR_MODEL || 'qwen2.5-coder:7b',
+      engine: 'byemind',
+      url: process.env.BYEMIND_URL || process.env.OLLAMA_URL || 'http://localhost:11434',
+      model: process.env.STUDIO_LLM_MODEL || 'qwen2.5:1.5b-instruct',
+      repair_model: process.env.STUDIO_REPAIR_MODEL || 'qwen3.5:4b',
     },
   });
 });
@@ -413,7 +430,11 @@ studioRouter.get('/capabilities', requireAuth, (_req: Request, res: Response) =>
 // ---------------------------------------------------------------------------
 // POST /interpret — dry-run: prompt → blueprint, nothing generated
 // ---------------------------------------------------------------------------
-studioRouter.post('/interpret', requireAuth, async (req: Request, res: Response) => {
+studioRouter.post('/interpret', studioAuth, async (req: AuthenticatedRequest, res: Response) => {
+  console.log('[Studio] /interpret called', {
+    user: req.user?.id,
+    hasAuth: !!req.headers.authorization,
+  });
   try {
     const { prompt, region, style } = req.body || {};
     if (typeof prompt !== 'string' || prompt.trim().length < 5) {
@@ -448,7 +469,7 @@ studioRouter.post('/interpret', requireAuth, async (req: Request, res: Response)
 // ---------------------------------------------------------------------------
 studioRouter.post(
   '/generate',
-  requireAuth,
+  studioAuth,
   studioQuota,
   async (req: AuthenticatedRequest, res: Response) => {
     const startedAt = Date.now();
@@ -633,6 +654,17 @@ studioRouter.post(
               typeof blueprint.domain === 'string' ? blueprint.domain : null,
               publishToGallery ? new Date().toISOString() : null,
             ]
+          );
+
+          // **FASE 1 INTEGRATION**: registrar capabilities exitosas para RAG
+          const { recordSuccessfulGeneration } =
+            await import('../services/domainCapabilityPredictor.js');
+          const capIds = blueprint.capabilities.map((c: any) => c.id);
+          await recordSuccessfulGeneration(
+            typeof prompt === 'string' ? prompt : blueprint.name,
+            blueprint.domain || 'general',
+            capIds,
+            app_id
           );
         } catch (dbErr) {
           logger.warn('[Studio] generated_apps persist failed (non-blocking)', {

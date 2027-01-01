@@ -2,15 +2,15 @@
  * LLMRepairLoop — repara código generado usando el LLM local.
  *
  * Recibe el resultado del VerificationPipeline (typecheck/lint/tests),
- * extrae los archivos implicados en los errores y pide a Ollama
- * (default qwen2.5-coder:7b) la versión corregida de CADA archivo.
+ * extrae los archivos implicados en los errores y pide a ByeMind
+ * (default qwen3.5:4b) la versión corregida de CADA archivo.
  *
  * Patrón inspirado en code_clone_army/verify.rs: error → archivo
  * específico → LLM repara → re-verificación (el caller itera).
  *
  * Config por env:
- *   OLLAMA_URL            (default http://localhost:11434)
- *   STUDIO_REPAIR_MODEL   (default qwen2.5-coder:7b)
+ *   BYEMIND_URL / OLLAMA_URL  (default http://localhost:11434)
+ *   STUDIO_REPAIR_MODEL   (default qwen3.5:4b — el coder:7b no está instalado)
  *   STUDIO_REPAIR_TIMEOUT_MS (default 300000)
  *   STUDIO_REPAIR_MAX_FILES  (default 5)
  */
@@ -18,8 +18,8 @@
 import { logger } from './logger.js';
 import type { VerificationResult, VerificationStep } from './verificationPipeline.js';
 
-const OLLAMA_URL = process.env.OLLAMA_URL || 'http://localhost:11434';
-const REPAIR_MODEL = process.env.STUDIO_REPAIR_MODEL || 'qwen2.5-coder:7b';
+const OLLAMA_URL = process.env.BYEMIND_URL || process.env.OLLAMA_URL || 'http://localhost:11434';
+const REPAIR_MODEL = process.env.STUDIO_REPAIR_MODEL || 'qwen3.5:4b';
 const REPAIR_TIMEOUT_MS = Number(process.env.STUDIO_REPAIR_TIMEOUT_MS || 300_000);
 const MAX_FILES = Number(process.env.STUDIO_REPAIR_MAX_FILES || 5);
 const MAX_ERROR_CHARS = 4000;

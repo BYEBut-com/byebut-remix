@@ -32,6 +32,8 @@ use std::io::Cursor;
 use std::time::Instant;
 use tracing::info;
 
+use crate::modules::bsre_scenes::{self, SceneArchetype};
+
 // ============================================================================
 // CONSTANTES
 // ============================================================================
@@ -65,6 +67,9 @@ pub struct SovereignRequest {
     pub custom_width: Option<u32>,
     /// Alto personalizado (si format = "custom")
     pub custom_height: Option<u32>,
+    /// Estéreo/anaglifo: renderiza dos vistas con paralaje → imagen 3D
+    #[serde(default)]
+    pub stereo: Option<bool>,
 }
 
 impl Default for SovereignRequest {
@@ -78,6 +83,7 @@ impl Default for SovereignRequest {
             with_audio: false,
             custom_width: None,
             custom_height: None,
+            stereo: None,
         }
     }
 }
@@ -118,21 +124,21 @@ pub struct SovereignResult {
 
 /// Paleta de colores HSL para un estilo visual.
 #[derive(Debug, Clone)]
-struct Palette {
+pub(crate) struct Palette {
     /// Color de fondo: (h, s, l) 0.0–1.0
-    bg: (f32, f32, f32),
+    pub(crate) bg: (f32, f32, f32),
     /// Color primario (accent)
-    primary: (f32, f32, f32),
+    pub(crate) primary: (f32, f32, f32),
     /// Color secundario (highlight)
-    secondary: (f32, f32, f32),
+    pub(crate) secondary: (f32, f32, f32),
     /// Intensidad del plasma field (0.0–1.0)
-    plasma_intensity: f32,
+    pub(crate) plasma_intensity: f32,
     /// Intensidad del voronoi (0.0–1.0)
-    voronoi_intensity: f32,
+    pub(crate) voronoi_intensity: f32,
     /// Intensidad de fractal noise (0.0–1.0)
-    noise_intensity: f32,
+    pub(crate) noise_intensity: f32,
     /// Velocidad de animación (para video)
-    anim_speed: f32,
+    pub(crate) anim_speed: f32,
 }
 
 /// Estilo visual derivado del prompt.
@@ -313,23 +319,19 @@ impl VisualTheme {
 }
 
 /// Escena deducida del prompt — entrada al pipeline de render.
-struct SceneGraph {
-    theme: VisualTheme,
-    palette: Palette,
-    hash: u64,
-    prompt_truncated: String,
-    /// Número de sites para Voronoi
-    voronoi_sites: usize,
+pub(crate) struct SceneGraph {
+    pub(crate) theme: VisualTheme,
+    pub(crate) palette: Palette,
+    pub(crate) hash: u64,
+    pub(crate) prompt_truncated: String,
     /// Número de partículas
-    particle_count: usize,
-    /// Frecuencia base FBM
-    fbm_freq: f32,
-    /// Octavas FBM
-    fbm_octaves: u32,
+    pub(crate) particle_count: usize,
+    /// Arquetipo de escena compuesta (BSRE Scenes)
+    pub(crate) archetype: SceneArchetype,
 }
 
 impl SceneGraph {
-    fn from_prompt(prompt: &str) -> Self {
+    pub(crate) fn from_prompt(prompt: &str) -> Self {
         let hash = prompt.bytes().fold(0u64, |acc, b| {
             acc.wrapping_mul(6364136223846793005u64)
                 .wrapping_add(b as u64 + 1)
@@ -337,8 +339,8 @@ impl SceneGraph {
 
         let theme = VisualTheme::from_prompt(prompt, hash);
         let palette = theme.palette();
+        let archetype = bsre_scenes::detect_archetype(prompt, theme, hash);
 
-        let voronoi_sites = 8 + (hash % 20) as usize;
         let particle_count = match theme {
             VisualTheme::Cosmic => 120,
             VisualTheme::Cyberpunk => 80,
@@ -346,8 +348,6 @@ impl SceneGraph {
             VisualTheme::Minimal => 10,
             _ => 50,
         };
-        let fbm_freq = 1.5 + (hash % 30) as f32 * 0.1;
-        let fbm_octaves = 4 + (hash % 4) as u32;
 
         let prompt_truncated = if prompt.len() > 40 {
             format!("{}…", &prompt[..40])
@@ -360,10 +360,8 @@ impl SceneGraph {
             palette,
             hash,
             prompt_truncated,
-            voronoi_sites,
             particle_count,
-            fbm_freq,
-            fbm_octaves,
+            archetype,
         }
     }
 }
@@ -373,7 +371,7 @@ impl SceneGraph {
 // ============================================================================
 
 /// Convierte HSL (0.0–1.0 cada canal) a RGB u8.
-fn hsl_to_rgb(h: f32, s: f32, l: f32) -> (u8, u8, u8) {
+pub(crate) fn hsl_to_rgb(h: f32, s: f32, l: f32) -> (u8, u8, u8) {
     if s < 0.001 {
         let v = (l * 255.0) as u8;
         return (v, v, v);
@@ -411,7 +409,7 @@ fn hue_to_rgb(p: f32, q: f32, mut t: f32) -> f32 {
 
 /// Mezcla dos RGBA por alpha compositing sobre buffer existente.
 #[inline]
-fn blend_pixel(base: Rgba<u8>, overlay: Rgba<u8>, strength: f32) -> Rgba<u8> {
+pub(crate) fn blend_pixel(base: Rgba<u8>, overlay: Rgba<u8>, strength: f32) -> Rgba<u8> {
     let a = (overlay[3] as f32 / 255.0) * strength.clamp(0.0, 1.0);
     let ia = 1.0 - a;
     Rgba([
@@ -426,115 +424,9 @@ fn blend_pixel(base: Rgba<u8>, overlay: Rgba<u8>, strength: f32) -> Rgba<u8> {
 // RENDER LAYERS — Técnicas de síntesis
 // ============================================================================
 
-/// 1. BACKGROUND LAYER — Gradiente radial HSL animado
-fn layer_background(scene: &SceneGraph, t: f32, width: u32, height: u32) -> RgbaImage {
-    let mut img: RgbaImage = ImageBuffer::new(width, height);
-    let (bh, bs, bl) = scene.palette.bg;
-    let (ph, ps, pl) = scene.palette.primary;
-
-    for (x, y, pixel) in img.enumerate_pixels_mut() {
-        let fx = x as f32 / width as f32;
-        let fy = y as f32 / height as f32;
-        let cx = 0.5 + 0.15 * (t * TAU * 0.3).sin();
-        let cy = 0.5 + 0.15 * (t * TAU * 0.2).cos();
-        let dist = ((fx - cx).powi(2) + (fy - cy).powi(2)).sqrt();
-        let blend = (dist * PI * 0.7).sin().abs().clamp(0.0, 1.0);
-
-        let h = bh * blend + ph * (1.0 - blend);
-        let s = bs * blend + ps * (1.0 - blend);
-        let l = bl * blend + pl * (1.0 - blend);
-        let (r, g, b) = hsl_to_rgb(h, s, l);
-        *pixel = Rgba([r, g, b, 255]);
-    }
-    img
-}
-
-/// 2. PLASMA FIELD LAYER — Sinusoides 2D cruzadas en HSL
-fn layer_plasma(scene: &SceneGraph, t: f32, width: u32, height: u32, intensity: f32) -> RgbaImage {
-    let mut img: RgbaImage = ImageBuffer::new(width, height);
-    let (ph, ps, pl) = scene.palette.primary;
-    let speed = scene.palette.anim_speed;
-
-    for (x, y, pixel) in img.enumerate_pixels_mut() {
-        let fx = x as f32 / width as f32;
-        let fy = y as f32 / height as f32;
-
-        let v1 = (fx * 6.0 + t * speed).sin();
-        let v2 = (fy * 6.0 + t * speed * 0.7).sin();
-        let v3 = ((fx + fy) * 4.0 + t * speed * 0.5).sin();
-        let v4 = ((fx - fy + t * 0.3) * 5.0).sin();
-        let v = (v1 + v2 + v3 + v4) * 0.25;
-
-        let h = (ph + v * 0.15 + t * 0.05).fract().abs();
-        let s = (ps + v * 0.1).clamp(0.3, 1.0);
-        let l = (pl + v * 0.2).clamp(0.05, 0.95);
-        let (r, g, b) = hsl_to_rgb(h, s, l);
-        let a = (intensity * 180.0) as u8;
-        *pixel = Rgba([r, g, b, a]);
-    }
-    img
-}
-
-/// 3. FBM NOISE LAYER — Fractional Brownian Motion (multi-octave value noise)
-fn layer_fbm_noise(
-    scene: &SceneGraph,
-    t: f32,
-    width: u32,
-    height: u32,
-    intensity: f32,
-) -> RgbaImage {
-    let mut img: RgbaImage = ImageBuffer::new(width, height);
-    let (sh, ss, sl) = scene.palette.secondary;
-    let freq = scene.fbm_freq;
-    let octaves = scene.fbm_octaves;
-
-    for (x, y, pixel) in img.enumerate_pixels_mut() {
-        let fx = x as f32 / width as f32 * freq;
-        let fy = y as f32 / height as f32 * freq;
-
-        let mut value = 0.0f32;
-        let mut amplitude = 0.5f32;
-        let mut f = 1.0f32;
-        for oct in 0..octaves {
-            let nx = fx * f + t * 0.1 * (oct as f32 + 1.0);
-            let ny = fy * f + t * 0.07 * (oct as f32 + 1.0);
-            // Value noise usando hash determinístico
-            let ix = nx.floor() as i64;
-            let iy = ny.floor() as i64;
-            let frac_x = nx - nx.floor();
-            let frac_y = ny - ny.floor();
-            let sx = frac_x * frac_x * (3.0 - 2.0 * frac_x);
-            let sy = frac_y * frac_y * (3.0 - 2.0 * frac_y);
-
-            let n00 = hash_2d(ix, iy, scene.hash);
-            let n10 = hash_2d(ix + 1, iy, scene.hash);
-            let n01 = hash_2d(ix, iy + 1, scene.hash);
-            let n11 = hash_2d(ix + 1, iy + 1, scene.hash);
-
-            let n = n00 * (1.0 - sx) * (1.0 - sy)
-                + n10 * sx * (1.0 - sy)
-                + n01 * (1.0 - sx) * sy
-                + n11 * sx * sy;
-
-            value += n * amplitude;
-            amplitude *= 0.5;
-            f *= 2.0;
-        }
-        value = value.clamp(0.0, 1.0);
-
-        let h = (sh + value * 0.1).fract();
-        let s = (ss * 0.8 + value * 0.2).clamp(0.0, 1.0);
-        let l = (sl * value).clamp(0.02, 0.98);
-        let (r, g, b) = hsl_to_rgb(h, s, l);
-        let a = (intensity * value * 200.0) as u8;
-        *pixel = Rgba([r, g, b, a]);
-    }
-    img
-}
-
 /// Hash determinístico 2D → [0.0, 1.0]
 #[inline]
-fn hash_2d(ix: i64, iy: i64, seed: u64) -> f32 {
+pub(crate) fn hash_2d(ix: i64, iy: i64, seed: u64) -> f32 {
     let h = (ix as u64)
         .wrapping_mul(1000003)
         .wrapping_add((iy as u64).wrapping_mul(1000033))
@@ -542,155 +434,6 @@ fn hash_2d(ix: i64, iy: i64, seed: u64) -> f32 {
         .wrapping_mul(6364136223846793005)
         .wrapping_add(1442695040888963407);
     ((h >> 32) as f32) / (u32::MAX as f32)
-}
-
-/// 4. VORONOI LAYER — Diagrama de Voronoi para patrones tipo cristal/celular
-fn layer_voronoi(scene: &SceneGraph, t: f32, width: u32, height: u32, intensity: f32) -> RgbaImage {
-    let mut img: RgbaImage = ImageBuffer::new(width, height);
-    let n = scene.voronoi_sites;
-    let (ph, ps, _pl) = scene.palette.primary;
-    let (sh, ss, _sl) = scene.palette.secondary;
-    let anim = scene.palette.anim_speed;
-
-    // Generar sites animados determinísticamente
-    let mut sites: Vec<(f32, f32)> = Vec::with_capacity(n);
-    for i in 0..n {
-        let s = (scene.hash)
-            .wrapping_mul(6364136223846793005u64.wrapping_add(i as u64))
-            .wrapping_add(1442695040888963407);
-        let s2 = s.wrapping_mul(6364136223846793005).wrapping_add(1);
-        let bx = (s & 0xFFFF) as f32 / 65535.0;
-        let by = (s2 & 0xFFFF) as f32 / 65535.0;
-        let ox = 0.05 * (t * anim + i as f32 * 0.7).sin();
-        let oy = 0.05 * (t * anim * 0.8 + i as f32 * 1.1).cos();
-        sites.push(((bx + ox).fract(), (by + oy).fract()));
-    }
-
-    for (x, y, pixel) in img.enumerate_pixels_mut() {
-        let fx = x as f32 / width as f32;
-        let fy = y as f32 / height as f32;
-
-        let mut d1 = f32::MAX;
-        let mut d2 = f32::MAX;
-        let mut closest_idx = 0usize;
-
-        for (i, &(sx, sy)) in sites.iter().enumerate() {
-            let dx = fx - sx;
-            let dy = fy - sy;
-            let dist = dx * dx + dy * dy;
-            if dist < d1 {
-                d2 = d1;
-                d1 = dist;
-                closest_idx = i;
-            } else if dist < d2 {
-                d2 = dist;
-            }
-        }
-
-        let edge = (d2 - d1).sqrt().clamp(0.0, 0.05) / 0.05;
-        let cell_brightness = 0.3 + 0.7 * (1.0 - d1 * 4.0).clamp(0.0, 1.0);
-
-        // Alternar colores entre primario y secundario por índice de celda
-        let (h, s) = if closest_idx.is_multiple_of(2) {
-            (ph, ps)
-        } else {
-            (sh, ss)
-        };
-        let l = (0.15 + cell_brightness * 0.5).clamp(0.1, 0.8);
-        let (r, g, b) = hsl_to_rgb(h, s, l);
-
-        // Edge glow
-        let edge_a = ((1.0 - edge) * intensity * 220.0) as u8;
-        *pixel = Rgba([r, g, b, edge_a]);
-    }
-    img
-}
-
-/// 5. SDF GEOMETRY LAYER — Primitivas geométricas con SDF
-fn layer_sdf_geometry(scene: &SceneGraph, t: f32, width: u32, height: u32) -> RgbaImage {
-    let mut img: RgbaImage = ImageBuffer::new(width, height);
-    let (ph, ps, pl) = scene.palette.primary;
-    let (sh, ss, sl) = scene.palette.secondary;
-    let anim = scene.palette.anim_speed;
-    let hash = scene.hash;
-
-    // Círculo pulsante central
-    let pulse = 0.20 + 0.04 * (t * anim * TAU).sin();
-    // Anillo externo
-    let ring_r = 0.38 + 0.02 * (t * anim * TAU * 0.5).cos();
-    let ring_w = 0.008;
-    // Triángulo rotante (SDF)
-    let tri_angle = t * anim * TAU * 0.1;
-    // Hash-driven offset
-    let hx = 0.5 + 0.05 * ((hash % 7) as f32 / 7.0 - 0.5);
-    let hy = 0.5 + 0.05 * ((hash % 11) as f32 / 11.0 - 0.5);
-
-    for (x, y, pixel) in img.enumerate_pixels_mut() {
-        let fx = x as f32 / width as f32;
-        let fy = y as f32 / height as f32;
-        let dx = fx - hx;
-        let dy = fy - hy;
-        let dist = (dx * dx + dy * dy).sqrt();
-
-        let mut r_out = 0u8;
-        let mut g_out = 0u8;
-        let mut b_out = 0u8;
-        let mut a_out = 0u8;
-
-        // Círculo interior
-        if dist < pulse {
-            let fade = (1.0 - dist / pulse).powi(2);
-            let (r, g, b) = hsl_to_rgb(ph, ps, pl * 0.7 * fade);
-            r_out = r;
-            g_out = g;
-            b_out = b;
-            a_out = (fade * 200.0) as u8;
-        }
-
-        // Anillo
-        let ring_dist = (dist - ring_r).abs();
-        if ring_dist < ring_w {
-            let fade = 1.0 - ring_dist / ring_w;
-            let (r, g, b) = hsl_to_rgb(sh, ss, sl);
-            let a = (fade * 255.0) as u8;
-            let base = Rgba([r_out, g_out, b_out, a_out]);
-            let ov = Rgba([r, g, b, a]);
-            let blended = blend_pixel(base, ov, 1.0);
-            r_out = blended[0];
-            g_out = blended[1];
-            b_out = blended[2];
-            a_out = blended[3];
-        }
-
-        // Triángulo rotante (SDF equilátero)
-        let tdx = dx * tri_angle.cos() - dy * tri_angle.sin();
-        let tdy = dx * tri_angle.sin() + dy * tri_angle.cos();
-        let k = 3.0f32.sqrt();
-        let tri_p = (tdx.abs() - 0.12, tdy - 0.12 * 0.577);
-        let tri_p2 = if tri_p.0 + k * tri_p.1 > 0.0 {
-            (
-                (tri_p.0 - k * tri_p.1) * 0.5,
-                (-k * tri_p.0 - tri_p.1) * 0.5,
-            )
-        } else {
-            (tri_p.0.max(-0.12 * 2.0), tri_p.1)
-        };
-        let tri_sdf = (tri_p2.0 * tri_p2.0 + tri_p2.1 * tri_p2.1).sqrt() * tdx.signum();
-        if tri_sdf.abs() < 0.006 {
-            let fade = 1.0 - tri_sdf.abs() / 0.006;
-            let (r, g, b) = hsl_to_rgb(sh, ss, sl + 0.3);
-            let base = Rgba([r_out, g_out, b_out, a_out]);
-            let ov = Rgba([r, g, b, (fade * 255.0) as u8]);
-            let blended = blend_pixel(base, ov, 1.0);
-            r_out = blended[0];
-            g_out = blended[1];
-            b_out = blended[2];
-            a_out = blended[3];
-        }
-
-        *pixel = Rgba([r_out, g_out, b_out, a_out]);
-    }
-    img
 }
 
 /// 6. PARTICLE SYSTEM LAYER — partículas animadas
@@ -742,6 +485,7 @@ fn render_particles(
     palette: &Palette,
     width: u32,
     height: u32,
+    view: f32,
 ) -> RgbaImage {
     let mut img: RgbaImage = ImageBuffer::new(width, height);
     let (ph, ps, pl) = palette.primary;
@@ -749,7 +493,8 @@ fn render_particles(
         let h = (ph + p.hue * 0.3).fract();
         let (r, g, b) = hsl_to_rgb(h, ps, pl);
         let a = (p.alpha * 255.0) as u8;
-        let px = p.x as i32;
+        // paralaje estéreo: partículas cercanas se desplazan más
+        let px = (p.x - view * p.size * 5.0) as i32;
         let py = p.y as i32;
         let sz = p.size as i32;
         for dy in -sz..=sz {
@@ -771,7 +516,7 @@ fn render_particles(
 }
 
 /// 7. TEXT OVERLAY LAYER — Fuente bitmap 5×7 integrada
-fn layer_text_overlay(
+pub(crate) fn layer_text_overlay(
     text: &str,
     img: &mut RgbaImage,
     x0: i32,
@@ -858,7 +603,7 @@ fn char_bitmap_5x7(c: char) -> [u8; 7] {
 }
 
 /// 8. VIGNETTE + GRADING LAYER — Viñeta y corrección de color final
-fn apply_vignette_grading(img: &mut RgbaImage, t: f32, theme: VisualTheme) {
+pub(crate) fn apply_vignette_grading(img: &mut RgbaImage, t: f32, theme: VisualTheme) {
     let w = img.width() as f32;
     let h = img.height() as f32;
     let strength = match theme {
@@ -912,31 +657,19 @@ fn composite_frame(
     progress: f32,
     width: u32,
     height: u32,
+    view: f32,
 ) -> RgbaImage {
-    // 1. Background
-    let mut frame = layer_background(scene, t, width, height);
+    // 1. Escena compuesta por arquetipo (BSRE Scenes — capas con profundidad)
+    let mut frame = bsre_scenes::render_scene(scene, scene.archetype, view, t, width, height);
 
-    // 2. FBM Noise
-    let noise = layer_fbm_noise(scene, t, width, height, scene.palette.noise_intensity);
-    composite_onto(&mut frame, &noise);
-
-    // 3. Plasma
-    let plasma = layer_plasma(scene, t, width, height, scene.palette.plasma_intensity);
-    composite_onto(&mut frame, &plasma);
-
-    // 4. Voronoi (solo si intensidad > 0.3 — evitar en Minimal)
-    if scene.palette.voronoi_intensity > 0.3 {
-        let voronoi = layer_voronoi(scene, t, width, height, scene.palette.voronoi_intensity);
-        composite_onto(&mut frame, &voronoi);
+    // 2. Partículas (solo arquetipos orgánicos — UI/poster van limpios)
+    if !matches!(
+        scene.archetype,
+        SceneArchetype::Ui | SceneArchetype::Poster
+    ) {
+        let parts = render_particles(particles, &scene.palette, width, height, view);
+        composite_onto(&mut frame, &parts);
     }
-
-    // 5. SDF Geometry
-    let sdf = layer_sdf_geometry(scene, t, width, height);
-    composite_onto(&mut frame, &sdf);
-
-    // 6. Particles
-    let parts = render_particles(particles, &scene.palette, width, height);
-    composite_onto(&mut frame, &parts);
 
     // 7. Text overlay — prompt truncado en esquina inferior izquierda
     {
@@ -992,6 +725,38 @@ fn composite_onto(dst: &mut RgbaImage, src: &RgbaImage) {
             *dst_pixel = blend_pixel(*dst_pixel, *src_pixel, 1.0);
         }
     }
+}
+
+/// Combina vista izquierda/derecha en imagen anaglifo (3D con lentes rojo/cian).
+fn anaglyph(left: &RgbaImage, right: &RgbaImage) -> RgbaImage {
+    let mut out = RgbaImage::new(left.width(), left.height());
+    for (x, y, pixel) in out.enumerate_pixels_mut() {
+        let l = left.get_pixel(x, y);
+        let r = right.get_pixel(x, y);
+        // Canal rojo ← ojo izquierdo, verde+azul ← ojo derecho
+        *pixel = Rgba([l[0], r[1], r[2], 255]);
+    }
+    out
+}
+
+/// Ken Burns: zoom lento de ida y vuelta + paneo sutil (cámara cinematográfica).
+fn apply_ken_burns(img: RgbaImage, progress: f32) -> RgbaImage {
+    let (w, h) = (img.width(), img.height());
+    if w < 32 || h < 32 {
+        return img;
+    }
+    // zoom: 1.0 → 1.09 → 1.0 en el transcurso del video
+    let zoom = 1.0 + 0.09 * (progress * PI).sin();
+    let zw = (((w as f32 / zoom) as u32).max(2)) & !1;
+    let zh = (((h as f32 / zoom) as u32).max(2)) & !1;
+    let zw = zw.min(w);
+    let zh = zh.min(h);
+    // paneo horizontal lento
+    let pan = ((progress - 0.5) * (w - zw) as f32 * 0.5) as i32;
+    let x = (((w - zw) / 2) as i32 + pan).clamp(0, (w - zw) as i32) as u32;
+    let y = ((h - zh) / 2).min(h - zh) as u32;
+    let cropped = image::imageops::crop_imm(&img, x, y, zw, zh).to_image();
+    image::imageops::resize(&cropped, w, h, image::imageops::FilterType::Triangle)
 }
 
 // ============================================================================
@@ -1110,8 +875,16 @@ pub fn generate_image(request: &SovereignRequest) -> SovereignResult {
     let (width, height) = resolve_dimensions(request);
     let scene = SceneGraph::from_prompt(&request.prompt);
     let particles = build_particles(scene.particle_count, scene.hash, width, height);
+    let stereo = request.stereo.unwrap_or(false);
 
-    let frame = composite_frame(&scene, &particles, 0.0, 0.5, width, height);
+    let frame = if stereo {
+        // Estéreo/anaglifo: dos vistas con paralaje → imagen 3D
+        let left = composite_frame(&scene, &particles, 0.35, 0.5, width, height, -1.0);
+        let right = composite_frame(&scene, &particles, 0.35, 0.5, width, height, 1.0);
+        anaglyph(&left, &right)
+    } else {
+        composite_frame(&scene, &particles, 0.35, 0.5, width, height, 0.0)
+    };
 
     let mut bytes: Vec<u8> = Vec::new();
     if let Err(e) = frame.write_to(&mut Cursor::new(&mut bytes), image::ImageOutputFormat::Png) {
@@ -1146,7 +919,7 @@ pub fn generate_image(request: &SovereignRequest) -> SovereignResult {
         generation_time_ms: elapsed,
         width,
         height,
-        techniques: active_techniques(&scene.palette),
+        techniques: active_techniques(&scene),
         style: scene.theme.name().to_string(),
         size_kb,
         has_audio: false,
@@ -1161,6 +934,7 @@ pub async fn generate_video(request: &SovereignRequest) -> SovereignResult {
     let scene = SceneGraph::from_prompt(&request.prompt);
     let mut particles = build_particles(scene.particle_count, scene.hash, width, height);
     let frame_count = duration * fps;
+    let stereo = request.stereo.unwrap_or(false);
 
     info!(
         "BSRE video: {}s @{}fps {}x{} style={}",
@@ -1193,7 +967,15 @@ pub async fn generate_video(request: &SovereignRequest) -> SovereignResult {
         let progress = i as f32 / frame_count.max(1) as f32;
         let t = i as f32 / fps as f32;
         step_particles(&mut particles, width, height);
-        let frame = composite_frame(&scene, &particles, t, progress, width, height);
+        let frame = if stereo {
+            // Video 3D: dos vistas por frame → anaglifo + cámara Ken Burns
+            let left = composite_frame(&scene, &particles, t, progress, width, height, -1.0);
+            let right = composite_frame(&scene, &particles, t, progress, width, height, 1.0);
+            anaglyph(&left, &right)
+        } else {
+            composite_frame(&scene, &particles, t, progress, width, height, 0.0)
+        };
+        let frame = apply_ken_burns(frame, progress);
         let frame_path = tmp_dir.join(format!("frame_{:06}.png", i));
         if let Err(e) = frame.save(&frame_path) {
             let _ = std::fs::remove_dir_all(&tmp_dir);
@@ -1265,7 +1047,7 @@ pub async fn generate_video(request: &SovereignRequest) -> SovereignResult {
             generation_time_ms: t0.elapsed().as_millis() as u64,
             width,
             height,
-            techniques: active_techniques(&scene.palette),
+            techniques: active_techniques(&scene),
             style: scene.theme.name().to_string(),
             size_kb: 0,
             has_audio,
@@ -1283,7 +1065,7 @@ pub async fn generate_video(request: &SovereignRequest) -> SovereignResult {
                 generation_time_ms: t0.elapsed().as_millis() as u64,
                 width,
                 height,
-                techniques: active_techniques(&scene.palette),
+                techniques: active_techniques(&scene),
                 style: scene.theme.name().to_string(),
                 size_kb: 0,
                 has_audio,
@@ -1310,7 +1092,7 @@ pub async fn generate_video(request: &SovereignRequest) -> SovereignResult {
         generation_time_ms: elapsed,
         width,
         height,
-        techniques: active_techniques(&scene.palette),
+        techniques: active_techniques(&scene),
         style: scene.theme.name().to_string(),
         size_kb,
         has_audio,
@@ -1318,7 +1100,7 @@ pub async fn generate_video(request: &SovereignRequest) -> SovereignResult {
     }
 }
 
-fn run_ffmpeg(args: &[String]) -> bool {
+pub(crate) fn run_ffmpeg(args: &[String]) -> bool {
     let args_ref: Vec<&str> = args.iter().map(String::as_str).collect();
     for cmd in &["ffmpeg", "ffmpeg.exe"] {
         if let Ok(s) = rust_shared_modules::hidden_command::hidden_command(cmd)
@@ -1335,17 +1117,16 @@ fn run_ffmpeg(args: &[String]) -> bool {
     false
 }
 
-fn active_techniques(palette: &Palette) -> Vec<String> {
+fn active_techniques(scene: &SceneGraph) -> Vec<String> {
     let mut v = vec![
-        "animated_radial_gradient_hsl".to_string(),
-        "plasma_field_2d".to_string(),
-        "fbm_fractional_brownian_motion".to_string(),
-        "sdf_geometry_primitives".to_string(),
+        format!("scene_archetype_{}", scene.archetype.name()),
+        "composed_scene_layers".to_string(),
+        "parallax_depth".to_string(),
         "particle_system_physics".to_string(),
         "bitmap_font_5x7".to_string(),
         "vignette_grading".to_string(),
     ];
-    if palette.voronoi_intensity > 0.3 {
+    if scene.palette.voronoi_intensity > 0.3 {
         v.push("voronoi_diagram".to_string());
     }
     v
@@ -1490,9 +1271,9 @@ mod tests {
     #[test]
     fn test_techniques_list_not_empty() {
         let scene = SceneGraph::from_prompt("cosmic test");
-        let t = active_techniques(&scene.palette);
+        let t = active_techniques(&scene);
         assert!(!t.is_empty());
-        assert!(t.contains(&"plasma_field_2d".to_string()));
+        assert!(t.iter().any(|x| x.starts_with("scene_archetype_")));
     }
 
     #[test]

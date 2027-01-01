@@ -39,6 +39,9 @@ use modules::oss_backends::detect_oss_backends;
 use modules::sovereign_render_engine::{
     generate_image as bsre_generate_image, generate_video as bsre_generate_video, SovereignRequest,
 };
+use modules::video_storyboard::{
+    generate_video_storyboard_with_quality, render_video_with_storyboard,
+};
 use modules::stock_library::{StockIngestRequest, ingest_stock};
 use modules::style_transfer::{StyleTransferRequest, apply_style_transfer};
 use modules::super_resolution::{SuperResolutionRequest, apply_super_resolution};
@@ -53,6 +56,11 @@ use modules::byebut_fem::{fem_check, fem_materials, FemCheckRequest};
 use modules::byebut_sheet::{
     sheet_bend, sheet_fold, sheet_materials, sheet_unfold, SheetBendRequest, SheetPartRequest,
 };
+use modules::byebut_kernel_bridge::{
+    kernel_cutlist, kernel_generate_and_save, kernel_materials, kernel_telemetry_snapshot,
+    kernel_quote_instant, KernelCutListRequest, KernelQuoteRequest, PlanTier,
+};
+use byebut_kernel3d::KernelRequest;
 use modules::tts::{TTSRequest, synthesize_speech};
 use audio_recorder::AudioRecorder;
 
@@ -419,6 +427,8 @@ pub struct ImageGenerationRequest {
     #[serde(default = "default_size")]
     pub size: String, // "256x256", "512x512", "1024x1024", "square"
     pub style: Option<String>,
+    /// true → imagen anaglifo 3D (paralaje estéreo)
+    pub stereo: Option<bool>,
 }
 
 fn default_provider() -> String {
@@ -456,6 +466,11 @@ pub struct VideoGenerationRequest {
     #[serde(default = "default_resolution")]
     pub resolution: String, // "720p", "1080p", "4k", "draft"
     pub creative_mode: Option<bool>,
+    /// true → video anaglifo 3D
+    pub stereo: Option<bool>,
+    /// true → multi-shot storyboard (Ken Burns por shot + xfade + audio mood);
+    /// también se activa automáticamente con prompts cinematográficos
+    pub storyboard: Option<bool>,
 }
 
 fn default_duration() -> u32 {
@@ -921,6 +936,7 @@ async fn generate_image(req: web::Json<ImageGenerationRequest>) -> HttpResponse 
         with_audio: false,
         custom_width: None,
         custom_height: None,
+        stereo: req_data.stereo,
     };
 
     let result = bsre_generate_image(&sov_req);
@@ -979,18 +995,40 @@ async fn generate_image(req: web::Json<ImageGenerationRequest>) -> HttpResponse 
 async fn generate_video(req: web::Json<VideoGenerationRequest>) -> HttpResponse {
     let req_data = req.into_inner();
 
-    let sov_req = SovereignRequest {
-        prompt: req_data.prompt.clone(),
-        output_type: "video".to_string(),
-        format: "square".to_string(),
-        duration_secs: Some(req_data.duration_seconds.clamp(1, 15)),
-        quality: Some("draft".to_string()),
-        with_audio: true,
-        custom_width: None,
-        custom_height: None,
+    let cinematic = {
+        let p = req_data.prompt.to_lowercase();
+        ["onboarding", "demo", "tour", "trailer", "promo", "launch", "story", "sequence", "anuncio", "presentacion"]
+            .iter()
+            .any(|k| p.contains(k))
     };
+    let use_storyboard = req_data.storyboard.unwrap_or(false) || cinematic;
 
-    let result = bsre_generate_video(&sov_req).await;
+    let result = if use_storyboard {
+        let quality = match req_data.resolution.as_str() {
+            "production" | "1080p" | "4k" => "production",
+            _ => "draft",
+        };
+        let sb = generate_video_storyboard_with_quality(
+            &req_data.prompt,
+            req_data.duration_seconds,
+            quality,
+            true,
+        );
+        render_video_with_storyboard(&sb).await
+    } else {
+        let sov_req = SovereignRequest {
+            prompt: req_data.prompt.clone(),
+            output_type: "video".to_string(),
+            format: "square".to_string(),
+            duration_secs: Some(req_data.duration_seconds.clamp(1, 15)),
+            quality: Some("draft".to_string()),
+            with_audio: true,
+            custom_width: None,
+            custom_height: None,
+            stereo: req_data.stereo,
+        };
+        bsre_generate_video(&sov_req).await
+    };
 
     if let Some(err) = result.error {
         return HttpResponse::InternalServerError().json(serde_json::json!({
@@ -1091,6 +1129,7 @@ async fn generate_adaptive_video(
         with_audio: false,
         custom_width: None,
         custom_height: None,
+        stereo: None,
     };
     let rendered = bsre_generate_video(&render_request).await;
 
@@ -1208,6 +1247,7 @@ async fn batch_generate(req: web::Json<Vec<ImageGenerationRequest>>) -> HttpResp
             with_audio: false,
             custom_width: None,
             custom_height: None,
+            stereo: r.stereo,
         };
         let res = bsre_generate_image(&sov_req);
         use base64::Engine;
@@ -1545,6 +1585,73 @@ async fn byebut_scene_endpoint(req: web::Json<SceneCompositionRequest>) -> HttpR
     }
 }
 
+// === byebut-kernel3d handlers (CAD paramétrico in-process, tier-gated) ===
+// Consumidos por landing-next /api/kernel3d/* → /api/v1/media/kernel3d/*.
+
+fn kernel3d_tier(req: &actix_web::HttpRequest) -> PlanTier {
+    PlanTier::from_header(
+        req.headers()
+            .get("x-byebut-tier")
+            .and_then(|v| v.to_str().ok()),
+    )
+}
+
+async fn kernel3d_generate(
+    req: actix_web::HttpRequest,
+    body: web::Json<KernelRequest>,
+) -> HttpResponse {
+    let tier = kernel3d_tier(&req);
+    let output_dir = "outputs/kernel3d";
+    std::fs::create_dir_all(output_dir).unwrap_or_else(|_| ());
+    match kernel_generate_and_save(&body, output_dir, tier) {
+        Ok(response) => {
+            tracing::info!(
+                "kernel3d generate: {} format={}",
+                response.evaluation.name, response.evaluation.format
+            );
+            HttpResponse::Ok().json(response)
+        }
+        Err(e) => {
+            let status = if e.starts_with("TIER_REQUIRED") {
+                actix_web::http::StatusCode::PAYMENT_REQUIRED
+            } else {
+                actix_web::http::StatusCode::BAD_REQUEST
+            };
+            HttpResponse::build(status).json(serde_json::json!({
+                "error": "KERNEL3D_GENERATE_FAILED",
+                "message": e,
+                "tier": tier.label(),
+            }))
+        }
+    }
+}
+
+async fn kernel3d_quote(body: web::Json<KernelQuoteRequest>) -> HttpResponse {
+    match kernel_quote_instant(&body) {
+        Ok(eval) => HttpResponse::Ok().json(eval),
+        Err(e) => HttpResponse::BadRequest().json(serde_json::json!({
+            "error": "KERNEL3D_QUOTE_FAILED",
+            "message": e,
+        })),
+    }
+}
+
+async fn kernel3d_cutlist(
+    req: actix_web::HttpRequest,
+    body: web::Json<KernelCutListRequest>,
+) -> HttpResponse {
+    let tier = kernel3d_tier(&req);
+    HttpResponse::Ok().json(kernel_cutlist(&body, tier))
+}
+
+async fn kernel3d_materials() -> HttpResponse {
+    HttpResponse::Ok().json(kernel_materials())
+}
+
+async fn kernel3d_telemetry() -> HttpResponse {
+    HttpResponse::Ok().json(kernel_telemetry_snapshot())
+}
+
 async fn byebut_cad_endpoint(req: web::Json<CADGenerationRequest>) -> HttpResponse {
     match CADEngine::generate_part(&req) {
         Ok(response) => {
@@ -1753,6 +1860,11 @@ async fn main() -> std::io::Result<()> {
                     .route("/byebut-textures", web::post().to(byebut_textures_endpoint))
                     .route("/byebut-scene", web::post().to(byebut_scene_endpoint))
                     .route("/byebut-cad", web::post().to(byebut_cad_endpoint))
+                    .route("/kernel3d/generate", web::post().to(kernel3d_generate))
+                    .route("/kernel3d/quote", web::post().to(kernel3d_quote))
+                    .route("/kernel3d/cutlist", web::post().to(kernel3d_cutlist))
+                    .route("/kernel3d/materials", web::get().to(kernel3d_materials))
+                    .route("/kernel3d/telemetry", web::get().to(kernel3d_telemetry))
                     .route("/byebut-fem/materials", web::post().to(byebut_fem_materials_endpoint))
                     .route("/byebut-fem/check", web::post().to(byebut_fem_check_endpoint))
                     .route("/byebut-sheet/materials", web::post().to(byebut_sheet_materials_endpoint))
@@ -1874,6 +1986,7 @@ mod tests {
             provider: "sovereign".to_string(),
             size: "256x256".to_string(),
             style: None,
+            stereo: None,
         }))
         .await;
 

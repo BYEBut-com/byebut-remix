@@ -31,3 +31,6 @@ hound = "3.5"
 byebut-sculpt-core = { path = "../byebut-sculpt/crates/byebut-sculpt-core" }
 byebut-sculpt-fem = { path = "../byebut-sculpt/crates/byebut-sculpt-fem" }
 byebut-sculpt-sheet = { path = "../byebut-sculpt/crates/byebut-sculpt-sheet" }
+
+# Kernel 3D limpio (parametric CAD/quote/cutlist in-process, sin GPU ni GPL)
+byebut-kernel3d = { path = "../byebut-kernel3d" }
